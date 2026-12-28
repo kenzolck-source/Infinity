@@ -69,7 +69,14 @@ try {
   await card("精神鏈接").click();
   await page.keyboard.press("r");
   await card("釘書機反擊").click();
-  await card("血統覺醒").click();
+  const [finish] = await Promise.all([
+    page.waitForFunction(()=>{
+      const hp = document.querySelector(".finishing .hp");
+      return hp && [hp.getAttribute("aria-valuenow"),hp.querySelector("strong").textContent.split("/")[0]];
+    }),
+    card("血統覺醒").click()
+  ]);
+  assert.deepEqual(await finish.jsonValue(),["0","0"]);
   await first(".trial-result").waitFor();
   assert.equal(await page.locator(".trial-result .lit").count(),3);
   await click("practice-hub");

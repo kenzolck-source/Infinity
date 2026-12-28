@@ -529,4 +529,3 @@ kbd { display:inline-flex; align-items:center; justify-content:center; min-width
   .boss-seal { width:100% }
   .enemy-line:has(.boss-seal) .enemy-unit { max-width:min(62vw,calc(var(--board-h)*1.1)) }
 }
-

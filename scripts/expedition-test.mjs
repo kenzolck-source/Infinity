@@ -273,4 +273,3 @@ export function verifyExpedition({ core, data, createCreatedPlayerState, createC
     assert.equal(again.party.find(m => m.id === characterId).recoveryStatus, fate);
   }
 }
-

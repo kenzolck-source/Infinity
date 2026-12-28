@@ -222,21 +222,35 @@
     const units = app.querySelectorAll(lost ? ".combat-character:not(.down)" : ".enemy-unit:not(.down)");
     if (!units.length) return false;
     app.querySelectorAll(".forecast-badge").forEach(badge=>badge.remove());
+    // This beat deliberately keeps the old board on screen. Update the visible and accessible
+    // values now, even though the committed next state may already have discarded its enemies.
+    const byUid = new Map(Array.from(app.querySelectorAll("[data-unit]"), el=>[el.dataset.unit,el]));
+    for (const hit of hits) {
+      if (hit.attackerUid) flight(byUid.get(hit.attackerUid),byUid.get(hit.characterId),"counter");
+    }
     for (const unit of units) {
       const received = hits.filter(hit => (hit.enemyUid || hit.characterId) === unit.dataset.unit);
       const damage = received.reduce((sum,hit) => sum+hit.loss,0);
       const pierce = received.some(hit=>hit.pierce);
+      const source = received.filter(hit=>hit.loss).at(-1)?.source;
+      const finisher = { "燃燒":"fire","中毒":"venom","反擊":"breach","裂空":"breach" }[source];
       unit.classList.remove("lethal");
       unit.classList.add("heavy-hit", "finishing");
-      const health = unit.querySelector(".hp .meter-track span");
-      if (health) health.style.width = "0%";
-      impactLabel(unit, damage ? `−${damage}` : lost ? "倒下" : "擊破", "loss", damage ? lost ? "倒下" : "擊破" : "");
-      emit(unit,lost ? "hurt" : strikeStyle(before?.card,pierce),true,true);
+      const health = unit.querySelector(".hp");
+      if (health) {
+        health.setAttribute("aria-valuenow","0");
+        health.querySelector(".meter-label strong").textContent = "0/"+health.getAttribute("aria-valuemax");
+        health.querySelector(".meter-track").style.removeProperty("--preview");
+        health.querySelector(".meter-track span").style.width = "0%";
+      }
+      const result = lost ? "倒下" : finisher ? source+"擊破" : "擊破";
+      impactLabel(unit, damage ? `−${damage}` : result, "loss", damage ? result : "");
+      emit(unit,lost ? "hurt" : finisher || strikeStyle(before?.card,pierce),true,true);
+      if (source === "裂空") flight(app.querySelector('[data-action="resonate"][data-id="pierce"]'),unit,"pierce");
+      if (source === "反擊") flight(app.querySelector(".party-combat"),unit,"aegis");
     }
     castCard(before, units[0]);
     cutIn(before,next);
-    if (!lost && !before && hits.some(h=>h.source === "裂空")) flight(app.querySelector(".resonance"),units[0],"pierce");
-    if (!lost && hits.some(h=>h.source === "反擊")) flight(app.querySelector(".party-combat"),units[0],"aegis");
     app.querySelector(".combat-layout")?.classList.add("final-blow");
     return true;
   }

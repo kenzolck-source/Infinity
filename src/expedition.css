@@ -769,4 +769,3 @@ html[data-motion=reduced] .victory :is(.reward-card,.loot-card)::after { display
   .trial-card { min-height:47svh }
   .practice-room { gap:13px }
 }
-
