@@ -1,6 +1,7 @@
 # Dependencies and local working output
 node_modules/
 tmp/
+/local-exports/
 
 # Local tooling and desktop builds
 .agents/

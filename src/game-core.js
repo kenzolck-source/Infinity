@@ -908,6 +908,65 @@
     return demo;
   }
 
+  // An isolated two-node rehearsal. Keep the player's workshop build outside
+  // this branch so retrying a story never duplicates currency or equipment.
+  function startStoryPractice(state) {
+    if (!state.practice) return state;
+    const next = createPracticeState();
+    next.practice.story = true;
+    next.randomSeed = 83;
+    next.campaign.firstAlienRecruitBonus = true;
+    next.party = next.party.filter(m => m.id === PLAYER_ID);
+    next.rewardPoints = 0;
+    next.sideStories = 0;
+    next.screen = "recruit";
+    next.pending = { kind:"recruit", scenarioId:"alien", candidates:["zero","mou-gang","li-xiaoyi"] };
+    return next;
+  }
+
+  function storyPracticeMap() {
+    return { layers:[
+      [{id:"bulkhead",type:"event",layer:1,lane:1,completed:false}],
+      [{id:"brood",type:"boss",encounterId:"alien-queen",layer:2,lane:1,completed:false}]
+    ] };
+  }
+
+  // The short chapter goes straight to the Queen, with no intervening shop.
+  // Reserve one item with the earnings of this ending. Switching or cancelling
+  // returns the exact discounted price. Install it once, on entering combat.
+  const storySupplies = [
+    {id:"surge", name:"超載電池", cost:500, gear:"tactical-battery", effect:"openingEnergy", amount:1},
+    {id:"barrier", name:"折疊護盾", cost:500, skill:"psychic-barrier", effect:"openingBlock", amount:10},
+    {id:"piercing", name:"穿甲彈匣", cost:1500, gear:"anti-materiel-rifle", effect:"attackBonus", amount:4}
+  ];
+
+  function storySupplyOffers(state) {
+    if (!state.practice?.story || state.screen!=="event-result") return [];
+    const old = state.practice.supply;
+    const points = state.rewardPoints + (old?.points || 0);
+    const stories = state.sideStories + (old?.stories || 0);
+    const offers = [];
+    for (const item of storySupplies) {
+      const price = discountedShopRewardPointCost(state,item.cost);
+      const side = price>points && item.cost===500 && stories>0;
+      if (price>points && !side) continue;
+      offers.push({...item, detail:powerEffectText(item), points:side ? 0 : price, stories:side ? 1 : 0});
+    }
+    return offers;
+  }
+
+  function chooseStorySupply(state, id) {
+    const offer = storySupplyOffers(state).find(item=>item.id===id);
+    if (!offer) return state;
+    const next = clone(state);
+    const old = next.practice.supply;
+    const selected = old?.id===id ? null : {id, points:offer.points, stories:offer.stories};
+    next.rewardPoints += (old?.points || 0) - (selected?.points || 0);
+    next.sideStories += (old?.stories || 0) - (selected?.stories || 0);
+    next.practice.supply = selected;
+    return next;
+  }
+
   function practiceHub(state, tab = "deployment") {
     if (!state.practice) return state;
     const next = clone(state);
@@ -935,6 +994,34 @@
     next.run.currentNodeId = node.id;
     next.practice.last = null;
     return startEncounter(next,id);
+  }
+
+  // An isolated hand for trying every film. Reorder the real cards, never
+  // mint a duplicate, teach an ability or change normal draws and practice scores.
+  function startSignaturePractice(state) {
+    return tryParty(state,"alien-queen",["zero","chu-xuan","clone-chu-xuan"],"signatures");
+  }
+
+  function startFormationPractice(state,encounter="alien-queen") {
+    if (!practiceBattles.some(e=>e.id===encounter)) return state;
+    return tryParty(state,encounter,["chu-xuan","tanjiro-kamado","naruto-uzumaki","frieren-mage"],"formation");
+  }
+
+  function tryParty(state, encounter, owners, mode) {
+    if (!state.practice || state.practice.story ||
+        !["hub","reward","defeat"].includes(state.screen)) return state;
+    const demo = createPracticeState();
+    demo.party = [demo.party[0], ...owners.map(id => makeCharacter(id,true))];
+    demo.practice[mode] = true;
+    // A fixed practice-only loadout lets the four real skills fit in one turn.
+    if (mode==="formation") demo.playerGrowth.stats.intelligence = 200;
+    const fight = startPractice(demo, encounter);
+    const pool = [...fight.hand,...fight.drawPile];
+    const opening = owners.map(id => pool.find(card => card.ownerId === id));
+    const ordered = [...opening, ...pool.filter(card => !opening.includes(card))];
+    fight.drawPile = ordered.slice(fight.hand.length);
+    fight.hand = ordered.slice(0,fight.hand.length);
+    return fight;
   }
 
   function finishPractice(state, won) {
@@ -1332,7 +1419,15 @@
     const randomNormal = Boolean(next.pending.randomNormal);
     next.pending = null;
     ensureFormation(next);
-    return launchRun(next, scenarioId, infinite, { randomNormal });
+    if (next.practice?.story) {
+      // The breach has already injured the rescue squad. Medicine and rest
+      // should matter as much as reinforcements in the final confrontation.
+      affectAliveActive(next,m => ({ ...m, hp:Math.ceil(m.maxHp*.85), stress:20 }));
+      next.log = appendLog(next.log, "氣密艙破裂，三名隊員負傷撤到七號隔離艙外。");
+    }
+    const launched = launchRun(next, scenarioId, infinite, { randomNormal });
+    launched.run.arrivals = launched.party.filter(m=>!state.party.some(old=>old.id===m.id)).map(m=>m.id);
+    return launched;
   }
 
   function recruitCharacter(state, characterId) {
@@ -1345,7 +1440,7 @@
   function launchRun(state, scenarioId, infinite, options = {}) {
     const scenario = scenariosById[scenarioId];
     const dynamicDifficulty = buildRunDynamicDifficulty(state, scenario, infinite);
-    const runMap = generateMap(state, scenario);
+    const runMap = state.practice?.story ? storyPracticeMap() : generateMap(state, scenario);
     const openingDiscussion = buildOpeningDiscussion(state, scenario, dynamicDifficulty, options, runMap.layers.length);
     state.run = {
       id: uid(state, "run"),
@@ -1686,7 +1781,7 @@
     const next = clone(state);
     if (next.screen !== "scenario-intro" || !next.run) return next;
     next.screen = "map";
-    return next;
+    return next.practice?.story ? chooseMapNode(next,"bulkhead") : next;
   }
 
   function generateMap(state, scenario) {
@@ -1934,6 +2029,7 @@
     const bondOpeningEnergy = state.turn === 1 ? bondEffectTotal(state, "openingEnergy") : 0;
     const teamOpeningEnergy = state.turn === 1 ? teamUpgradeEffectTotal(state, "openingEnergy") : 0;
     state.maxEnergy = calculateEnergy(state) + (state.turn === 1 ? equipmentEffectTotal(state, "openingEnergy") + customEffectTotal(state, "openingEnergy") : 0) + passiveOpeningEnergy + bondOpeningEnergy + teamOpeningEnergy;
+    if (state.turn === 1) state.maxEnergy += temporaryPowerAmount(state, "openingEnergy");
     if (state.turn === 1 && state.run?.contractId === "haste") state.maxEnergy += 1;
     state.energy = state.maxEnergy;
     let handSize = 5;
@@ -1945,6 +2041,7 @@
       handSize += customStatTier(state, "technique") + customEffectTotal(state, "openingDraw");
       handSize += bondEffectTotal(state, "openingDraw");
       handSize += teamUpgradeEffectTotal(state, "openingDraw");
+      handSize += temporaryPowerAmount(state, "openingDraw");
       if (hasPassive(state, "opening-forecast")) handSize += 2;
     }
     const reactiveIntent = getLivingEnemies(state).some((enemy) => ["guard", "stress"].includes(getEnemyIntent(enemy).kind));
@@ -2264,12 +2361,15 @@
     if (next.screen !== "story" || !next.pending) return next;
     if (next.pending.kind === "tutorial-intro") return beginTutorial(next);
     if (next.pending.kind === "tutorial-choice-1") {
+      if (optionId !== "search" && optionId !== "rush") return next;
+      if (next.run) next.run.tutorialChoice = optionId;
       if (optionId === "search") addRunCard(next, "field-medicine");
       if (optionId === "rush") next.rewardPoints += Number(economy.tutorialRushReward || 300);
       next.pending = null;
       return startEncounter(next, "bio-stairs");
     }
     if (next.pending.kind === "tutorial-choice-2") {
+      if (optionId !== "armory" && optionId !== "rest") return next;
       if (optionId === "armory" && !next.equipmentInventory.some((item) => item.equipmentId === "infinite-desert-eagle")) {
         const item = makeEquipmentEntry(next, "infinite-desert-eagle", next.run.id);
         next.equipmentInventory.push(item);
@@ -2591,7 +2691,7 @@
       route.stage1?.id === path[0] &&
       route.stage2?.id === path[1] &&
       route.final?.id === path[2]
-    )) || routeForChoice(routes, 3, path[2]);
+    )) || routes.find(route => route.stage2?.id === path[1] && route.final?.id === path[2]) || routeForChoice(routes, 3, path[2]);
   }
 
   function routesForEventStage(routes, stage, path) {
@@ -2605,13 +2705,25 @@
     }
     const output = [];
     const choiceIds = new Set();
-    [...preferred, ...routes].forEach((route) => {
-      const choice = stage === 1 ? route?.stage1?.id : stage === 2 ? route?.stage2?.id : route?.final?.id;
-      if (route && choice && !choiceIds.has(choice) && !output.some((item) => item.id === route.id)) {
-        choiceIds.add(choice);
-        output.push(route);
-      }
-    });
+    const key = ["", "stage1", "stage2", "final"][stage];
+    const names = new Set();
+    const groups = new Set();
+    function include(route, diversify = false) {
+      const option = route?.[key];
+      const group = route?.stage1?.id;
+      if (!option?.id || choiceIds.has(option.id)) return;
+      if (stage > 1 && (names.has(option.title) || (diversify && groups.has(group)))) return;
+      names.add(option.title);
+      groups.add(group);
+      choiceIds.add(option.id);
+      output.push(route);
+    }
+    // Keep every continuation. Fill the remaining seats with distinct detours,
+    // instead of offering the same ending under several internal path IDs.
+    preferred.forEach(route => include(route));
+    if (stage > 1) routes.forEach(route => include(route, true));
+    routes.forEach(route => include(route));
+
     const visible = output.slice(0, eventChoiceTarget);
     if (stage === 1 && !visible.some((route) => route.systemEncounter)) {
       const visibleChoiceIds = new Set(visible.map((route) => route.stage1?.id).filter(Boolean));
@@ -2693,12 +2805,83 @@
     }
   }
 
+  const eventKeys = ["stage1", "stage2", "final"];
+
+  function eventSteps(event, path = event.path || []) {
+    const routes = event.routes || [];
+    return path.map((id, index) => {
+      const match = routes.find(r => r[eventKeys[index]]?.id === id && (!index || r[eventKeys[index-1]]?.id === path[index-1]));
+      const route = match || routeForChoice(routes, index + 1, id);
+      return { id, title: route?.[eventKeys[index]]?.title || "先前的選擇", detour: Boolean(index && !match) };
+    });
+  }
+
+  function eventSnapshot(state, scenario) {
+    return {
+      members: new Map(state.party.map(m => [m.id, { hp: m.hp, stress: m.stress || 0 }])),
+      pressure: scenario ? scenarioFatePressure(state, scenario.id) : 0,
+      discount: Math.round(shopFateDiscountRate(state) * 100)
+    };
+  }
+
+  function eventSettlement(state, scenario, before, applied) {
+    const after = eventSnapshot(state, scenario);
+    const members = [];
+    state.party.forEach(m => {
+      const old = before.members.get(m.id);
+      const now = after.members.get(m.id);
+      if (!old || (old.hp === now.hp && old.stress === now.stress)) return;
+      members.push({ id: m.id, hp: now.hp - old.hp, stress: now.stress - old.stress });
+    });
+    // Record what actually changed, including caps, duplicate compensation and party reactions.
+    const rewards = applied.rewards.filter(s => !/^(輪迴檔案：|命運壓力 )/.test(s));
+    const costs = applied.costs.filter(s => !s.startsWith("命運壓力 "));
+    if (after.discount > before.discount) rewards.push(`商店折扣 ${before.discount}% → ${after.discount}%`);
+    if (after.discount === before.discount && rewards.includes("補給暗格已開放")) {
+      rewards.push(`商店折扣維持 ${after.discount}%`);
+    }
+    return { rewards, costs, members, pressure: after.pressure - before.pressure };
+  }
+
+  function eventChoiceInfo(state, option) {
+    const event = state.pending || {};
+    const stage = event.stage || 1;
+    const key = eventKeys[stage-1];
+    const routes = (event.routes || []).filter(r => r[key]?.id === option.id);
+    const direct = routes.filter(r => stage === 1 || r[eventKeys[stage-2]]?.id === event.path?.[stage-2]);
+    const route = direct[0] || routes[0];
+    const scenario = scenariosById[event.scenarioId || state.run?.scenarioId];
+    const effects = new Set();
+    const endings = new Set();
+    routes.forEach(r => {
+      const outcome = eventOutcomeForFinalChoice(r.final.id, scenario, r);
+      endings.add(outcome?.title || r.final.id);
+      (outcome?.effects || []).forEach(effect => {
+        if (effect.type === "reward-points" && effect.amount < 0) effects.add("spend-points");
+        else effects.add(effect.type);
+      });
+    });
+    const info = { stage, detour: stage > 1 && !direct.length, route, endings: endings.size, effects: [...effects] };
+    if (stage !== 3 || !route || !state.run) return info;
+    // Resolve against a copy so pressure limits, owned cards and rescue missions
+    // use exactly the same rules. Never expose the seeded card/equipment draw.
+    const preview = resolveEvent(state, option.id).pending?.result?.settled;
+    if (!preview) return info;
+    info.preview = {
+      ...preview,
+      rewards: preview.rewards.map(s => s.replace(/^稀有卡牌：.+$/, "稀有卡牌 ×1").replace(/^裝備：.+$/, "裝備 ×1")),
+      costs: preview.costs.map(s => s.replace(/^牌組加入詛咒：.+$/, "詛咒 ×1"))
+    };
+    return info;
+  }
+
   function applyEventOutcome(state, event, path) {
     const finalChoiceId = path[2];
     const scenario = scenariosById[event.scenarioId] || scenariosById[state.run?.scenarioId];
     const route = routeForPath(event.routes || [], path);
     const outcome = eventOutcomeForFinalChoice(finalChoiceId, scenario, route);
     if (!outcome) return;
+    const before = eventSnapshot(state, scenario);
     const applied = { rewards: [], costs: [] };
     (outcome.effects || []).forEach((effect) => {
       const detail = applyEventEffect(state, event, scenario, effect, route, outcome, path);
@@ -2707,6 +2890,12 @@
     });
     const teamStance = applyTeamStanceReactions(state, scenario, route, outcome);
     const result = buildEventResult(state, event, scenario, route, outcome, applied, path, teamStance);
+    result.arrivals = state.party.filter(m => !before.members.has(m.id)).map(m => m.id);
+    result.steps = eventSteps(event, path);
+    result.settled = eventSettlement(state, scenario, before, applied);
+    if (state.run) {
+      state.run.lastStory = { title: result.title, steps: result.steps, worldState: result.worldState, storyImpact: result.storyImpact };
+    }
     state.screen = "event-result";
     state.pending = { kind: "event-result", scenarioId: scenario?.id || event.scenarioId, result };
     state.log = appendLog(state.log, `${scenario?.name || "輪迴"}奇遇：${outcome.title}。${outcome.text}`);
@@ -2752,12 +2941,15 @@
     const kind = eventFateType(outcome, route);
     const active = getAliveActiveParty(state);
     if (!active.length) return null;
-    const reactions = [];
+    const reactions = [], dialogue = [];
     state.party = state.party.map((member) => {
       if (!member.active || member.hp <= 0 || isMemberUnavailable(member)) return member;
       const stance = allyStanceForFate(member, kind);
       if (!stance) return member;
-      if (reactions.length < 4) reactions.push(`${member.name}：${stance.text}`);
+      if (reactions.length < 4) {
+        reactions.push(`${member.name}：${stance.text}`);
+        dialogue.push({id:member.id,speaker:member.name,line:stance.line});
+      }
       return { ...member, stress: clamp(Number(member.stress || 0) + stance.stress, 0, 100) };
     });
     if (!reactions.length) return null;
@@ -2766,7 +2958,7 @@
       control: "灰色控制路線讓分析型隊友得到發揮，前排則保持觀望。",
       risk: "高代價截獎讓強攻角色興奮，也讓支援與保守隊友壓力上升。"
     }[kind] || "隊友記住了這次選擇。";
-    return { kind, summary, reactions };
+    return { kind, summary, reactions, dialogue };
   }
 
   function allyStanceForFate(member, kind) {
@@ -2776,19 +2968,19 @@
     const protector = ["zheng-zha", "zhan-lan", "cheng-xiao", "liu-yu", "tanjiro-kamado", "naofumi-shield", "melina-kindling-maiden"].includes(id) || /醫療|支援|治療|守護|盾/.test(roleText);
     const striker = ["zero", "zhao-yingkong", "ba-wang", "zhang-heng", "clone-zheng-zha", "dante-dmc5", "levi-ackerman", "satoru-gojo", "asta-anti-magic"].includes(id) || member.energyContribution <= 0;
     if (kind === "rescue") {
-      if (protector) return { stress: -4, text: "同意先保人，壓力下降。" };
-      if (analyst) return { stress: 1, text: "接受救援，但要求保留撤退窗口。" };
-      return { stress: -1, text: "願意跟上救援節奏。" };
+      if (protector) return { stress: -4, text: "同意先保人，壓力下降。", line: "我來看傷口。只要還有一點脈搏，我就不會放手。" };
+      if (analyst) return { stress: 1, text: "接受救援，但要求保留撤退窗口。", line: "把撤退時間再算一次。多帶一個人，速度就會慢下來。" };
+      return { stress: -1, text: "願意跟上救援節奏。", line: id==="zero" ? "你們先走。最後一個人離開之前，我不會收槍。" : "我來殿後。誰要是跟不上，就拍一下我的肩。" };
     }
     if (kind === "control") {
-      if (analyst) return { stress: -4, text: "支持先拆規則，壓力下降。" };
-      if (striker) return { stress: 1, text: "覺得節奏偏慢，但承認有用。" };
-      return { stress: -1, text: "接受穩妥推進。" };
+      if (analyst) return { stress: -4, text: "支持先拆規則，壓力下降。", line: "記住剛才那個順序。只要條件相同，我們還可以再試一次。" };
+      if (striker) return { stress: 1, text: "覺得節奏偏慢，但承認有用。", line: "等得我手都麻了。不過下一槍，我知道往哪裡打。" };
+      return { stress: -1, text: "接受穩妥推進。", line: "總算能坐下來喘口氣了。把繃帶傳過來。" };
     }
-    if (striker) return { stress: -3, text: "認可高風險換高回報。" };
-    if (protector) return { stress: 5, text: "反對拿隊伍生命作籌碼。" };
-    if (analyst) return { stress: 3, text: "同意收益，但記下風險上限。" };
-    return { stress: 2, text: "對代價保持不安。" };
+    if (striker) return { stress: -3, text: "認可高風險換高回報。", line: "剛才只差一點。再晚半秒，那條路就封死了。" };
+    if (protector) return { stress: 5, text: "反對拿隊伍生命作籌碼。", line: "你看過大家的傷嗎？下次拿命來賭之前，先問問他們。" };
+    if (analyst) return { stress: 3, text: "同意收益，但記下風險上限。", line: "這一回算我們走運。再往前一步，代價可就付不起了。" };
+    return { stress: 2, text: "對代價保持不安。", line: "拿到手了。可我怎麼總覺得，還有甚麼跟著我們回來了？" };
   }
 
   function defaultStoryImpact(scenario, route) {
@@ -2837,20 +3029,44 @@
     if (effect.type === "legendary-equipment") {
       const equipment = chooseEquipmentRewardsByRarity(state, 1, ["legendary"])[0] || chooseEquipmentRewards(state, 1)[0];
       if (equipment) {
-        addRunEquipment(state, equipment.id);
+        const item = addRunEquipment(state, equipment.id);
+        if (state.practice?.story && item) {
+          const owner = getAliveActiveParty(state).find(m=>!state.equipped[m.id]);
+          if (owner) state.equipped[owner.id] = item.instanceId;
+        }
         return { rewards: [`裝備：${equipment.name}`] };
       }
       state.rewardPoints += Number(economy.duplicateEquipmentReward || 600);
       return { rewards: [`獎勵點 +${Number(economy.duplicateEquipmentReward || 600)}（裝備池已空）`] };
     }
-    if (effect.type === "scenario-power") {
-      applyScenarioPower(state, scenario);
-      return { rewards: [`劇本增益：${scenario?.scenarioPowerName || powerEffectText(scenario?.scenarioPower || { id: "battle-instinct", effect: "attackBonus", amount: 2 })}`] };
+    if (effect.type === "scenario-power" || effect.type === "run-power") {
+      const isScenario = effect.type === "scenario-power";
+      const power = isScenario ? scenario?.scenarioPower || { id: "battle-instinct", effect: "attackBonus", amount: 2 } : effect;
+      const before = state.rewardPoints;
+      addTemporaryPower(state, clone(power));
+      if (state.rewardPoints > before) return { rewards: [`獎勵點 +${state.rewardPoints - before}（已有相同增益）`] };
+      const label = isScenario ? `劇本增益${scenario?.scenarioPowerName ? " · " + scenario.scenarioPowerName : ""}` : "遠征增益";
+      return { rewards: [`${label} · ${powerEffectText(power)}`] };
     }
-    if (effect.type === "run-power") {
-      addTemporaryPower(state, effect);
-      return { rewards: [`本次遠征增益：${powerEffectText(effect)}`] };
+    if (effect.type === "shop-discount" && scenario?.id) {
+      const archive = normalizeFateArchive(state.campaign.fateArchive);
+      const entry = archive[scenario.id] || normalizeFateEntry(scenario.id);
+      if (!entry.fateTags.includes("gray-shop-opened")) entry.fateTags.push("gray-shop-opened");
+      archive[scenario.id] = entry;
+      state.campaign.fateArchive = archive;
+      return { rewards: ["補給暗格已開放"] };
     }
+    if (effect.type === "heal-party") {
+      let total = 0;
+      state.party = state.party.map(member => {
+        if (member.hp <= 0 || isMemberUnavailable(member)) return member;
+        const hp = Math.min(member.maxHp, member.hp + Number(effect.amount || 0));
+        total += hp - member.hp;
+        return { ...member, hp };
+      });
+      return { rewards: [total ? `全隊共恢復 ${total} 生命` : "可行動的隊員已滿血"] };
+    }
+
     if (effect.type === "reward-points") {
       const before = state.rewardPoints;
       state.rewardPoints = Math.max(0, state.rewardPoints + Number(effect.amount || 0));
@@ -2875,7 +3091,7 @@
     if (effect.type === "damage-fraction") {
       const amount = Number(effect.amount || 0);
       affectAliveActive(state, (member) => ({ ...member, hp: Math.max(1, Math.ceil(member.hp * (1 - amount))), stress: clamp(member.stress + Math.ceil(amount * 20), 0, 100) }));
-      return { costs: [`出戰成員生命下降 ${Math.round(amount * 100)}%`] };
+      return { costs: [`出戰成員現有生命 -${Math.round(amount * 100)}%（至少保留 1）`, `出戰成員壓力 +${Math.ceil(amount * 20)}`] };
     }
     if (effect.type === "heal") {
       healActive(state, Number(effect.amount || 0.1), Number(effect.stressRelief || 0));
@@ -2902,8 +3118,9 @@
   }
 
   function applyFatePressureChange(entry, title, fateType) {
-    const delta = fatePressureDeltaFor(fateType);
-    const total = clamp(Number(entry.fatePressure || 0) + delta, 0, 100);
+    const before = Number(entry.fatePressure || 0);
+    const total = clamp(before + fatePressureDeltaFor(fateType), 0, 100);
+    const delta = total - before;
     entry.fatePressure = total;
     entry.pressurePeak = Math.max(Number(entry.pressurePeak || 0), total);
     entry.pressureLog = [...(entry.pressureLog || []), { title, delta, total }].slice(-6);
@@ -3112,6 +3329,14 @@
   function continueEventResult(state) {
     const next = clone(state);
     if (next.screen !== "event-result" || next.pending?.kind !== "event-result") return next;
+    if (next.practice?.story) {
+      const item = storySupplies.find(v=>v.id===next.practice.supply?.id);
+      if (item) addTemporaryPower(next,{id:"bulkhead-"+item.id,effect:item.effect,amount:item.amount});
+      const arrivals = new Set(next.pending.result.arrivals || []);
+      next.party.forEach(m => { if (arrivals.has(m.id)) m.active = true; });
+      ensureFormation(next);
+      return chooseMapNode(completeCurrentNode(next),"brood");
+    }
     return completeCurrentNode(next);
   }
 
@@ -3754,6 +3979,7 @@
     const entry = makeEquipmentEntry(state, equipmentId, state.run?.id || null);
     state.equipmentInventory.push(entry);
     if (state.run) state.run.acquiredEquipmentIds.push(entry.instanceId);
+    return entry;
   }
 
   function isRepeatableCard(cardId) {
@@ -4593,8 +4819,13 @@
   global.MainGodCore = {
     createInitialState,
     createPracticeState,
+    startStoryPractice,
+    storySupplyOffers,
+    chooseStorySupply,
     practiceBattles,
     startPractice,
+    startSignaturePractice,
+    startFormationPractice,
     practiceHub,
     normalizeState,
     answerMainGodInvite,
@@ -4638,6 +4869,8 @@
     claimBossReward,
     claimTreasure,
     resolveEvent,
+    eventSteps,
+    eventChoiceInfo,
     continueEventResult,
     eventOutcomeCount: Object.keys(eventOutcomeByFinalChoice).length + eventBranchPool.length + Object.values(scenarioEventRoutes).reduce((sum, routes) => sum + routes.length, 0),
     eventBranchPoolCount: eventBranchPool.length,
@@ -4681,6 +4914,7 @@
     isNodeAvailable,
     isAlive,
     effectiveCard,
+    cardEffectText,
     upgradeChanges,
     isRepeatableCard,
     findOwnedCardEntry,

@@ -3,7 +3,8 @@
   const data = global.MainGodData;
   const audio = global.MainGodAudio;
   const dialog = document.querySelector("#journal");
-  const topics = { guide: "遊戲指南", atlas: "劇本圖鑑", deck: "永久牌組", records: "遠征戰紀", saves: "切換存檔", settings: "遊戲設定" };
+  const movies = global.MainGodMovies;
+  const topics = { guide: "遊戲指南", films: "技能影片", atlas: "劇本圖鑑", deck: "永久牌組", records: "遠征戰紀", saves: "切換存檔", settings: "遊戲設定" };
   const piles = { hand: "手牌", drawPile: "抽牌堆", discardPile: "棄牌堆", exhaustedPile: "耗盡區" };
 
   function open(page, ui) {
@@ -18,6 +19,7 @@
     const dataForPage = () => {
       switch (page) {
         case "settings": return settings(ui);
+        case "films": return movies.gallery(Boolean(ui.tryFilms));
         case "saves": return slots(ui);
         case "records": return records(ui);
         case "atlas": return atlas(ui);
@@ -34,6 +36,17 @@
       dialog.close();
       ui.selectSlot(Number(button.dataset.slot));
     });
+    if (page === "films" || page === "settings") {
+      dialog.querySelectorAll("[name=cinematic]").forEach(input => input.onchange = () => {
+        movies.setMode(input.value);
+      });
+      dialog.querySelectorAll("[data-replay-skill]").forEach(button => button.onclick = () => {
+        audio?.unlock();
+        movies.replay(button.dataset.replaySkill);
+      });
+      const practice = dialog.querySelector("[data-try-films]");
+      if (practice) practice.onclick = () => { dialog.close(); ui.tryFilms(); };
+    }
     if (page === "settings") {
       const mute = dialog.querySelector("[data-mute]");
       mute.onclick = () => {
@@ -75,6 +88,10 @@
     return `<div class="settings-list">
       <section><h3>音效與音樂</h3><button data-mute>${muted ? "開啟聲音" : "靜音"}</button>
       <input type="range" min="0" max="1" step="0.01" value="${volume}" aria-label="音量"><output>${Math.round(volume*100)}%</output></section>
+      <section><h3>專屬技演出</h3>
+        ${movies.renderChoice()}
+        <p>零點、楚軒及複製體楚軒有專屬影片。開啟減少動效後，可到「技能影片」手動重播。</p>
+      </section>
       <section><h3 id="motion-heading">遊戲動效</h3>
         <div class="motion-options" role="radiogroup" aria-labelledby="motion-heading">
           <label><input type="radio" name="motion" value="system" ${ui.userMotion === "system" ? "checked" : ""}> 跟隨裝置</label>

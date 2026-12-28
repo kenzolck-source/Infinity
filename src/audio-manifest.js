@@ -10,6 +10,11 @@
 
   global.MainGodAudioManifest = {
     events: {
+      "story.arrival": { src: "./src/assets/audio/arrival.mp3", volume: 0.84, rateJitter: 0.025 },
+      "story.decision": { src: "./src/assets/audio/decision.mp3", volume: 0.93, rateJitter: 0.05 },
+      "story.bulkhead": { src: "./src/assets/audio/bulkhead.mp3", volume: 0.52, rateJitter: 0 },
+      "queen.roar": { src: "./src/assets/audio/queen-roar.mp3", volume: 0.47, rateJitter: 0.03 },
+      "queen.slash": { src: "./src/assets/audio/queen-slash.mp3", volume: 0.74, rateJitter: 0.04 },
       "card.draw": { src: "./src/assets/audio/card-draw.wav", volume: 0.58, rateJitter: 0.04 },
       "card.reward": { src: "./src/assets/audio/card-reward.wav", volume: 0.62, rateJitter: 0.03 },
       "card.play.attack": { src: "./src/assets/audio/card-play-attack.wav", volume: 0.64, rateJitter: 0.05 },

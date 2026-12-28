@@ -7,6 +7,7 @@
   let pendingMusicName = null;
   let currentMusicName = null;
   let currentMusic = null;
+  let filmActive = false;
   let currentMusicSource = null;
   let lastMusicSrc = null;
 
@@ -128,7 +129,7 @@
   function targetMusicVolume(name) {
     const musicVolume = Number(manifest.music[name]?.volume || 0.35);
     const sourceVolume = Number(currentMusicSource?.volume || 1);
-    return settings.muted ? 0 : clamp(settings.volume * musicVolume * sourceVolume, 0, 1);
+    return settings.muted ? 0 : clamp(settings.volume * musicVolume * sourceVolume * (filmActive ? .13 : 1), 0, 1);
   }
 
   function setMusicVolume(audio, volume) {
@@ -152,6 +153,13 @@
         if (done) done();
       }
     }, 32);
+  }
+
+  function setFilmActive(value) {
+    filmActive = value;
+    if (!settings.muted && currentMusicName && currentMusic) {
+      fadeTo(currentMusic, targetMusicVolume(currentMusicName), value ? 110 : 320);
+    }
   }
 
   function setMuted(value) {
@@ -185,6 +193,7 @@
     getState,
     play,
     syncMusic,
+    setFilmActive,
     setMuted,
     setVolume,
     unlock

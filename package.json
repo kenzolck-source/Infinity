@@ -11,6 +11,7 @@
     "publish:version": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/publish-version.ps1"
   },
   "devDependencies": {
+    "meshoptimizer": "0.25.0",
     "typescript": "^5.8.0",
     "vite": "^7.0.0"
   }

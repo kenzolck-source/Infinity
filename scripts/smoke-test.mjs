@@ -12,8 +12,12 @@ import "../src/scenario-fate-deepening-pack.js";
 import "../src/system-encounter-deepening-pack.js";
 import "../src/scenario-rest-scenes-pack.js";
 import "../src/game-core.js";
+import "../src/scenario-stories.js";
 import "../src/game-art.js";
+import "../src/game-scenes.js";
+import "../src/game-cinematics.js";
 import { verifyExpedition } from "./expedition-test.mjs";
+import { verifyStory } from "./story-test.mjs";
 import "../src/audio-manifest.js";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -216,6 +220,11 @@ const requiredAudioEvents = [
   "combat.hit.heavy",
   "combat.hit.aoe",
   "combat.enemy.break",
+  "story.arrival",
+  "story.decision",
+  "story.bulkhead",
+  "queen.slash",
+  "queen.roar",
   "combat.victory",
   "combat.defeat",
   "music.hub",
@@ -2335,5 +2344,6 @@ renderedHtml = "";
 await import("../src/game-ui.js?event-result");
 assert(renderedHtml.includes("奇遇結局") && renderedHtml.includes("獎勵") && renderedHtml.includes("代價") && renderedHtml.includes("劇情影響") && renderedHtml.includes("確認後果，返回路線圖"), "The event result screen should render rewards, costs, story impact, and a return action.");
 
+verifyStory({ core, data, launchEventForScenario, launchOpeningFateEvent });
 verifyExpedition({ core, data, createCreatedPlayerState, createCompletedTutorialState, finishScenario, winCombat, addCharacter });
 console.log("Campaign, factions, rival mechanics, bloodlines, combat statuses, equipment, hub tabs, migration, direct HTML, expedition contracts, resonance, art and recovery tests passed.");

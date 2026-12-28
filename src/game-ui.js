@@ -5,6 +5,12 @@
   const app = document.querySelector("#app");
   const fx = global.MainGodEffects;
   const journal = global.MainGodJournal;
+  const actors = global.MainGodActors;
+  const cast = global.BattleCast;
+  const movies = global.MainGodMovies;
+  const scenes = global.MainGodScenes;
+  const stories = global.MainGodStories;
+  const art = {characterArt,skillArt,scenarioArt,enemyArt,image,crest,icon};
   const slotKey = "main-god-active-slot";
   let slot = Number(readSetting(slotKey));
   if (![1, 2, 3].includes(slot)) slot = 1;
@@ -13,6 +19,8 @@
   let lastRenderedScreen = null;
   let atTitle = false;
   let practiceOrigin = null;
+  let storyTrial = null;
+  let signatureLobby = null;
   let previewUid = "";
   let handObserver;
   const storeView = { page:"team", search:"", affordable:false, index:0, deckType:"all" };
@@ -24,12 +32,31 @@
   motionQuery?.addEventListener?.("change", setMotion);
   setMotion();
   render();
+  if (actors && global.location?.hash === "#queen") actors.open();
+  if (global.location?.hash === "#cast") global.CastGallery?.open(art);
+  if (["#formation","#brood","#guard"].includes(global.location?.hash)) {
+    enterPractice(true);
+    launchFormation(({"#brood":"alien-eggs","#guard":"alien-praetorian"})[global.location.hash]);
+    try { global.history.replaceState(null,"",global.location.href.split("#")[0]); } catch {}
+  }
+  if (movies && ["#films","#skills"].includes(global.location?.hash)) {
+    if (global.location.hash === "#skills") launchSignatureTrial();
+    else openJournal("films");
+    try { global.history.replaceState(null,"",global.location.href.split("#")[0]); } catch {}
+  }
+  if (global.location?.hash === "#story") {
+    enterPractice(true);
+    launchStoryTrial();
+    try { global.history.replaceState(null,"",global.location.href.split("#")[0]); } catch {}
+  }
   document.addEventListener?.("keydown", handleShortcut);
 
   function setMotion() {
     const reduced = userMotion === "reduced" || (userMotion === "system" && Boolean(motionQuery?.matches));
     if (document.documentElement) document.documentElement.dataset.motion = reduced ? "reduced" : "full";
     fx?.setReduced(reduced);
+    actors?.setReduced(reduced);
+    cast?.setReduced(reduced);
   }
 
   function readSetting(key) {
@@ -52,9 +79,11 @@
   }
 
   function dispatch(nextState, meta = {}) {
+    if (app.inert) return;
     const previous = state;
     const before = fx?.capture(app, previous, meta);
     state = nextState;
+    if (storyTrial && meta.action === "continue-scenario-intro" && state.screen === "event") storyTrial.checkpoint = state;
     previewUid = "";
     if (!saveWarning && !practiceOrigin && !state.practice) {
       try {
@@ -63,8 +92,31 @@
         saveWarning = "瀏覽器未能儲存進度，請勿關閉本頁。";
       }
     }
-    // Persist the result before the last hit lands. A reload during this beat cannot replay it.
-    if (fx?.finish(app, before, previous, state)) {
+    // Commit the move synchronously. The callback only presents this same
+    // result, even on skip, decoder failure or a lethal shot.
+    if (meta.action === "play-card" && before?.owner && !state.hand.some(c=>c.uid===meta.cardUid)) {
+      const opened = movies?.afterPlay(before, played => {
+        app.inert = false;
+        before.moviePlayed = played;
+        presentAction(previous, before, meta);
+      });
+      if (opened) { app.inert = true; return; }
+    }
+    presentAction(previous, before, meta);
+  }
+
+  function presentAction(previous, before, meta) {
+    if (meta.action === "practice") {
+      render();
+      fx?.deal(app);
+      return;
+    }
+    // The attacking side sets the contact times for the defenders.
+    if (meta.action==="end-turn") actors?.react(previous,state,meta);
+    cast?.react(previous,state,meta);
+    if (meta.action!=="end-turn") actors?.react(previous,state,meta);
+    const hitDelay = meta.strike || meta.contact || 0;
+    if (fx?.finish(app, before, previous, state, hitDelay, meta.liveParty)) {
       app.inert = true;
       actionSound(previous, state, meta);
       global.setTimeout(() => {
@@ -72,14 +124,14 @@
         render();
         handleAudioTransition(previous, state, meta, true);
         fx.play(app, null, previous, state, meta);
-      }, 480);
+      }, 480 + hitDelay);
       return;
     }
     const sameScreen = previous.screen === state.screen;
     if (fx) {
       meta.gift = rewardPresentation(previous,state,meta);
       if (meta.gift) {
-        const item = document.activeElement?.closest(".shop-item,.upgrade-item,.growth-tag-card,.mini-character-card,.camp-choice,.heal-choice,.skill-card,.loot-card,.reward-card,.armory-item,.stat-altar");
+        const item = document.activeElement?.closest(".shop-item,.upgrade-item,.growth-tag-card,.mini-character-card,.camp-choice,.heal-choice,.skill-card,.loot-card,.reward-card,.armory-item,.stat-altar,.breach-crate button");
         meta.gift.rect = (item?.querySelector("img") || item)?.getBoundingClientRect();
       }
     }
@@ -89,6 +141,7 @@
     const openDetails = sameScreen && (state.screen === "camp" || state.screen === "hub" && previous.hubTab === state.hubTab)
       ? Array.from(app.querySelectorAll("details")).map((elem) => elem.open && !elem.dataset.autoOpen) : null;
     render();
+    if (meta.gift) cast?.celebrate();
     if (meta.oldShape) app.querySelector(".radar-fill")?.setAttribute("data-before",meta.oldShape);
     if (openDetails) app.querySelectorAll("details").forEach((elem, index) => {
       if (!elem.dataset.autoOpen) elem.open = openDetails[index] ?? elem.open;
@@ -97,11 +150,26 @@
     if (newRail && sameScreen && previous.turn === state.turn) newRail.scrollLeft = railOffset;
     handleAudioTransition(previous, state, meta);
     fx?.play(app, before, previous, state, meta);
+    if (meta.action==="recruit" && state.screen==="scenario-intro" || meta.action==="event" && state.screen==="event-result") {
+      showArrivals();
+    }
+  }
+
+  function showArrivals(characterId,manual=false) {
+    const ids=characterId ? [characterId] : state.screen==="event-result" ? state.pending.result.arrivals : state.run?.arrivals;
+    if (!Array.isArray(ids)) return;
+    const members=ids.map(id=>state.party.find(m=>m.id===id)).filter(m=>m && core.cardsById[m.signatureCardId]);
+    scenes?.entrance(members,art,manual);
+  }
+
+  function replayButton(ids) {
+    return ids?.length ? `<button class="replay-entrance" data-action="arrival">${icon("records")} 重播登場</button>` : "";
   }
 
   function render() {
     const screen = atTitle ? "onboarding" : state.screen;
-    const screenKey = atTitle ? "title" : screen === "onboarding" ? state.onboarding?.stage : screen;
+    const screenKey = atTitle ? "title" : screen === "onboarding" ? state.onboarding?.stage :
+      screen === "event" ? "event-" + state.pending?.stage : screen;
     const screenChanged = lastRenderedScreen !== screenKey;
     const shouldMoveScreenFocus = screenChanged && lastRenderedScreen !== null;
     const header = screen === "onboarding" ? "" : renderHeader();
@@ -109,6 +177,9 @@
     bindActions();
     bindTooltips();
     fx?.scene();
+    actors?.scene(app);
+    cast?.scene(app,state);
+    scenes?.bindDialogue(app);
     audio?.syncMusic(atTitle ? "onboarding" : state.screen);
     if (screenChanged) {
       const defer = global.requestAnimationFrame || ((callback) => setTimeout(callback, 0));
@@ -133,6 +204,7 @@
       records: "M4 6v5H0m4-1a9 9 0 1 1 1 7m8-10v6l4 2",
       atlas: "m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16m6-14v16",
       saves: "M4 3h13l4 4v14H3V3Zm3 0v7h9V3M7 21v-7h10v7",
+      films: "M3 4h18v16H3zM10 9l5 3-5 3ZM3 8h3M3 12h3M3 16h3M18 8h3M18 12h3M18 16h3",
       settings: "M2 6h5m4 0h11M2 12h12m4 0h4M2 18h5m4 0h11M7 4h4v4H7zM14 10h4v4h-4zM7 16h4v4H7z",
       next: "M2 12h19m-7-7 7 7-7 7",
       close: "M5 5l14 14M5 19 19 5",
@@ -175,8 +247,9 @@
     const leave = state.practice ? "離開演練" : "返回標題";
     return `<header class="topbar ${state.practice?"training":""}">
       <div class="brand"><button class="brand-home" data-action="title" aria-label="${leave}" title="${leave}">${crest()}</button>
-        <div><h1>${state.practice?"演練場":"主神空間"}</h1><p>${state.practice ? duel?.goal || "獨立試用 · 不存檔" : scenario ? scenario.name : state.campaign.tutorialComplete ? `${escapeHtml(state.teamName)}整備區` : "生化危機 · 序章"}</p></div>
+        <div><h1>${state.practice?"演練場":"主神空間"}</h1><p>${state.practice?.formation ? "四人實戰 · 不存檔" : state.practice?.signatures ? "三人實戰 · 不存檔" : state.practice?.story ? "異形短篇 · 不存檔" : state.practice ? duel?.goal || "獨立試用 · 不存檔" : scenario ? scenario.name : state.campaign.tutorialComplete ? `${escapeHtml(state.teamName)}整備區` : "生化危機 · 序章"}</p></div>
       </div>
+      ${state.screen==="combat" && state.practice?.formation ? formationSwitcher() : ""}
       <div class="resource-strip">
         <span>獎勵點 <strong data-count="rewardPoints">${state.rewardPoints}</strong></span>
         <span>支線劇情 <strong data-count="sideStories">${state.sideStories}</strong></span>
@@ -185,13 +258,13 @@
         ${state.campaign.infiniteUnlocked ? `<span>輪迴階級 <strong>${state.campaign.infiniteTier}</strong></span>` : ""}
       </div>
       <nav class="top-tools" aria-label="遊戲選單">
-        ${toolButton("deck", "牌組")}${state.practice?`<button class="nav-tool trial-exit" data-action="practice-exit">離開演練</button>`:toolButton("records", "戰紀")}${soundButton()}${toolButton("settings", "選單", "settings", true)}
+        ${toolButton("deck", "牌組")}${state.practice?.signatures || state.practice?.formation ? `<button class="nav-tool trial-exit" data-action="practice-hub">返回演練</button>` : state.practice?.story ? `<button class="nav-tool trial-exit" data-action="story-lobby">退出短篇</button>` : state.practice?`<button class="nav-tool trial-exit" data-action="practice-exit">離開演練</button>`:toolButton("records", "戰紀")}${soundButton()}${toolButton("settings", "選單", "settings", true)}
       </nav>
     </header>`;
   }
 
   function renderScreen() {
-    if (state.practice?.last && ["reward","defeat"].includes(state.screen)) return renderPracticeResult();
+    if (state.practice?.last && ["reward","defeat"].includes(state.screen)) return state.practice.story ? renderStoryTrialEnding() : renderPracticeResult();
     if (state.screen === "onboarding") return renderOnboarding();
     if (state.screen === "story") return renderStory();
     if (state.screen === "recruit") return renderRecruit();
@@ -239,7 +312,8 @@
       </section>
       <footer class="title-foot">
         <button class="nav-tool try-practice" data-action="practice">${icon("battle")}演練場</button>
-        ${toolButton("guide", "遊戲指南")}${toolButton("atlas", "劇本圖鑑")}${toolButton("saves", "切換存檔")}
+        <button class="nav-tool" data-action="show-cast">${icon("records")}角色動作</button>
+        ${toolButton("films", "技能影片")}${toolButton("guide", "遊戲指南")}${toolButton("atlas", "劇本圖鑑")}${toolButton("saves", "切換存檔")}
         <span class="footer-line"></span><span class="slot-caption">存檔 0${slot}</span>
       </footer>
     </section>`;
@@ -423,30 +497,58 @@
   }
 
   function renderChoiceScreen(title, text, choices) {
-    return `
-      <section class="choice-screen">
-        <div class="screen-title"><span class="eyebrow">劇情選擇</span><h2>${title}</h2><p>${text}</p></div>
-        <div class="choice-grid">
-          ${choices.map((choice) => `<button class="choice-card" data-action="story-option" data-option-id="${choice.id}">${image(choice.art,"","choice-art")}<strong>${choice.title}</strong><p>${choice.text}</p></button>`).join("")}
+    const last = state.pending?.kind==="tutorial-choice-2";
+    const search = state.run?.tutorialChoice==="search";
+    const dialogue = last ? [
+      {speaker:"張杰", line:"聽到嗎？頭頂那隻東西，從剛才開始就沒踩過地。"},
+      {speaker:"張杰", line:"槍在左手邊。想先喘口氣的話，我還能守一會。"}
+    ] : [
+      {speaker:"張杰", line:`${state.playerProfile?.name || "新人"}，你來選。我數到三就放手。`},
+      {speaker:"張杰", line:"拿藥，得多繞半圈。現在衝過去，主神會算你搶先到達。"}
+    ];
+    const lead = last ? search ? "醫療箱撞著你的膝蓋。剛包好傷口，天花板上就落下來一滴熱涎。" :
+      "你衝上了月台。身後的撞門聲停了，頭頂卻多了一陣緊跟著你的刮擦聲。" :
+      "張杰用肩膀抵住一扇快要變形的門。左邊是亮著綠燈的醫療站，右邊的閘口正在落下。";
+    const cues = last ? ["扳機還是熱的。你把槍口移向天花板。","你背貼水泥柱，等心跳慢下來。"] :
+      ["你把門卡楔進門縫，側身鑽向綠燈。","你抓住張杰的衣領，一起滑過閘底。"];
+    return `<section class="chapter rehearsal">
+      <div class="chapter-stage">
+        ${image(enemyArt(last?"crawler":"mutant-dog"),"","chapter-art",false)}
+        <div class="act-bar"><span>生化危機　·　蜂巢</span><span>${last?"月台":"逃生梯"}</span></div>
+        <div class="chapter-text"><div class="eyebrow">${last?"列車即將出發":"封鎖警報"}</div>
+          <h2>${title}</h2><p>${lead}</p></div>
+        ${scenes.dialogue(dialogue,state.party,art)}
+      </div>
+      <div class="decisions">
+        <div class="act-heading"><span>${last?"02":"01"} <i>/ 02</i></span><h3>${last?"你還能撐多久？":"閘門落下之前"}</h3></div>
+        <div class="decision-rail">
+          ${choices.map((choice,i) => `<button class="decision" style="--order:${i}" data-action="story-option" data-option-id="${choice.id}">
+            <span class="decision-figure">${image(choice.art,"","choice-art")}<i>0${i+1}</i></span>
+            <span class="decision-copy"><span class="decision-title"><strong>${choice.title}</strong></span>
+              <span class="decision-beat">${cues[i]}</span><span class="decision-terms">${choice.text}</span></span>${icon("next")}
+          </button>`).join("")}
         </div>
-        ${renderLog()}
-      </section>
-    `;
+        <div class="decision-note">選擇後立即進入${last?"最後一場":"下一場"}戰鬥。</div>
+      </div>
+    </section>
+    <details class="briefing field-notes"><summary>蜂巢行動日誌</summary><p>${text}</p>${renderLog()}</details>`;
   }
 
   function renderRecruit() {
     const scenario = core.scenariosById[state.pending.scenarioId];
     return `
       <section class="choice-screen">
-        <div class="screen-title"><span class="eyebrow">${scenario.name} · ${state.pending.emergency ? "緊急集結" : "投放前集結"}</span><h2>邀請一名隊員</h2><p>被選中的角色會永久加入${escapeHtml(state.teamName || "中洲隊")}。${state.pending.emergency ? "主神會從候選人中補足三人，原有救援任務繼續保留。" : scenario.id === "alien" && state.campaign.firstAlienRecruitBonus ? "首次投放時，其餘候選人會隨隊補足三名出戰者。" : ""}</p></div>
+        <div class="screen-title"><span class="eyebrow">${scenario.name} · ${state.pending.emergency ? "緊急集結" : "投放前集結"}</span>${state.practice?.story ? `<h2>誰先接聽求救訊號？</h2><p>你選的人會走在最前。其餘兩人跟上，一起進入七號隔離艙。短篇採用獨立小隊，不影響正式進度。</p>` : `<h2>邀請一名隊員</h2><p>被選中的角色會永久加入${escapeHtml(state.teamName || "中洲隊")}。${state.pending.emergency ? "主神會從候選人中補足三人，原有救援任務繼續保留。" : scenario.id === "alien" && state.campaign.firstAlienRecruitBonus ? "首次投放時，其餘候選人會隨隊補足三名出戰者。" : ""}</p>`}</div>
         <div class="recruit-grid">
-          ${state.pending.candidates.map((id) => {
+          ${state.pending.candidates.map((id,index) => {
             const member = core.charactersById[id];
-            return `<button class="recruit-card faction-${member.factionId || "main"}" data-action="recruit" data-character-id="${id}">
+            return `<button class="recruit-card faction-${member.factionId || "main"}" style="--draw-index:${index}" data-action="recruit" data-character-id="${id}">
               ${image(characterArt(id), `${escapeHtml(member.name)}插畫`, "recruit-art")}
               <span class="faction-badge">${escapeHtml(memberFactionName(member))}</span>
               <span class="energy-badge">${formatEnergy(member.energyContribution)} 能量</span>
-              <h3>${escapeHtml(member.name)}</h3><p>${escapeHtml(member.role)}</p><p class="trait">${escapeHtml(member.passiveText)}</p>
+              <h3>${escapeHtml(member.name)}</h3><p>${escapeHtml(member.role)}</p>
+              <span class="recruit-signature">${icon("pierce")} ${escapeHtml(core.cardsById[member.signatureCardId]?.name)}</span>
+              <p class="trait">${escapeHtml(member.passiveText)}</p>
             </button>`;
           }).join("")}
         </div>
@@ -473,9 +575,11 @@
             <strong>${opening.title || scenario.subtitle}</strong>
             <p>${opening.premise || scenario.intro}</p>
           </div>
+          ${openingTransmission(opening)}
         </div>
-        ${renderContracts()}
-        <button class="primary-action intro-action" data-action="continue-scenario-intro">確認投放，選擇路線 ${icon("next")}</button>
+        ${state.practice?.story ? renderBreachParty() : renderContracts()}
+        <div class="briefing-actions">${replayButton(state.run.arrivals)}
+          <button class="primary-action intro-action" data-action="continue-scenario-intro">${state.practice?.story?"接通七號隔離艙":"確認投放，選擇路線"} ${icon("next")}</button></div>
         <details class="briefing"><summary>閱讀隊內通訊、任務目標與敵情</summary>
         <div class="scenario-opening-grid">
           <section class="opening-dialogue">
@@ -494,7 +598,7 @@
             <div class="route-preview">
               ${firstLayer.map((node, index) => {
                 const encounter = core.encountersById[node.encounterId];
-                return `<article><span>${["左線", "中線", "右線"][index] || `路線 ${index + 1}`}</span><strong>${encounter?.name || nodeTypeLabel(node.type)}</strong><p>${nodeTypeLabel(node.type)}遭遇</p></article>`;
+                return `<article><span>${state.practice?.story ? "七號隔離艙" : ["左線", "中線", "右線"][index] || `路線 ${index + 1}`}</span><strong>${encounter?.name || nodeTypeLabel(node.type)}</strong><p>${nodeTypeLabel(node.type)}遭遇</p></article>`;
               }).join("")}
             </div>
           </section>
@@ -538,6 +642,7 @@
         <div class="fork-caption"><h3>選擇前進路線</h3><p>${run.currentLane === null ? "首層可自由選擇" : `上層走${["左","中","右"][run.currentLane]}線，可直行或移往相鄰路線`}</p></div>
         <div class="fork-choices">${layers[run.currentLayer].map(renderRouteChoice).join("")}</div>
       </section>
+      ${run.lastStory ? renderStoryEcho(scenario,run.lastStory) : ""}
       <div class="run-power-strip">
         ${contract ? `<span>${contract.name} · ${contract.boon} / ${contract.risk}</span>` : ""}
         ${(run.temporaryPowers || []).map((power) => `<span>${powerName(power)}</span>`).join("")}
@@ -558,7 +663,7 @@
       node.type === "treasure" ? "./src/assets/generated/reward-salvage-cache.png" :
       node.type === "camp" ? `./src/assets/generated/${scenarioRestScene(scenario).fileName}` : scenarioArt(scenario.id);
     const hint = encounter ? encounter.enemies.map(id => core.enemiesById[id].name).join(" · ") :
-      node.type === "camp" ? "休息、強化卡牌或裝備" : node.type === "event" ? "你的選擇將改寫角色命運" : "挑選一件裝備或回收獎勵";
+      node.type === "camp" ? "休息、強化卡牌或裝備" : node.type === "event" ? stories.episodes[scenario.id]?.beats[0] || "你聽見微弱的求救訊號" : "挑選一件裝備或回收獎勵";
     return `<button class="route-choice type-${node.type}" data-action="map-node" data-node-id="${node.id}" ${access ? "" : "disabled"}>
       ${image(art,"","route-art")}<span class="route-lane">${["左線","中線","右線"][node.lane]}</span>
       <div>${icon(node.type)}<span>${nodeTypeLabel(node.type)}</span>
@@ -584,27 +689,33 @@
     const boss = ["boss","miniboss"].includes(node?.type || encounter.tier);
     const selected = enemies.find(e => e.uid === state.selectedTargetId);
     const tutorial = state.run?.scenarioId === "tutorial";
-    return `<section class="combat-layout ${boss ? "boss-fight" : ""}">
+    const queen = enemies.length === 1 && enemies[0].enemyId === "alien-queen";
+    const backdrop = state.run?.scenarioId && !tutorial ? scenarioArt(state.run.scenarioId) : null;
+    return `<section class="combat-layout formation ${boss ? "boss-fight" : ""} ${queen ? "hive-throne" : ""}">
       <div class="combat-status-bar">
         <div class="combat-status-title">
           <span class="eyebrow">${tutorial ? `序章 ${Number(state.run.tutorialStage || 0)+1} / 3` : `${node ? `第 ${node.layer} 層 · ${nodeTypeLabel(node.type)}` : "戰鬥"}`}</span>
           <h2>${escapeHtml(encounter.name)}</h2><span class="round">第 ${state.turn} 回合</span>
         </div>
         <div class="combat-status-metrics" aria-label="戰鬥資源摘要">
+          ${!state.practice?.formation && queen ? '<button data-action="observe-queen">觀察皇后</button>' : ""}
           ${["drawPile","discardPile","exhaustedPile"].map((pile,i)=>`<button data-action="journal" data-page="${pile}">${icon("deck")} ${["抽牌","棄牌","耗盡"][i]} <b>${state[pile].length}</b></button>`).join("")}
         </div>
       </div>
       <div class="combat-stage" aria-label="敵我戰術桌">
         <div class="combat-columns">
+          <div class="field-scenery" aria-hidden="true">${backdrop ? image(backdrop,"","field-horizon",false) : ""}<i></i></div>
+          <div class="squad-stage" aria-hidden="true"></div>
+          <div class="hand-reading" hidden></div>
           <div class="enemy-line combat-intent-strip" aria-label="敵人意圖" style="--enemy-count:${enemies.length}">
             ${boss && enemies.length===1 ? bossSeal(enemies[0]) : ""}${enemies.map(renderEnemy).join("")}
           </div>
-          <div class="party-combat ${party.length > 3 ? "large-party" : ""}">${party.map(renderCombatCharacter).join("")}</div>
+          <div class="party-combat ${party.length > 3 ? "large-party" : ""}" style="--members:${party.length}">${party.map(renderCombatCharacter).join("")}</div>
         </div>
       </div>
       <section class="hand-zone">
         <div class="hand-zone-head">
-          <div class="energy-glass">${icon("surge")}<b>${state.energy}</b> / ${state.maxEnergy} 能量</div>
+          <div class="energy-glass" aria-label="能量 ${state.energy} / ${state.maxEnergy}"><span class="charge-value"><b>${state.energy}</b><span>/ ${state.maxEnergy}</span></span><span class="charge-name">${icon("surge")}能量</span></div>
           <h3>手牌 ${state.hand.length}</h3>
           <div class="tactical-hint" role="status">${handHint(selected)}</div>
           <div class="hand-tools">
@@ -612,7 +723,7 @@
               <button data-slide="-1" aria-label="向左瀏覽手牌">${icon("next")}</button>
               <button data-slide="1" aria-label="向右瀏覽手牌">${icon("next")}</button>
             </span>
-            <button class="nav-tool" data-action="journal" data-page="hand">${icon("deck")}詳情</button>
+            <button class="nav-tool" data-action="journal" data-page="hand">${icon("deck")}手牌 ${state.hand.length}</button>
           </div>
         </div>
         <div class="hand-card-grid">${state.hand.map((card,index) => renderHandCard(card,index)).join("") || `<p class="empty-hand">手牌已用完，結束回合後重新抽牌。</p>`}</div>
@@ -624,6 +735,12 @@
         ${renderEffectMatrix("combat")}${renderBondPanel("combat")}${renderLog()}
       </details>
     </section>`;
+  }
+
+  function formationSwitcher() {
+    return `<div class="cast-switcher" aria-label="四人演練對手">${core.practiceBattles.map((battle,i)=>
+      `<button data-action="formation-trial" data-id="${battle.id}" aria-label="重開演練，對戰${core.encountersById[battle.id].name}" aria-pressed="${state.activeEncounterId===battle.id}">${["蟲群","禁衛","皇后"][i]}</button>`
+    ).join("")}</div>`;
   }
 
   // The illuminated section on either side of a solo boss is another view of its current HP.
@@ -718,6 +835,7 @@
     const effects = enemy.stun ? "本回合已封鎖" : intentText({...intent,amount});
     return `<button class="enemy-unit intent-chip ${selected ? "selected" : ""} ${enemy.hp <= 0 ? "down" : ""}" data-action="select-target" data-enemy-id="${enemy.uid}" data-unit="${enemy.uid}" aria-pressed="${selected}" ${enemy.hp <= 0 ? "disabled" : ""}>
       ${image(enemyArt(enemy.enemyId), "", "enemy-art")}
+      ${global.HiveArt?.has(enemy.enemyId) ? `<span class="creature-stage" data-hive="${enemy.enemyId}" data-hp="${enemy.hp/enemy.maxHp}" aria-hidden="true"></span>` : ""}
       <div class="intent ${enemy.stun ? "stun" : intent.kind}">${icon(({attack:"pierce",cleave:"battle",stress:"surge",guard:"aegis",regen:"aegis"})[intent.kind])}<span>${escapeHtml(effects)}</span></div>
       <div class="enemy-copy">
         <div class="enemy-headline"><h3>${escapeHtml(enemy.name)}</h3>${enemy.block ? `<span class="guard-value">${icon("aegis")}${enemy.block}</span>` : ""}</div>
@@ -725,9 +843,22 @@
         <span class="intent-name">${escapeHtml(intent.label)}${intent.targetMode === "random" ? " · 隨機" : ""}${enemy.stressAura ? ` · 壓力 +${enemy.stressAura}` : ""}</span>
         ${renderEnemyStatuses(enemy)}
       </div>
-      ${selected ? `<span class="target-lock">${enemy.phaseTwoTriggered ? "第二階段" : enemy.phaseTwo ? "第一階段" : "目標鎖定"}</span>` : ""}
+      ${selected && (enemy.phaseTwo || enemy.phaseTwoTriggered || !global.HiveArt?.has(enemy.enemyId)) ? `<span class="target-lock">${enemy.phaseTwoTriggered ? "第二階段" : enemy.phaseTwo ? "第一階段" : "目標鎖定"}</span>` : ""}
       ${enemy.hp <= 0 ? `<span class="foe-fallen">擊破</span>` : ""}
     </button>`;
+  }
+
+  // Use the same values as upgraded cards. The long story text remains
+  // available in the reading strip, the hand journal and the accessible name.
+  function cardSummary(card) {
+    const labels=core.cardEffectText(card).replace(/。$/,"").replace("穿甲，","穿甲")
+      .replace("最低生命治療","治療最低生命").replace("回復能量","能量 +").replace("穿甲傷害","穿甲")
+      .replace("下次受擊反擊","受擊反擊").replace("壓力追加最多","壓力加成 ≤")
+      .replace(" 追加穿甲 "," 穿甲 +").split("，");
+    function short(line) {
+      return escapeHtml(line).replace(/([+−-]?\d+%?)/g,"<b>$1</b>");
+    }
+    return `<p class="brief${labels.length>3?" many":""}"><span>${short(labels[0])}</span>${labels.length>1?`<span>${labels.slice(1).map(short).join(" · ")}</span>`:""}</p>`;
   }
 
   function renderHandCard(instance, index, inspect = false) {
@@ -739,12 +870,16 @@
     const bloodlineUnlocked = Boolean(bloodline && (bloodline.tutorialOnly || state.permanentUpgrades.bloodlines.includes(owner.id)));
     const charges = !disabledReason && core.resonanceGain(state,card.type);
     const tag = inspect ? "article" : "button";
-    const action = inspect ? "" : `data-action="play-card" data-card-uid="${instance.uid}" ${disabledReason ? "disabled" : ""}`;
+    const brief = inspect ? "" : cardSummary(card);
+    const size = Array.from(card.name).reduce((w,s)=>w+(s.charCodeAt(0)<128?.55:1),0);
+    const film = movies?.match(instance.ownerId, card.id);
+    const action = inspect ? "" : `aria-label="${escapeHtml(card.name)}，${cost} 能量。${escapeHtml(card.text)}" data-action="play-card" data-card-uid="${instance.uid}" ${disabledReason ? "disabled" : ""}`;
     return `<${tag} class="skill-card ${card.type} ${card.rarity} rarity-${cardRarityTier(card)}" ${action}>
-        ${renderCardArtFrame(card)}<span class="cost">${card.unplayable ? "!" : cost}</span>
-        <strong>${escapeHtml(card.name)}</strong><p>${escapeHtml(card.text)}</p>
+        ${renderCardArtFrame(card)}${film ? '<span class="card-film" title="有專屬影片" aria-label="有專屬影片"></span>' : ""}<span class="cost">${card.unplayable ? "!" : cost}</span>
+        <strong class="${size>10.5?"long-name":size>8?"compact-name":""}"><span>${escapeHtml(card.name).replace(/([·・])/g,"$1<wbr>")}</span></strong>
+        ${inspect ? `<p>${escapeHtml(card.text)}</p>` : brief}
         <div class="card-caption"><span class="card-type">${cardTypeLabel(card)}${owner ? ` · ${escapeHtml(owner.name)}` : ""}</span>
-        ${charges ? `<span class="gain">共鳴 +1</span>` : ""}${index < 9 ? `<kbd>${index+1}</kbd>` : ""}</div>
+        ${charges ? `<span class="gain" title="共鳴 +1" aria-label="共鳴 +1">✧</span>` : ""}${index < 9 ? `<kbd>${index+1}</kbd>` : ""}</div>
         ${disabledReason ? `<span class="disabled-reason">${escapeHtml(disabledReason)}</span>` : ""}
         <div class="extra-mods">${renderModifierChips("card", { instance, card, cost, owner, bloodline, bloodlineUnlocked })}
           ${bloodlineUnlocked ? `<p class="card-bloodline">血統附加：${bloodline.text}</p>` : ""}<span class="tags">${card.tags.join(" / ")}</span>
@@ -842,38 +977,251 @@
     return `<button class="loot-card" data-action="${action}" data-reward-id="${item.id}">${image(equipmentArt(item.id), `${item.name}插畫`, "loot-art")}<span class="eyebrow">${rarityLabel(item.rarity)}裝備</span><strong>${item.name}</strong><p>${escapeHtml(equipmentEffectLabel(item,{}))}</p></button>`;
   }
 
-  function renderEvent() {
-    const candidate = state.pending?.candidate ? core.charactersById[state.pending.candidate] : null;
-    const hidden = state.pending?.hiddenProtagonistId ? core.charactersById[state.pending.hiddenProtagonistId] : null;
-    const scenario = state.pending?.scenarioId ? core.scenariosById[state.pending.scenarioId] : null;
-    const stage = state.pending?.stage || 1;
-    const choices = state.pending?.choices || [];
-    const path = state.pending?.path || [];
-    const rescueMissions = scenario ? core.rescueMissionsForScenario?.(state, scenario.id) || [] : [];
-    const fate = scenario ? core.scenarioFateStatus?.(state, scenario.id) || null : null;
-    const stageTitle = { 1: "介入", 2: "深入", 3: "定局" }[stage] || "奇遇";
-    return `
-      <section class="choice-screen">
-        <div class="screen-title">
-          <span class="eyebrow">${scenario?.name || "輪迴"} · 奇遇 · ${stageTitle} ${stage}/3</span>
-          <h2>${scenario?.eventTitle || "黑暗中的回應"}</h2>
-          <p>${eventStageText(stage, scenario, candidate, hidden, path)}</p>
-        </div>
-        ${hidden ? `<div class="event-signal">${image(characterArt(hidden.id), `${escapeHtml(hidden.name)}插畫`, "event-signal-art")}<div><span class="eyebrow">劇本深層訊號</span><strong>${escapeHtml(hidden.name)}</strong><p>${escapeHtml(hidden.role)}的命運線正在附近偏移。</p></div></div>` : ""}
-        ${fate?.hasFate || fate?.fatePressure ? `<div class="event-signal">${image("./src/assets/generated/ui-main-god-nexus.png", "輪迴檔案", "event-signal-art")}<div><span class="eyebrow">輪迴檔案 · ${escapeHtml(fate.pressureLevel?.label || "穩定")}</span><strong>命運壓力 ${fate.fatePressure || 0}/100</strong><p>${escapeHtml(fate.bossPreview?.labels?.slice(0, 2).join("、") || fate.pressureLevel?.text || "本劇本暫無長期偏移。")}</p></div></div>` : ""}
-        ${rescueMissions.length ? `<div class="event-signal rescue-signal">${image("./src/assets/generated/ui-main-god-nexus.png", "主神救援訊號", "event-signal-art")}<div><span class="eyebrow">失敗救援線</span><strong>${rescueMissions.map((mission) => core.charactersById[mission.characterId]?.name).filter(Boolean).map(escapeHtml).join("、")}</strong><p>本劇本殘留待救援座標，完成固定救援線可讓角色回歸。</p></div></div>` : ""}
-        ${renderScenarioRestScene(scenario, "奇遇前休整")}
-        <div class="choice-grid">
-          ${choices.map(renderEventChoice).join("")}
-        </div>
-      </section>
-    `;
+  function openingTransmission(opening) {
+    const lines = opening.dialogue || [];
+    const speakers = lines.filter(v => v.speaker !== "主神");
+    return scenes.dialogue(speakers.length ? [...speakers, ...lines.filter(v => v.speaker === "主神")] : lines, state.party, art);
   }
 
-  function renderEventChoice(choice) {
-    const choiceArt = choice.imageFile ? image(`./src/assets/generated/${choice.imageFile}`, "", "choice-art") : "";
-    const routeChip = choice.routeType ? `<span class="route-chip">${escapeHtml(choice.routeType)}</span>` : "";
-    return `<button class="choice-card event-choice" data-action="event" data-option-id="${choice.id}">${choiceArt}${routeChip}<strong>${escapeHtml(choice.title)}</strong><p>${escapeHtml(choice.text)}</p></button>`;
+  function storyPath(id, steps) {
+    if (!steps?.length) return "";
+    return `<ol class="story-path" aria-label="已選行動">${steps.map((step,i) =>
+      `<li>${step.detour ? `<em>改道</em>` : `<b>0${i+1}</b>`}${escapeHtml(stories.title(id,step))}</li>`).join("")}</ol>`;
+  }
+
+  function renderStoryEcho(scenario, lastStory) {
+    return `<details class="story-echo"><summary>${icon("records")} <strong>${escapeHtml(lastStory.title)}</strong>
+      <span>${escapeHtml(stories.episodes[scenario.id]?.beats[3] || lastStory.worldState)}</span><small>回顧</small></summary>
+      ${storyPath(scenario.id,lastStory.steps)}<p>${escapeHtml(lastStory.storyImpact)} ${escapeHtml(lastStory.worldState)}</p></details>`;
+  }
+
+  function fieldOrder(step, sceneId, stage) {
+    if (sceneId==="alien" && stories.radio[step.id.slice(6)]) {
+      const order = stories.title(sceneId,step).replace(/[。！]$/,"");
+      return step.detour ? `先放下手上的事。${order}！` : `${order}。`;
+    }
+    // Keep orders spoken aloud short. The literal option and the committed
+    // path are already shown next to the current set of decisions.
+    const route = state.pending.routes?.find(r=>r[stage===1?"stage1":"stage2"]?.id===step.id);
+    const types = (route?.outcome?.effects || []).map(e=>e.type);
+    const type = route?.routeType || "";
+    const cue = (first,next)=> (step.detour ? "改道！" : "") + (stage===1 ? first : next);
+    if (/rescue|signal/.test(step.id) || /救援|主角/.test(type) || types.includes("recover-character")) {
+      return cue("把頻道留給傷員。要是有人回話，我要第一個聽到。","你守住出口，我去接人。先別收繩。");
+    }
+    if (/risk|curse|blood/.test(step.id) || /高壓|高代價/.test(type) || types.includes("damage-fraction")) {
+      return cue("換我打頭陣。誰覺得撐不住，現在就說。","最後一次。看我舉手就撤，誰也別回頭。");
+    }
+    if (/supply|cache/.test(step.id) || /交易|物資|資源|武器/.test(type)) {
+      return cue("留兩個人看著退路，其他人跟我清點能帶走的東西。","只拿用得上的。每個人都要空出一隻手。");
+    }
+    if (/balance|stable/.test(step.id) || types.includes("heal-party")) {
+      return cue("先讓傷員過去。我來盯著後面。","清點人數。兩人一組，互相看看有沒有受傷。");
+    }
+    return cue("記下剛才的變化。下一次出現的時候叫我。","我盯著最前面。等它再動一下，我們一起上。");
+  }
+
+  function radioLines(scenario, steps, result) {
+    const lines = [];
+    const members = core.getAliveActiveParty(state);
+    const player = state.party.find(v => v.id === "player-avatar");
+    const stage = result ? 3 : steps.length;
+    const id = scenario?.id;
+    const actor = members.length ? members[stage % members.length] : player;
+    const line = stories.transmissions[id]?.[stage];
+    const say = (member, text) => {
+      if (text && !lines.some(v=>v.line===text)) lines.push({ id:member?.id, speaker:member?.name || "隊內通訊", line:text });
+    };
+    if (result) {
+      const stance = result.teamStance;
+      if (result.dialogue?.length) lines.push(...result.dialogue);
+      if (result.arrivals?.length) {
+        const member = state.party.find(m => m.id === result.arrivals[0]);
+        say(member, id==="alien" && member?.id==="zheng-zha" ? "記住我的敲法。兩短一長。別再讓那東西學會了。" :
+          "聽得到嗎？我在你們這邊。下次行動，把我的名字也寫上去。");
+      }
+      say(actor,line);
+      if (stance?.dialogue?.length) {
+        for (const part of stance.dialogue) if (part.line && !lines.some(v=>v.line===part.line)) lines.push(part);
+      } else if (stance?.reactions?.length) {
+        for (const text of stance.reactions) {
+          const [speaker, line] = text.split("：");
+          if (line) lines.push({speaker, line});
+        }
+      }
+      if (!lines.length) say(actor,result.worldState);
+    } else if (stage) {
+      const last = steps[stage-1];
+      const reply = id==="alien" && stories.radio[last.id.slice(6)];
+      say(actor,reply || line);
+      say(player,fieldOrder(last,id,stage));
+      if (reply && members.length>1) say(members[(stage+1) % members.length],line);
+    } else {
+      const lead = id==="alien" && ({
+        "mou-gang":"我能撬開門。可牠要是衝過來，你們得替我守住背後。",
+        "li-xiaoyi":"我試過敲兩下。門外那個……連停頓都學得一模一樣。"
+      })[actor?.id];
+      say(actor,lead || line || scenario?.eventText);
+      const partner = members.find(m=>m.id!==actor?.id) || player;
+      const wounded = members.find(m=>m.hp<m.maxHp*.5);
+      if (id==="alien") {
+        say(partner,"剛才那三下是從門後傳過來的。現在，頭頂的風管也在響。");
+      } else if (wounded) {
+        say(partner, wounded.id===partner?.id ? "我還能走。要是分頭行動，記得給我留一道記號。" :
+          `${wounded.name}的傷口又裂開了。再往前走，我得騰一隻手扶著。`);
+      } else {
+        const mission = core.rescueMissionsForScenario(state,id)[0];
+        if (mission) say(partner,`還有${core.charactersById[mission.characterId]?.name || "隊友"}沒回來。我去守住撤離點。`);
+        else say(player,`收到。全隊在${stories.episodes[id]?.place || "現場"}待命，等我的信號。`);
+      }
+    }
+    return scenes.dialogue(lines, state.party, art);
+  }
+
+  function choicePromise(choice, info) {
+    const types = info.effects;
+    const has = type => types.includes(type);
+    if (!types.length) return escapeHtml(choice.text);
+    const benefits = [
+      has("recover-character") && "找回隊友", has("awaken-character") && "覺醒",
+      types.some(t => t.startsWith("recruit-")) && "招募",
+      has("reward-points") && "獎勵點", has("legendary-equipment") && "裝備", has("rare-card") && "稀有卡",
+      has("shop-discount") && "商店折扣", (has("heal") || has("heal-party")) && "治療",
+      (has("scenario-power") || has("run-power")) && "遠征增益", has("side-story") && "支線劇情"
+    ].filter(Boolean);
+    const risks = [has("damage-fraction") && "受傷", has("curse") && "詛咒", has("stress") && "壓力", has("spend-points") && "扣點"].filter(Boolean);
+    return `<span>${benefits.slice(0,3).join(" · ") || "改寫局勢"}</span>${risks.length ? `<em>風險　${risks.join("／")}</em>` : ""}`;
+  }
+
+  function compactEffect(line) {
+    return line.replace(/^(劇本增益|遠征增益).*? · (?:.+ · )?/, "")
+      .replace("出戰成員現有生命","現有生命").replace("（至少保留 1）","")
+      .replace(/^(隱藏角色|指定角色|劇情人物)加入：(.+)/,"$2 入隊")
+      .replace(/（.+已持有或沒有候選人）/,"（補償）")
+      .replace("出戰成員","").replace("補給暗格已開放","開放暗格")
+      .replace("支線劇情","支線");
+  }
+
+  function choiceForecast(preview) {
+    const gains = preview.rewards.map(compactEffect);
+    const losses = preview.costs.map(compactEffect);
+    if (preview.pressure < 0) gains.push("命運壓力 " + preview.pressure);
+    if (preview.pressure > 0) losses.push("命運壓力 +" + preview.pressure);
+    return `<span>${escapeHtml(gains.join(" · "))}</span>${losses.length ? `<em>${escapeHtml(losses.join(" · "))}</em>` : ""}`;
+  }
+
+  function optionPicture(choice, info, event) {
+    if (choice.imageFile) return "./src/assets/generated/" + choice.imageFile;
+    const key = choice.id;
+    const actor = info.route?.outcome?.effects?.find(e=>e.characterId)?.characterId || event.hiddenProtagonistId;
+    if (info.route?.rescueMissionId && actor) return characterArt(actor);
+    if (/curse-prize|curse-ticket/.test(key)) return skillArt("cursed-cache");
+    if (/blood-price|blood-bargain/.test(key)) return skillArt("adrenaline-rush");
+    if (/sealed-reward/.test(key)) return "./src/assets/generated/reward-salvage-cache.png";
+    if (/rare-pattern/.test(key)) return "./src/assets/generated/reward-upgrade-token.png";
+    if (event.scenarioId === "alien") {
+      if (/fixed-commit/.test(key)) return equipmentArt("tactical-battery");
+      if (/support-route/.test(key)) return skillArt("field-medicine");
+      if (/save-hidden/.test(key)) return skillArt("player-firefighter-rescue-line");
+      if (/split-team/.test(key)) return "./src/assets/generated/story-fate-team-stance.png";
+      if (/force-window/.test(key)) return skillArt("player-firefighter-breaching-axe");
+      if (/core-copy/.test(key)) return skillArt("clear-mind");
+      if (/core-seal/.test(key)) return equipmentArt("medical-nanites");
+      if (/scenario-power/.test(key)) return equipmentArt("anti-materiel-rifle");
+      if (/core|sample/.test(key)) return enemyArt("alien-warrior");
+      if (/theme/.test(key)) return skillArt("focus-fire");
+      if (/signal-save|rescue-lock|fate-rescue/.test(key)) return "./src/assets/generated/story-fate-rescue-mission.png";
+      if (/risk|costly|curse|blood/.test(key)) return enemyArt("alien-queen");
+    }
+    if (/support-route|stable|balance/.test(key)) return skillArt("field-medicine");
+    if (/risk|blood|curse|costly|overdraw|pressure$/.test(key)) return "./src/assets/generated/story-fate-pressure-boss.png";
+    if (/cache|reward|equip|treasure|supply|sealed/.test(key)) return "./src/assets/generated/reward-salvage-cache.png";
+    if (/split|fate-rescue|sacrifice|support|rescue-mission/.test(key)) return "./src/assets/generated/story-fate-rescue-mission.png";
+    if (actor && info.effects.some(e=>e.startsWith("recruit"))) return characterArt(actor);
+    if (/core|power|rare|theme/.test(key)) {
+      const cardId = core.charactersById[actor]?.signatureCardId;
+      if (cardId) return skillArt(cardId);
+    }
+    return "./src/assets/generated/ui-main-god-nexus.png";
+  }
+
+  function memberForecast(preview) {
+    const delta=(key,n,good)=> n ? `<em class="${good?"up":"down"}">${key} ${n>0?"+":""}${n}</em>` : "";
+    return `<span class="change-forecast" hidden>${preview.members.map(row=>{
+      const m = state.party.find(v=>v.id===row.id);
+      return `<span>${escapeHtml(m?.name || "隊員")} ${delta("生命",row.hp,row.hp>0)} ${delta("壓力",row.stress,row.stress<0)}</span>`;
+    }).join("") || "原有隊員的生命與壓力維持不變"}</span>`;
+  }
+
+  function renderEventChoice({choice,info}, index, event) {
+    const title = stories.title(event.scenarioId, choice);
+    const type = info.stage === 1 ? choice.routeType || "奇遇" : info.detour ? "改道" : "延續";
+    const risk = Boolean(info.preview?.costs.length || info.preview?.pressure > 0);
+    return `<button class="decision event-choice${info.detour?" detour":""}${risk?" toll":""}"
+      style="--order:${index}" data-action="event" data-option-id="${escapeHtml(choice.id)}">
+      <span class="decision-figure">${image(optionPicture(choice,info,event),"","choice-art")}<i>0${index+1}</i></span>
+      <span class="decision-copy"><span class="decision-title"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(type)}</small></span>
+        <span class="decision-terms">${info.preview ? choiceForecast(info.preview) : choicePromise(choice,info)}</span>
+        ${info.preview ? memberForecast(info.preview) : ""}
+      </span>${icon("next")}
+    </button>`;
+  }
+
+  function renderEvent() {
+    const event = state.pending || {};
+    const scenario = core.scenariosById[event.scenarioId || state.run?.scenarioId];
+    const id = scenario?.id;
+    const episode = stories.episodes[id];
+    const stage = event.stage || 1;
+    const steps = core.eventSteps(event);
+    const last = steps.at(-1);
+    const previous = last && event.routes?.find(r => r[stage===2?"stage1":"stage2"].id === last.id)?.[stage===2?"stage1":"stage2"];
+    const choices = (event.choices || []).map(choice => ({ choice, info:core.eventChoiceInfo(state,choice) }));
+    choices.sort((a,b)=>Number(a.info.detour)-Number(b.info.detour));
+    const rescue = id ? core.rescueMissionsForScenario(state,id) : [];
+    const fate = id ? core.scenarioFateStatus(state,id) : null;
+    const target = scenario?.opening?.panels?.at(-1)?.enemyId;
+    const queen = target === "alien-queen" && stage === 3 && !previous?.imageFile;
+    const portrait = event.hiddenProtagonistId;
+    const focus = stage === 2 && portrait && /rescue|fixed-signal/.test(last?.id || "");
+    const background = previous?.imageFile ? "./src/assets/generated/" + previous.imageFile :
+      focus ? characterArt(portrait) :
+      stage === 2 && scenario?.opening?.panels?.[1]?.enemyId ? enemyArt(scenario.opening.panels[1].enemyId) :
+      stage === 3 && target && !queen ? enemyArt(target) :
+      id ? scenarioArt(id) : "./src/assets/generated/ui-main-god-nexus.png";
+    const actionText = stories.response(id,last);
+    const beat = episode?.beats[stage-1] || scenario?.eventText;
+    const question = ["","先做甚麼？","下一步怎樣走？","最後，如何抉擇？"][stage];
+    const help = stage === 3 ? "選定即結算，隊友亦會按立場改變壓力。" : "先選方向，第三幕才結算獎勵與代價。";
+    return `<section class="chapter event-act act-${stage}">
+      <div class="chapter-stage">
+        ${image(background,"","chapter-art",false)}
+        ${queen ? `<span class="creature-stage corridor-queen" aria-hidden="true"></span>` : ""}
+        <div class="act-bar"><span>${escapeHtml(scenario?.name || "輪迴")}　·　奇遇</span>
+        <ol>${["介入","深入","定局"].map((word,i)=>`<li class="${i+1===stage?"current":i<stage?"past":""}">${word}</li>`).join("")}</ol></div>
+        <div class="chapter-text">
+          <div class="eyebrow">${escapeHtml(scenario?.eventTitle || "失聯的訊號")}</div>
+          <h2>${escapeHtml(episode?.place || "黑暗中的回應")}</h2>
+          ${actionText?`<p class="chapter-response">${escapeHtml(actionText)}</p>`:""}
+          <p>${escapeHtml(beat)}</p>
+        </div>
+        ${radioLines(scenario,steps)}
+      </div>
+      <div class="decisions">
+        <div class="act-heading"><span>0${stage} <i>/ 03</i></span><h3>${question}</h3>
+          ${stage === 3 && choices.some(v => v.info.preview) ? '<button class="forecast-toggle" data-action="inspect-team" aria-expanded="false">隊員試算</button>' : ""}
+        </div>
+        ${storyPath(id,steps)}
+        ${rescue.length?`<p class="rescue-alert">待救援　${rescue.map(m=>escapeHtml(core.charactersById[m.characterId]?.name)).join("、")}</p>`:""}
+        <div class="decision-rail">${choices.map((record,i)=>renderEventChoice(record,i,event)).join("")}</div>
+        <div class="decision-note"><span>${help}</span><span>命運壓力 ${fate?.fatePressure || 0}/100</span></div>
+      </div>
+    </section>
+    <details class="briefing field-notes"><summary>戰術桌　·　查看路線詳情與劇本線索</summary>
+      ${renderScenarioRestScene(scenario,"奇遇前休整")}
+      <p>${escapeHtml(scenario?.eventText || "")} ${escapeHtml(fate?.bossPreview?.labels?.join("、") || "")}</p>
+      ${choices.map(({choice,info}, i)=>`<p><strong>0${i+1}　${escapeHtml(choice.routeType)}　${escapeHtml(stories.title(id,choice))}</strong>　${escapeHtml(choice.text)}${info.stage<3 && info.endings ? `（${info.endings} 個直通結局）` : ""}</p>`).join("")}
+    </details>`;
   }
 
   function renderScenarioRestScene(scenario, label = "戰術桌") {
@@ -911,43 +1259,100 @@
     return String(value || "").split("").reduce((sum, char) => sum + char.charCodeAt(0), 0) % size;
   }
 
-  function eventStageText(stage, scenario, candidate, hidden, path) {
-    if (stage === 1) return scenario?.eventText || "訊號時有時無。每一個選擇都可能在之後索取代價。";
-    if (stage === 2) return `${hidden ? hidden.name : candidate?.name || "某個劇本人物"}的命運線開始靠近隊伍。第一步已經不可撤回，下一步會決定你們要承擔哪一種代價。`;
-    const prior = path.length ? "前兩步選擇已經把劇本推離原本軌道。" : "";
-    return `${prior}最後一次行動會導向完全不同的結尾：可能是傳說加入、劇本強化、技能裝備，也可能是半血、壓力爆發或詛咒。`;
+  function partyBalance(rows) {
+    if (!rows?.length) return "";
+    const change = (name,n,benefit)=>n ? `<span class="${benefit?"up":"down"}">${name} ${n>0?"+":""}${n}</span>` : "";
+    return `<ul class="incident-roster">${rows.map(m=>{
+      const who = state.party.find(p=>p.id===m.id);
+      if (!who) return "";
+      return `<li>${image(characterArt(who.id),"","receipt-face")}
+        <b>${escapeHtml(who.name)}</b>${change("生命",m.hp,m.hp>0)}${change("壓力",m.stress,m.stress<0)}</li>`;
+    }).join("")}</ul>`;
+  }
+
+  function supplyArt(item) {
+    return item.gear ? equipmentArt(item.gear) : skillArt(item.skill);
+  }
+
+  function renderStorySupplies() {
+    const offers = core.storySupplyOffers(state);
+    const chosen = state.practice.supply;
+    const battle = core.continueEventResult(state);
+    const crew = core.getAliveActiveParty(battle);
+    const block = crew.map(m=>m.block);
+    const low = Math.min(...block), high = Math.max(...block);
+    const gear = state.equipmentInventory.find(i=>state.run.acquiredEquipmentIds.includes(i.instanceId));
+    const owner = gear && crew.find(m=>state.equipped[m.id]===gear.instanceId);
+    const item = gear && core.equipmentById[gear.equipmentId];
+    return `<section class="breach-supply" aria-label="進入皇后產卵室前的準備">
+      ${offers.length ? `<header><h3>戰前補給箱</h3><span>限裝一件，改選退回原價</span></header>
+        <div class="breach-crate" role="group" aria-label="選擇或取消本戰補給">
+          ${offers.map(v=>{
+            const active = chosen?.id===v.id;
+            return `<button data-action="story-supply" data-id="${v.id}" aria-pressed="${active}">
+              ${image(supplyArt(v),"","supply-art",false)}
+              <strong>${v.name}</strong><small>${v.detail}</small>
+              <span>${active ? "已裝上 · 卸下" : v.stories ? "1 支線" : v.points+" 點"}</span>
+            </button>`;
+          }).join("")}
+        </div>` : ""}
+      ${owner ? `<div class="issued-gear">${image(equipmentArt(item.id),"","supply-art",false)}
+        <div><strong>${escapeHtml(owner.name)}已穿戴${escapeHtml(item.name)}</strong>
+        <p>${escapeHtml(equipmentEffectLabel(item,gear))}</p></div></div>` : ""}
+      <div class="breach-forecast" role="status"><strong>皇后生命 ${battle.activeEnemies[0].hp}</strong>
+        <span>我方 ${crew.length} 人</span><span>能量 ${battle.energy}</span><span>護甲 ${low===high ? low : low+"–"+high}</span>
+      </div>
+    </section>`;
   }
 
   function renderEventResult() {
     const result = state.pending?.result || {};
-    const rewards = result.rewards || [];
-    const costs = result.costs || [];
-    const storyImpact = result.storyImpact || "命運線已經偏移。";
-    const worldState = result.worldState || "";
-    const teamStance = result.teamStance || null;
-    const dialogue = result.dialogue || [];
-    const pressureText = Number.isFinite(Number(result.fatePressure)) ? `命運壓力 ${result.fatePressure}/100 · ${result.pressureLevel?.label || "穩定"}` : "";
-    const resultArt = eventResultArt(result);
-    return `
-      <section class="choice-screen event-result-screen">
-        <div class="screen-title">
-          <span class="eyebrow">奇遇結局</span>
-          <h2>${escapeHtml(result.title || "劇本偏移完成")}</h2>
-          <p>${escapeHtml(result.text || "主神記錄了這次選擇，遠征路線重新穩定。")}</p>
+    const scenario = core.scenariosById[state.pending?.scenarioId || state.run?.scenarioId];
+    const id = scenario?.id;
+    const episode = stories.episodes[id];
+    const settled = result.settled;
+    const rewards = settled?.rewards || result.rewards || [];
+    const costs = settled?.costs || result.costs || [];
+    const oldSteps = result.steps || [];
+    const drama = stories.response(id,oldSteps.at(-1)) || result.text;
+    const change = settled?.pressure;
+    const meter = result.fatePressure == null ? "" : `<div class="pressure-meter"><span>輪迴壓力</span>
+      <progress max="100" value="${Number(result.fatePressure)}" aria-label="命運壓力"></progress>
+      <span>${change ? `${result.fatePressure-change} → ` : ""}${result.fatePressure}/100 · ${escapeHtml(result.pressureLevel?.label || "穩定")}</span></div>`;
+    const outcomeArt = result.imageFile || !scenario ? eventResultArt(result) :
+      result.arrivals?.length ? characterArt(result.arrivals[0]) :
+      result.teamStance?.kind==="risk" ? eventResultArt(result) : scenarioArt(id);
+    const short = state.practice?.story;
+    return `<section class="chapter chapter-ending event-result-screen${short?" breach-result":""}">
+      <div class="chapter-stage">
+        ${image(outcomeArt,"奇遇結局劇情圖","chapter-art",false)}
+        <div class="act-bar"><span>${escapeHtml(scenario?.name || result.scenarioName || "輪迴")}　·　奇遇結局</span>
+          <span>${escapeHtml(result.routeType || "")}</span></div>
+        <div class="chapter-text"><div class="eyebrow">${escapeHtml(episode?.place || "收束")}</div>
+          <h2>${escapeHtml(result.title || "夜盡天明")}</h2>
+          <p>${escapeHtml(drama)}</p>
+          ${episode?`<p class="echo-line">${escapeHtml(short ? "隔離艙安靜下來。走廊盡頭的大門開始上升，利爪從門底探了進來。" : episode.beats[3])}</p>`:""}
         </div>
-        ${resultArt ? image(resultArt, "奇遇結局劇情圖", "event-result-art") : ""}
-        <div class="choice-grid">
-          <article class="choice-card"><strong>獎勵</strong>${renderResultList(rewards)}</article>
-          <article class="choice-card danger"><strong>代價</strong>${renderResultList(costs)}</article>
-          <article class="choice-card"><strong>劇情影響</strong><p>${escapeHtml(storyImpact)}</p></article>
-          ${worldState ? `<article class="choice-card"><strong>世界狀態</strong><p>${escapeHtml(worldState)}</p></article>` : ""}
-          ${pressureText ? `<article class="choice-card"><strong>輪迴壓力</strong><p>${escapeHtml(pressureText)}</p></article>` : ""}
-          ${dialogue.length ? `<article class="choice-card event-dialogue-card"><strong>對話劇本</strong>${renderDialogueLines(dialogue)}</article>` : ""}
-          ${teamStance ? `<article class="choice-card"><strong>隊友立場</strong><p>${escapeHtml(teamStance.summary)}</p>${renderResultList(teamStance.reactions || [])}</article>` : ""}
+        ${radioLines(scenario,oldSteps,result)}
+      </div>
+      <div class="decisions ending-ledger">
+        ${storyPath(id,oldSteps)}
+        <section class="settled-list"><h3>${icon("treasure")} 獎勵</h3>${renderResultList(rewards)}</section>
+        <section class="settled-list price"><h3>${icon("surge")} 代價</h3>${costs.length ? renderResultList(costs) : "<p>沒有額外扣除。</p>"}</section>
+        ${partyBalance(settled?.members)}
+        ${meter}
+        ${short ? renderStorySupplies() : `<section class="ending-impact"><h3>劇情影響</h3><p>${escapeHtml(result.storyImpact || result.worldState || "隊伍記住了這次選擇。")}</p></section>`}
+        <div class="ending-actions">${replayButton(result.arrivals)}
+          <button class="primary-action" data-action="continue-event-result">${state.practice?.story ? result.arrivals?.length ? "帶上增援，迎戰皇后" : "迎戰皇后" : "確認後果，返回路線圖"} ${icon("next")}</button>
         </div>
-        <button class="primary-action" data-action="continue-event-result">確認後果，返回路線圖</button>
-      </section>
-    `;
+      </div>
+    </section>
+    <details class="briefing field-notes"><summary>世界狀態、隊友立場與對話劇本</summary>
+      <p>${escapeHtml(result.text)} ${escapeHtml(result.worldState)}</p>
+      ${short ? `<p>${escapeHtml(result.storyImpact)} 本次補給和獲得的獎勵只在短篇中有效。</p>` : ""}
+      ${result.dialogue?.length ? renderDialogueLines(result.dialogue) : ""}
+      ${result.teamStance ? `<strong>隊友立場</strong><p>${escapeHtml(result.teamStance.summary)}</p>${renderResultList(result.teamStance.reactions || [])}` : ""}
+    </details>`;
   }
 
   function renderResultList(items) {
@@ -1026,6 +1431,17 @@
     </section>`;
   }
 
+  function companion(tab) {
+    const lead=tab==="growth" ? state.party.find(p=>p.id==="player-avatar") : core.getActiveParty(state)[0];
+    const actor=lead || state.party[0];
+    if(!actor)return "";
+    return `<button class="hub-companion" data-action="show-cast" data-character-id="${actor.id}" title="查看角色動作">
+      <span class="cast-preview" data-actor="${actor.id}" aria-hidden="true"></span>
+      <span class="companion-name">${escapeHtml(actor.name)}</span>
+      <span>角色動作 ›</span>
+    </button>`;
+  }
+
   function renderHub() {
     const tab = state.hubTab || "deployment";
     const teamName = escapeHtml(state.teamName || "中洲隊");
@@ -1040,6 +1456,7 @@
               <button data-action="rename-team">改名</button>
             </div></details>
           </div>
+          ${companion(tab)}
           <div class="hub-command-metrics">
             <div><span>出戰隊員</span><strong>${core.getActiveParty(state).length}<small>/6</small></strong></div>
             <div><span>回合能量</span><strong>${core.calculateEnergy(state)}</strong></div>
@@ -1710,7 +2127,7 @@
     return `<span class="scenario-chip ${complete ? "complete" : ""}">${escapeHtml(scenario?.name || id)}</span>`;
   }
 
-  function enterPractice() {
+  function enterPractice(quiet=false) {
     if (practiceOrigin) return;
     practiceOrigin = {state,atTitle,rosterView,storeView:{...storeView},growthView:{...growthView}};
     atTitle = false;
@@ -1719,7 +2136,30 @@
     Object.assign(growthView,{page:"stats",stat:""});
     fx?.clear();
     dispatch(core.createPracticeState(),{action:"practice"});
-    audio?.play("card.draw",{gain:.55});
+    if (!quiet) audio?.play("card.draw",{gain:.55});
+  }
+
+  function launchSignatureTrial() {
+    if (!practiceOrigin) enterPractice(true);
+    if (!state.practice || state.practice.story) return;
+    if (!signatureLobby) signatureLobby = state;
+    audio?.unlock?.();
+    fx?.clear();
+    dispatch(core.startSignaturePractice(state),{action:"signature-trial"});
+  }
+
+  function launchFormation(id="alien-queen") {
+    if (!practiceOrigin) enterPractice(true);
+    if (!state.practice || state.practice.story) return;
+    if (!signatureLobby) signatureLobby = state;
+    fx?.clear();
+    dispatch(core.startFormationPractice(signatureLobby,id),{action:"formation-trial"});
+  }
+
+  function launchStoryTrial() {
+    if (!state.practice) return;
+    if (!storyTrial) storyTrial = { lobby:state };
+    dispatch(core.startStoryPractice(state),{action:"story-trial"});
   }
 
   function leavePractice() {
@@ -1729,6 +2169,8 @@
     Object.assign(storeView,practiceOrigin.storeView);
     Object.assign(growthView,practiceOrigin.growthView);
     practiceOrigin = null;
+    storyTrial = null;
+    signatureLobby = null;
     previewUid = "";
     lastRenderedScreen = null;
     render();
@@ -1758,8 +2200,68 @@
           </span></button>`;
       }).join("")}
       </div>
-      <div class="trial-squad">${core.getActiveParty(state).map(member=>`<span>${image(characterArt(member.id),"","trial-face")}${escapeHtml(member.name)}</span>`).join("")}
+      <div class="trial-feature">
+        <button class="try-story" data-action="story-trial">
+          ${image(scenarioArt("alien"),"","trial-still",false)}
+          <span class="eyebrow">異形短篇</span><strong>七號隔離艙</strong>
+          <span>招募隊員，親自決定誰能活著迎戰皇后。</span>
+          <em>試玩故事 ${icon("next")}</em>
+        </button>
+        <button class="observe-queen" data-action="observe-queen">${icon("boss")} 觀察皇后</button>
+        <button class="observe-queen" data-action="journal" data-page="films">${icon("films")} 技能影片</button>
+      </div>
+      <div class="trial-squad"><button class="trial-four" data-action="show-cast">${icon("records")} 角色動作</button><button class="trial-four" data-action="formation-trial">${icon("battle")} 四人實戰</button>${core.getActiveParty(state).map(member=>`<span>${image(characterArt(member.id),"","trial-face")}${escapeHtml(member.name)}</span>`).join("")}
       <small>取勝、全員存活、完成挑戰各得一星。</small></div>
+    </section>`;
+  }
+
+  function renderBreachParty() {
+    return `<section class="breach-squad">
+      <div><span class="eyebrow">七號隔離艙　·　前哨失守</span>
+        <h3>門後還有一個人。</h3>
+        <p>氣密艙剛剛破裂，三人都掛了彩。救到鄭吒，他會成為第四名出戰隊員。你也可以先治療隊伍，或冒險取走巢穴裡的樣本。</p>
+      </div>
+      ${core.getActiveParty(state).map(m=>`<article>${image(characterArt(m.id),"","breach-face")}
+        <div><strong>${escapeHtml(m.name)}</strong>${renderMeter("生命",m.hp,m.maxHp,"hp")}${renderMeter("壓力",m.stress,100,"stress")}</div>
+      </article>`).join("")}
+    </section>`;
+  }
+
+  function renderStoryTrialEnding() {
+    const game = state.practice.last;
+    const trail = state.run.lastStory;
+    const saved = state.party.find(m=>m.id==="zheng-zha" && m.active);
+    const first = core.getActiveParty(state)[0];
+    const hero = saved || first;
+    const victory = game.won;
+    const left = core.getAliveActiveParty(state).length;
+    const title = !victory ? "門外，還有人在敲" : saved && saved.hp>0 ? "第四個人的腳步" :
+      game.together ? "三人，全員報到" : "最後一盞指示燈";
+    const text = !victory ? "隔離艙的燈一盞盞熄滅。就在頻道中斷前，你又聽見了三下敲門聲。這次，是從你站著的這一邊傳來的。" :
+      saved && saved.hp>0 ? "鎖舌彈回原位，皇后的爪尖再也碰不到你們。你正準備關掉通訊器，一隻沾滿機油的手搭上了你的肩膀。" :
+      game.together ? "撤離艇滑出陰影。大家摘下頭盔，等著聽那三下敲門聲。過了一分鐘，機艙裡只剩三個人的呼吸。" :
+      "閘門緩緩關上，通訊器裡有幾個燈號沒有再亮起。你把每一個名字都留在了返航紀錄上。";
+    return `<section class="chapter chapter-ending">
+      <div class="chapter-stage">
+        ${image(victory?characterArt(hero.id):enemyArt("alien-queen"),"","chapter-art",false)}
+        <div class="act-bar"><span>七號隔離艙　·　尾聲</span></div>
+        <div class="chapter-text"><span class="eyebrow">${victory?"撤離成功":"訊號中斷"}</span><h2>${title}</h2><p>${text}</p></div>
+        ${scenes.dialogue([victory && saved?.hp>0 ?
+          {id:saved.id,speaker:saved.name,line:"別關。還沒點到我呢。"} :
+          {speaker:"主神",line:victory?"撤離確認。最後一批生命訊號已離開母艦。":"已找到先前的通訊紀錄。你可以在門打開之前，改下另一道命令。"}],state.party,art)}
+      </div>
+      <div class="decisions ending-ledger">
+        <div class="act-heading"><span>${icon(victory?"aegis":"boss")}</span><h3>${escapeHtml(trail?.title)}</h3></div>
+        ${storyPath("alien",trail?.steps)}
+        <section class="ending-impact"><h3>隔離艙紀錄</h3>
+          <p>${game.turns} 回合　·　${game.damage} 傷害　·　${left} / ${core.getActiveParty(state).length} 人存活</p></section>
+        <p>${saved ? "鄭吒加入了這場決戰。" : "三人小隊獨力迎戰皇后。"}重選支線會回到第一次敲門的時刻。</p>
+        <div class="ending-actions">
+          <button class="primary-action" data-action="story-retry">${icon("records")} 重選支線</button>
+          <button class="secondary-action" data-action="story-trial">重新集結</button>
+          <button class="nav-tool" data-action="story-lobby">返回演練場</button>
+        </div>
+      </div>
     </section>`;
   }
 
@@ -1768,7 +2270,7 @@
     const trial = core.practiceBattles.find(duel=>duel.id===result.id);
     const encounter = core.encountersById[result.id];
     const best = state.practice.best[result.id];
-    const tip = !result.won ? "試試用結界擋住攻擊，或返回整備提升戰力。" : result.stars===3 ? "三項目標全部達成。" : "保留現有配置，再試一次同樣的起手牌。";
+    const tip = state.practice.formation ? "四人演練採用固定隊伍。可自由重試或換對手。" : state.practice.signatures ? "三人實戰只供試用，星數與原有隊伍分開計算。" : !result.won ? "試試用結界擋住攻擊，或返回整備提升戰力。" : result.stars===3 ? "三項目標全部達成。" : "保留現有配置，再試一次同樣的起手牌。";
     return `<section class="trial-result ${result.won?"won":"lost"}">
       ${image(enemyArt(encounter.enemies[0]),"","trial-backdrop",false)}
       <div class="trial-recap">
@@ -1779,6 +2281,7 @@
         <div class="trial-metrics">${[[result.turns,"回合"],[result.damage,"傷害"],[result.cards,"出牌"],[result.bursts,"共鳴"]].map(([n,caption])=>`<span><b>${n}</b>${caption}</span>`).join("")}</div>
         <p>${tip}${best?`　最佳 ${best.stars} 星 · ${best.turns} 回合`:""}</p>
         <div class="trial-actions">
+          ${state.practice.formation ? formationSwitcher() : ""}
           <button class="primary-action" data-action="practice-battle" data-id="${trial.id}">${icon("records")} 再戰</button>
           <button class="secondary-action" data-action="practice-hub">返回整備</button>
           <button class="nav-tool" data-action="practice-exit">離開演練</button>
@@ -1917,7 +2420,7 @@
     const deploymentDisabled = unavailable || (!member.active && core.getActiveParty(state).length >= 6);
     const deploymentLabel = unavailable ? "不可出戰" : member.active ? "移至候補" : "加入出戰";
     return `
-      <article class="mini-character-card faction-${member.factionId || "main"} ${member.active && !unavailable ? "active-member" : "reserve-member"} ${unavailable ? `recovery-member recovery-${escapeHtml(recoveryStatus)}` : ""}">
+      <article data-try-cast="${member.id}" class="mini-character-card faction-${member.factionId || "main"} ${member.active && !unavailable ? "active-member" : "reserve-member"} ${unavailable ? `recovery-member recovery-${escapeHtml(recoveryStatus)}` : ""}">
         ${image(characterArt(member.id), `${escapeHtml(member.name)}`, "mini-character-art")}
         <div class="mini-character-copy">
           <div class="mini-character-head">
@@ -1932,6 +2435,7 @@
           ${renderSignaturePreview(member, signatureUpgraded, bloodline, bloodlineUnlocked)}
           <details class="mini-details">
             <summary>能力詳情</summary>
+            <button class="replay-entrance" data-action="arrival" data-character-id="${escapeHtml(member.id)}">${icon("records")} 重播登場</button>
             ${renderModifierChips("character", { member, loadout, signature, bloodline, bloodlineUnlocked })}
             <p>${escapeHtml(member.passiveText)}</p>
             ${bloodline ? `<p class="${bloodlineUnlocked ? "unlocked" : ""}">血統：${bloodline.name} · ${bloodline.text}</p>` : ""}
@@ -2061,7 +2565,7 @@
     const loadout = getMemberLoadout(member);
     const effectText = loadout.item ? equipmentEffectLabel(loadout.item, loadout.entry) : "可裝備一件道具";
     return `
-      <article data-holder="${escapeHtml(member.id)}" data-current="${escapeHtml(loadout.entry?.instanceId || "")}" data-label="${escapeHtml(member.name)}" class="loadout-card faction-${member.factionId || "main"} ${member.active ? "active-member" : "reserve-member"}">
+      <article data-try-cast="${member.id}" data-holder="${escapeHtml(member.id)}" data-current="${escapeHtml(loadout.entry?.instanceId || "")}" data-label="${escapeHtml(member.name)}" class="loadout-card faction-${member.factionId || "main"} ${member.active ? "active-member" : "reserve-member"}">
         <button class="fit-gear" hidden>裝備給${escapeHtml(member.name)}</button>
         ${image(characterArt(member.id), member.name, "loadout-character-art")}
         <div>
@@ -2711,6 +3215,10 @@
   // Only a confirmed game-state change earns a reveal. Presentation reads the same numbers as combat.
   function rewardPresentation(prev, next, meta) {
     const { action, characterId, shopId, upgradeId, tagId, targetId } = meta;
+    if (action === "story-supply" && next.practice?.supply) {
+      const item = core.storySupplyOffers(next).find(v=>v.id===next.practice.supply.id);
+      if (item) return {art:supplyArt(item),title:item.name,caption:"補給已裝上",detail:item.detail,upgrade:true};
+    }
     const cardGift = (cardId, upgrade, caption) => {
       const card = core.effectiveCard({cardId,upgraded:upgrade});
       return {art:skillArt(cardId), title:card.name, caption, detail:upgrade ? cardUpgradePreview(core.cardsById[cardId],card) : card.text, upgrade};
@@ -2807,10 +3315,19 @@
     if (["remove-curse","remove-deck-card"].includes(meta.action) && next.deck.length < previous.deck.length) {
       audio.play(meta.action==="remove-curse" ? "card.play.tactic" : "combat.hit.light",{gain:.5});
     }
+    if (previous.screen !== "event" && next.screen === "event" && next.pending?.scenarioId === "alien") audio.play("story.bulkhead");
+    if (["event","story-option","continue-event-result","continue-scenario-intro"].includes(meta.action)) audio.play("story.decision");
+    if (meta.action === "event" && next.screen === "event-result" && !next.pending?.result?.arrivals?.length) audio.play("story.arrival",{gain:.58});
     if (meta.action === "play-card") handleCardAudio(previous, next, meta);
     if (meta.action === "resonate") audio.play(({pierce:"combat.hit.heavy",aegis:"card.play.guard",surge:"card.play.tactic"})[meta.id]);
     if (meta.action === "end-turn" && core.getActionEvents(next).some(hit=>hit.characterId && hit.loss)) {
-      audio.play("combat.hit.light", {gain:0.7});
+      if (meta.contact) {
+        const contacts=new Set(core.getActionEvents(next).filter(h=>h.characterId && h.loss)
+          .map(h=>meta.contacts?.get(h.attackerUid) || meta.contact));
+        for(const ms of contacts)global.setTimeout(()=>{
+          if(state===next)audio.play("combat.hit.heavy",{gain:contacts.size>1?.52:.64});
+        },ms);
+      } else audio.play("combat.hit.light", {gain:0.7});
     }
   }
 
@@ -2819,7 +3336,7 @@
     if (!played) actionSound(previous, next, meta);
     if (shouldPlayDraw(previous, next, meta)) audio.play("card.draw");
     if (shouldPlayReward(previous, next, meta)) window.setTimeout(() => audio.play("card.reward", { gain: 0.85 }), 180);
-    if (previous.screen === "combat" && next.screen !== "combat") {
+    if (previous.screen === "combat" && next.screen !== "combat" && !["story-lobby","practice-hub","practice"].includes(meta.action)) {
       if (next.screen === "defeat") audio.play("combat.defeat");
       else audio.play("combat.victory");
     }
@@ -2841,10 +3358,12 @@
     const result = summarizeEnemyDamage(previous, next, card);
     if (result.totalDamage > 0 || result.damagedEnemies > 0) {
       const hitEvent = result.damagedEnemies > 1 || card.damageAll ? "combat.hit.aoe" : result.totalDamage >= 24 ? "combat.hit.heavy" : "combat.hit.light";
-      audio.play(hitEvent, { gain: Math.min(1.35, 0.85 + result.totalDamage / 80) });
+      const impact = () => audio.play(hitEvent, { gain: Math.min(1.35, 0.85 + result.totalDamage / 80) });
+      if (meta.strike) global.setTimeout(()=>{ if (state===next) impact(); },meta.strike);
+      else impact();
     }
     if (result.breaks > 0) {
-      window.setTimeout(() => audio.play("combat.enemy.break", { gain: Math.min(1.4, 0.95 + result.breaks * 0.12) }), 90);
+      window.setTimeout(() => audio.play("combat.enemy.break", { gain: Math.min(1.4, 0.95 + result.breaks * 0.12) }), 90+(meta.strike || 0));
     }
     if (next.screen === "combat" && next.hand.length > previous.hand.length - 1) {
       window.setTimeout(() => audio.play("card.draw", { gain: 0.72 }), 120);
@@ -2897,6 +3416,7 @@
     journal?.open(page, {
       state, slot, saveKey, readSetting, icon, image, escapeHtml, scenarioArt, cardTypeLabel, skillArt,
       handCard: renderHandCard,
+      tryFilms: !practiceOrigin || state.screen === "hub" && !storyTrial && !signatureLobby ? launchSignatureTrial : null,
       userMotion, systemMotion: motionQuery?.matches, saveWarning,
       setMotion(value) {
         userMotion = value;
@@ -2966,6 +3486,13 @@
   function previewCard(instance, target = state.selectedTargetId) {
     if (state.screen !== "combat" || !instance) return;
     previewAction(`${instance.uid}/${target}`,()=>core.playCard(state,instance.uid,target));
+    const strip=app.querySelector(".hand-reading");
+    if(strip && strip.dataset.uid!==instance.uid){
+      const card=core.effectiveCard(instance);
+      strip.dataset.uid=instance.uid;
+      strip.innerHTML=`<strong>${escapeHtml(card.name)}</strong><span>${escapeHtml(card.text)}</span>`;
+      strip.hidden=false;
+    }
   }
 
   function previewAction(key, predict) {
@@ -2973,6 +3500,7 @@
     clearPreview();
     previewUid = key;
     const predicted = predict();
+    cast?.preview(state,key);
     const events = core.getActionEvents(predicted);
     const incoming = key === "end";
     const bits = [];
@@ -3051,6 +3579,9 @@
   function clearPreview() {
     if (!previewUid) return;
     previewUid = "";
+    cast?.preview(state,"");
+    const strip=app.querySelector(".hand-reading");
+    if(strip){strip.hidden=true;delete strip.dataset.uid;}
     const hint = app.querySelector(".tactical-hint");
     if (hint) {
       hint.innerHTML = handHint(state.activeEnemies.find(e=>e.uid===state.selectedTargetId));
@@ -3069,7 +3600,10 @@
     const pages = app.querySelector(".hand-pages");
     const [back,forward] = pages.querySelectorAll("button");
     const update = ()=>{
-      const end = rail.scrollWidth - rail.clientWidth;
+      // Deal and hover transforms can enlarge scrollWidth for one frame.
+      const last=rail.lastElementChild;
+      const end = last ? last.offsetLeft - rail.firstElementChild.offsetLeft +
+        last.offsetWidth + parseFloat(getComputedStyle(rail).paddingInline)*2 - rail.clientWidth : 0;
       pages.hidden = end < 2;
       back.disabled = rail.scrollLeft <= 1;
       forward.disabled = rail.scrollLeft >= end-1;
@@ -3081,6 +3615,49 @@
           behavior:document.documentElement.dataset.motion==="reduced" ? "instant" : "smooth"});
       };
     }
+    // Keep the direction of a swipe until release. Native momentum swallowing
+    // the next tap is especially noticeable at the first and last card.
+    let touch=null,swiped=false;
+    rail.addEventListener("pointerdown",event=>{
+      if(!event.isPrimary)return;
+      swiped=false;
+      if(event.pointerType!=="touch")return;
+      rail.classList.add("touch-hand");
+      rail.scrollTo({left:rail.scrollLeft,behavior:"instant"});
+      touch={id:event.pointerId,x:event.clientX,y:event.clientY,left:rail.scrollLeft,at:event.timeStamp};
+    },true);
+    rail.addEventListener("pointermove",event=>{
+      if(event.pointerId!==touch?.id)return;
+      const dx=touch.x-event.clientX,dy=touch.y-event.clientY;
+      if(!swiped){
+        if(Math.hypot(dx,dy)<8)return;
+        if(Math.abs(dx)<=Math.abs(dy)){touch=null;return;}
+        swiped=true;
+        fx?.cancelDrag();
+        clearPreview();
+        rail.setPointerCapture(event.pointerId);
+      }
+      rail.scrollLeft=touch.left+dx;
+    },true);
+    function settle(event) {
+      if(event.pointerId!==touch?.id)return;
+      const start=touch;
+      touch=null;
+      if(!swiped || event.type==="pointercancel")return;
+      const stride=rail.children[1]?.offsetLeft-rail.firstElementChild.offsetLeft;
+      if(!(stride>0))return;
+      const dx=start.x-event.clientX;
+      const velocity=dx/Math.max(90,event.timeStamp-start.at);
+      const projected=rail.scrollLeft+Math.max(-stride,Math.min(stride,velocity*86));
+      const end=Math.max(0,rail.scrollWidth-rail.clientWidth);
+      const left=projected>=end-stride*.33 ? end : Math.round(projected/stride)*stride;
+      rail.scrollTo({left,behavior:document.documentElement.dataset.motion==="reduced"?"instant":"smooth"});
+    }
+    rail.addEventListener("pointerup",settle,true);
+    rail.addEventListener("pointercancel",settle,true);
+    rail.addEventListener("click",event=>{
+      if(swiped && event.detail){event.preventDefault();event.stopImmediatePropagation();}
+    },true);
     rail.addEventListener("scroll",update,{passive:true});
     if (global.ResizeObserver) {
       handObserver = new ResizeObserver(update);
@@ -3207,9 +3784,45 @@
       }
       element.addEventListener("click", () => {
         if (action === "journal") return openJournal(element.dataset.page);
+        if (action === "show-cast") return global.CastGallery?.open(art,element.dataset.characterId);
+        if (action === "observe-queen") return actors?.open();
+        if (action === "arrival") return showArrivals(element.dataset.characterId,true);
         if (action === "practice") { audio?.unlock?.(); return enterPractice(); }
         if (action === "practice-exit" || action === "title" && practiceOrigin) return leavePractice();
+        if (action === "inspect-team") {
+          const active=element.getAttribute("aria-expanded")!=="true";
+          element.setAttribute("aria-expanded",String(active));
+          element.textContent=active ? "收起試算" : "隊員試算";
+          app.querySelectorAll(".change-forecast").forEach(line=>{ line.hidden=!active; });
+          audio?.play("story.decision",{gain:.65});
+          return;
+        }
+        if (action === "story-trial") return launchStoryTrial();
+        if (action === "story-supply") {
+          const id = element.dataset.id;
+          const next = core.chooseStorySupply(state,id);
+          if (next===state) return;
+          dispatch(next,{action});
+          app.querySelector(`[data-action="story-supply"][data-id="${id}"]`)?.focus({preventScroll:true});
+          return;
+        }
+        if (action === "story-retry" && storyTrial?.checkpoint) return dispatch(storyTrial.checkpoint,{action});
+        if (action === "story-lobby" && storyTrial) {
+          const { lobby } = storyTrial;
+          storyTrial = null;
+          fx?.clear();
+          return dispatch(lobby,{action});
+        }
+        if (action === "practice-hub" && signatureLobby) {
+          const lobby = signatureLobby;
+          signatureLobby = null;
+          fx?.clear();
+          return dispatch(lobby,{action});
+        }
         if (action === "practice-hub") return dispatch(core.practiceHub(state),{action});
+        if (action === "formation-trial") return launchFormation(element.dataset.id);
+        if (action === "practice-battle" && state.practice?.formation) return launchFormation(element.dataset.id);
+        if (action === "practice-battle" && state.practice?.signatures) return launchSignatureTrial();
         if (action === "practice-battle") {
           audio?.unlock?.();
           return dispatch(core.startPractice(state,element.dataset.id),{action});
@@ -3446,7 +4059,7 @@
   }
 
   function nodeTypeLabel(type) {
-    return { battle: "戰鬥", elite: "精英", event: "奇遇", treasure: "寶箱", miniboss: "小王", camp: "整頓", boss: "Boss" }[type] || type;
+    return { battle: "戰鬥", elite: "精英", event: "奇遇", treasure: "寶箱", miniboss: "小王", camp: "整頓", boss: "首領" }[type] || type;
   }
 
   function powerName(power) {
