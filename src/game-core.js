@@ -21,6 +21,45 @@
   const CUSTOM_TAG_SLOT_COUNT = 2;
   const CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT = 2;
   const economy = data.economy || {};
+  const resonanceLimit = 3;
+  const resonanceActions = [
+    { id: "pierce", name: "裂空", text: "單體穿甲 12", amount: 12 },
+    { id: "aegis", name: "結界", text: "全隊護甲 +6", amount: 6 },
+    { id: "surge", name: "超頻", text: "抽 1 牌、能量 +1", amount: 1 }
+  ];
+  const contracts = [
+    { id: "siege", name: "破城", boon: "每戰帶 1 格共鳴", risk: "敵人開場護甲 +6", prize: "500 獎勵點", rewardPoints: 500 },
+    { id: "haste", name: "孤注", boon: "首回合能量 +1", risk: "敵方攻擊傷害提高 25%", prize: "1 支線劇情", sideStories: 1 },
+    { id: "night", name: "長夜", boon: "首回合多抽 1 張", risk: "每戰全隊壓力 +12", prize: "1 強化券", upgradeTokens: 1 }
+  ];
+  const approaches = [
+    { id: "normal", name: "正面交鋒", text: "常規開局" },
+    { id: "rush", name: "搶攻", text: "共鳴 +1，敵方護甲 +3", resonance: 1, enemyBlock: 3 },
+    { id: "cover", name: "掩護", text: "全隊護甲 +5，少抽 1 張", block: 5, draw: -1 }
+  ];
+  // Only the renderer of this action needs individual hits. Never serialize or replay them.
+  const actionEvents = new WeakMap();
+
+  function recordHit(state, hit) {
+    if (!actionEvents.has(state)) actionEvents.set(state, []);
+    actionEvents.get(state).push(hit);
+  }
+
+  function runStats(run) {
+    return run.stats ||= { battles: 0, turns: 0, cards: 0, damage: 0, bursts: 0 };
+  }
+
+  function recordExpedition(state, cleared) {
+    const run = state.run;
+    const result = {
+      scenarioId: run.scenarioId,
+      cleared,
+      contractId: run.contractId || null,
+      ...runStats(run)
+    };
+    state.campaign.history = [result, ...(state.campaign.history || [])].slice(0, 12);
+    return result;
+  }
   const maxLog = 12;
   const dmc5FeaturedRecruitIds = ["nero-dmc5", "v-dmc5", "dante-dmc5"];
   const repeatableCardIds = new Set(["combat-knife", "guard-stance", "adrenaline-rush"]);
@@ -306,6 +345,25 @@
     return Object.fromEntries(customStatIds.map((id) => [id, Number(base[id] || 50)]));
   }
 
+  // Keep a deliberately empty first socket when the second one is occupied.
+  function normalizeSlots(ids, count, valid = Boolean) {
+    const slots = Array.from(Array.isArray(ids) ? ids.slice(0,count) : []);
+    const seen = new Set();
+    for (let i=0; i<slots.length; i++) {
+      if (!slots[i] || seen.has(slots[i]) || !valid(slots[i])) slots[i] = null;
+      else seen.add(slots[i]);
+    }
+    while (slots.length && !slots.at(-1)) slots.pop();
+    return slots;
+  }
+
+  function fillVacancy(slots, count, id) {
+    if (!id || slots.includes(id)) return;
+    const index = slots.indexOf(null);
+    if (index !== -1) slots[index] = id;
+    else if (slots.length < count) slots.push(id);
+  }
+
   function normalizePlayerGrowth(growth, profile) {
     const base = createPlayerGrowth(profile);
     const next = { ...base, ...(growth && typeof growth === "object" ? clone(growth) : {}) };
@@ -319,12 +377,8 @@
     next.tagOffers = Array.isArray(next.tagOffers) ? next.tagOffers.filter((id) => customTagsById[id] && !next.purchasedTags.includes(id)) : [];
     next.mutations = Array.isArray(next.mutations) ? next.mutations.filter((id) => customMutationsById[id]) : [];
     next.activeMutationId = customMutationsById[next.activeMutationId] ? next.activeMutationId : null;
-    next.activeTagIds = Array.isArray(next.activeTagIds)
-      ? [...new Set(next.activeTagIds.filter((id) => customTagsById[id] && next.purchasedTags.includes(id)))].slice(0, CUSTOM_TAG_SLOT_COUNT)
-      : [];
-    next.supportEquipmentIds = Array.isArray(next.supportEquipmentIds)
-      ? [...new Set(next.supportEquipmentIds.filter(Boolean))].slice(0, CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT)
-      : [];
+    next.activeTagIds = normalizeSlots(next.activeTagIds, CUSTOM_TAG_SLOT_COUNT, id=>customTagsById[id] && next.purchasedTags.includes(id));
+    next.supportEquipmentIds = normalizeSlots(next.supportEquipmentIds, CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT);
     next.rerolls = Math.max(0, Math.floor(Number(next.rerolls || 0)));
     next.art = typeof next.art === "string" ? next.art : null;
     return next;
@@ -420,6 +474,7 @@
       upgradeTokens: 0,
       campaign: {
         tutorialComplete: false,
+        history: [],
         unlockedScenarios: ["tutorial"],
         completedScenarios: [],
         infiniteUnlocked: false,
@@ -441,7 +496,7 @@
       maxEnergy: 4,
       turn: 0,
       turnStats: freshTurnStats(),
-      combatFlags: { lastChanceUsed: [], bondTriggers: [] },
+      combatFlags: { lastChanceUsed: [], bondTriggers: [], resonance: 0 },
       rewardChoices: [],
       log: ["螢幕上彈出一個不屬於這台電腦的視窗。"]
     };
@@ -449,7 +504,9 @@
 
   function normalizeState(saved) {
     if (!saved || typeof saved !== "object") return createInitialState();
-    if (saved.version === SAVE_VERSION || saved.version === 5 || saved.version === 4) return normalizeModernState(saved);
+    if ([4, 5, SAVE_VERSION].includes(saved.version) || ([6, 7].includes(saved.version) && saved.campaign)) {
+      return normalizeModernState(saved);
+    }
     if (saved.version === 3) {
       return normalizeModernState({
         ...clone(saved),
@@ -471,6 +528,10 @@
     next.playerGrowth = normalizePlayerGrowth(next.playerGrowth, next.playerProfile);
     next.onboarding = normalizeOnboarding(next.onboarding, next.playerProfile);
     next.campaign = { ...base.campaign, ...(saved.campaign || {}) };
+    next.campaign.history = Array.isArray(saved.campaign?.history)
+      ? saved.campaign.history.filter((entry) => entry && scenariosById[entry.scenarioId]).slice(0, 12) : [];
+    next.combatFlags = { ...base.combatFlags, ...next.combatFlags };
+    next.turnStats = { ...base.turnStats, ...next.turnStats };
     next.campaign.dynamicDifficulty = normalizeDynamicDifficulty(next.campaign.dynamicDifficulty);
     next.campaign.fateArchive = normalizeFateArchive(next.campaign.fateArchive);
     next.campaign.rescueMissions = normalizeRescueMissions(next.campaign.rescueMissions);
@@ -506,7 +567,7 @@
     syncCustomMutations(next);
     refreshCustomTagOffers(next, { free: true, onlyIfEmpty: true });
     applyPlayerGrowthToParty(next);
-    ensureFormation(next);
+    if (!next.run) ensureFormation(next);
     return next;
   }
 
@@ -642,16 +703,11 @@
   function normalizeSupportEquipment(state) {
     state.playerGrowth = normalizePlayerGrowth(state.playerGrowth, state.playerProfile);
     const inventoryIds = new Set((state.equipmentInventory || []).map((entry) => entry.instanceId));
-    const supportIds = [
-      ...(state.playerGrowth.supportEquipmentIds || []),
-      state.equipped?.[PLAYER_ID]
-    ].filter((id) => id && inventoryIds.has(id));
-    const supportSet = new Set();
-    state.playerGrowth.supportEquipmentIds = supportIds.filter((id) => {
-      if (supportSet.has(id) || supportSet.size >= CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT) return false;
-      supportSet.add(id);
-      return true;
-    });
+    const supportIds = normalizeSlots(state.playerGrowth.supportEquipmentIds,CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT,id=>inventoryIds.has(id));
+    const legacy = state.equipped?.[PLAYER_ID];
+    if (inventoryIds.has(legacy)) fillVacancy(supportIds,CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT,legacy);
+    state.playerGrowth.supportEquipmentIds = supportIds;
+    const supportSet = new Set(supportIds.filter(Boolean));
     const partyIds = new Set(state.party.filter((member) => member.id !== PLAYER_ID).map((member) => member.id));
     const assigned = new Set();
     state.equipped = Object.fromEntries(Object.entries(state.equipped || {}).filter(([characterId, instanceId]) => {
@@ -821,6 +877,83 @@
     next.rewardChoices = [];
     next.log = [`${profile.name}在白光中醒來。張杰站在車廂另一端，像早就知道你會出現。`];
     return next;
+  }
+
+  // The practice table has no campaign rewards or save slot. Its duels still use the normal combat rules.
+  const practiceBattles = [
+    {id:"alien-eggs", type:"battle", label:"破陣", goal:"3 回合內取勝", turns:3, seed:31},
+    {id:"alien-praetorian", type:"elite", label:"共鳴", goal:"發動 2 次戰術共鳴", bursts:2, seed:19},
+    {id:"alien-queen", type:"boss", label:"決戰", goal:"5 回合內取勝", turns:5, seed:83}
+  ];
+
+  function createPracticeState() {
+    const start = createInitialState();
+    start.onboarding = {
+      stage:"confirm", completed:false,
+      draft:{name:"夜行",gender:"male",professionId:"emergency-medic",personalityId:"calm"}
+    };
+    const demo = confirmPlayerCreation(start);
+    demo.practice = { best:{}, last:null };
+    demo.screen = "hub";
+    demo.pending = null;
+    demo.campaign.tutorialComplete = true;
+    demo.campaign.unlockedScenarios = ["alien"];
+    demo.campaign.firstAlienRecruitBonus = false;
+    demo.party = [demo.party[0],...["zero","zheng-zha","zhan-lan"].map(id=>makeCharacter(id,true))];
+    demo.rewardPoints = 30000;
+    demo.sideStories = 12;
+    demo.equipmentInventory = ["infinite-desert-eagle","tactical-battery"].map(id=>makeEquipmentEntry(demo,id,null));
+    demo.playerGrowth.supportEquipmentIds = [demo.equipmentInventory[0].instanceId];
+    demo.log = ["進入演練場。試用點數與隊伍只在本次演練有效。"];
+    return demo;
+  }
+
+  function practiceHub(state, tab = "deployment") {
+    if (!state.practice) return state;
+    const next = clone(state);
+    next.screen = "hub";
+    next.hubTab = ["deployment","growth","roster","shop"].includes(tab) ? tab : "deployment";
+    next.run = null;
+    next.pending = null;
+    next.activeEncounterId = null;
+    next.activeEnemies = [];
+    next.selectedTargetId = null;
+    clearCombatPiles(next);
+    next.party.forEach(member=>Object.assign(member,{hp:member.maxHp,stress:0,block:0,evade:0}));
+    return next;
+  }
+
+  function startPractice(state, id) {
+    const duel = practiceBattles.find(b=>b.id===id);
+    if (!state.practice || !duel || !["hub","reward","defeat"].includes(state.screen)) return state;
+    const next = practiceHub(state);
+    // Replaying the same build deals the same starting hand, so a change of tactic is easy to compare.
+    next.randomSeed = duel.seed;
+    launchRun(next,"alien",false);
+    const node = {id:"practice",type:duel.type,encounterId:id,layer:1,lane:1};
+    next.run.map = {layers:[[node]]};
+    next.run.currentNodeId = node.id;
+    next.practice.last = null;
+    return startEncounter(next,id);
+  }
+
+  function finishPractice(state, won) {
+    const id = state.activeEncounterId;
+    const duel = practiceBattles.find(b=>b.id===id);
+    const stats = runStats(state.run);
+    stats.battles = 1;
+    const together = getAliveActiveParty(state).length===getActiveParty(state).length;
+    const bonus = duel.turns ? stats.turns<=duel.turns : stats.bursts>=duel.bursts;
+    const stars = won ? 1 + Number(together) + Number(bonus) : 0;
+    state.practice.last = { id,won,stars,together,bonus,...stats };
+    const best = state.practice.best[id];
+    if (won && (!best || stars>best.stars || (stars===best.stars && stats.turns<best.turns))) {
+      state.practice.best[id] = {stars,turns:stats.turns};
+    }
+    state.screen = won ? "reward" : "defeat";
+    if (won) state.activeEnemies = [];
+    state.pending = {kind:"practice"};
+    return state;
   }
 
   function renameTeam(state, name) {
@@ -1093,7 +1226,7 @@
 
   function beginScenario(state, requestedScenarioId) {
     const next = clone(state);
-    if (next.screen !== "hub") return next;
+    if (next.screen !== "hub" || next.practice) return next;
     let scenarioId = requestedScenarioId;
     let infinite = false;
     let randomNormal = false;
@@ -1117,17 +1250,39 @@
     if (!next.campaign.unlockedScenarios.includes(scenarioId)) return next;
     const candidates = recruitmentCandidates(next, scenarioId, infinite);
     const activeCount = getActiveParty(next).length;
-    const canUseOpeningBonus = scenarioId === "alien" && next.campaign.firstAlienRecruitBonus && candidates.length >= 2;
-    if ((!canUseOpeningBonus && activeCount < 3) || activeCount > 6) {
+    const shortage = Math.max(0, 3 - activeCount);
+    const opening = scenarioId === "alien" && next.campaign.firstAlienRecruitBonus;
+    const emergency = !opening && needsReinforcements(next);
+    if (emergency && candidates.length < shortage) {
+      // Exhaust the regular pool first. Rescue missions, injured allies and rare unlocks stay intact.
+      const reserved = new Set([...next.party.map(m => m.id), ...candidates, ...(data.legendaryRecruitmentPool || [])]);
+      const reserves = [scenariosById.alien, scenariosById.juon, ...data.scenarios.filter(s => s.normal)];
+      for (const scenario of reserves) {
+        for (const id of scenario.recruitmentPool) {
+          if (!reserved.has(id) && !charactersById[id].tutorialOnly && !charactersById[id].playerOnly) {
+            candidates.push(id);
+            reserved.add(id);
+          }
+          if (candidates.length >= 3) break;
+        }
+        if (candidates.length >= 3) break;
+      }
+    }
+    if (activeCount > 6 || (shortage && (!(opening || emergency) || candidates.length < shortage))) {
       next.log = appendLog(next.log, "正式劇本需要配置 3 至 6 名出戰者。");
       return next;
     }
     if (candidates.length) {
-      next.pending = { kind: "recruit", scenarioId, infinite, randomNormal, candidates };
+      next.pending = { kind: "recruit", scenarioId, infinite, randomNormal, candidates, emergency };
       next.screen = "recruit";
       return next;
     }
     return launchRun(next, scenarioId, infinite, { randomNormal });
+  }
+
+  function needsReinforcements(state) {
+    return Boolean(state.lastDefeatReport && state.campaign.tutorialComplete &&
+      state.party.filter(member => member.id !== PLAYER_ID && !isMemberUnavailable(member)).length < 3);
   }
 
   function recruitmentCandidates(state, scenarioId, infinite = false) {
@@ -1162,7 +1317,8 @@
     if (scenarioId === "devil-may-cry-5") {
       dmc5FeaturedRecruitIds.forEach((id) => recruitCharacter(next, id));
     }
-    if (next.pending.scenarioId === "alien" && next.campaign.firstAlienRecruitBonus && getActiveParty(next).length < 3) {
+    const opening = scenarioId === "alien" && next.campaign.firstAlienRecruitBonus;
+    if (opening || next.pending.emergency) {
       let remaining = next.pending.candidates.filter((id) => id !== characterId);
       while (remaining.length && getActiveParty(next).length < 3) {
         const bonusId = randomChoice(next, remaining);
@@ -1170,7 +1326,7 @@
         next.log = appendLog(next.log, `${charactersById[bonusId].name}也決定加入隊伍。`);
         remaining = remaining.filter((id) => id !== bonusId);
       }
-      next.campaign.firstAlienRecruitBonus = false;
+      if (opening) next.campaign.firstAlienRecruitBonus = false;
     }
     const infinite = next.pending.infinite;
     const randomNormal = Boolean(next.pending.randomNormal);
@@ -1518,7 +1674,7 @@
   }
 
   function getSupportEquipmentRowsForState(state) {
-    const ids = (state.playerGrowth?.supportEquipmentIds || []).filter(Boolean);
+    const ids = state.playerGrowth?.supportEquipmentIds || [];
     return ids.map((instanceId, index) => {
       const entry = state.equipmentInventory.find((item) => item.instanceId === instanceId);
       const item = entry ? equipmentById[entry.equipmentId] : null;
@@ -1594,6 +1750,15 @@
     return next;
   }
 
+  function chooseContract(state, contractId) {
+    const next = clone(state);
+    if (!["scenario-intro", "map"].includes(next.screen) || !next.run?.map ||
+        next.run.currentLayer !== 0 || next.run.currentNodeId ||
+        (contractId !== null && !contracts.some((entry) => entry.id === contractId))) return next;
+    next.run.contractId = contractId;
+    return next;
+  }
+
   function findMapNode(map, nodeId) {
     for (const layer of map.layers) {
       const node = layer.find((item) => item.id === nodeId);
@@ -1607,17 +1772,30 @@
     return state.run.currentLane === null || Math.abs(node.lane - state.run.currentLane) <= 1;
   }
 
+  // Repeat encounters on the same layer offer a tactical tradeoff for taking a different lane.
+  function routeApproach(run, node) {
+    if (!node?.encounterId || !run?.map) return null;
+    const matches = run.map.layers[node.layer - 1].filter(item => item.encounterId === node.encounterId);
+    return matches.length > 1 ? approaches[matches.findIndex(item => item.id === node.id)] : null;
+  }
+
   function startEncounter(state, encounterId) {
     const encounter = encountersById[encounterId];
     const infiniteScale = state.run && state.run.sourceScenarioId === "infinite" ? state.campaign.infiniteTier * 0.14 : 0;
     const hpMultiplier = Number(state.run?.dynamicDifficulty?.hpMultiplier || 1);
     const intentMultiplier = Number(state.run?.dynamicDifficulty?.intentMultiplier || 1);
     const node = state.run?.map ? findMapNode(state.run.map, state.run.currentNodeId) : null;
+    const approach = routeApproach(state.run, node);
     const fateCombat = scenarioCombatFateModifier(state, encounter, node);
     state.screen = "combat";
     state.activeEncounterId = encounterId;
     state.activeEnemies = encounter.enemies.map((enemyId) => {
       const base = scaleEnemyForRun(enemiesById[enemyId], (1 + infiniteScale) * hpMultiplier * fateCombat.hpMultiplier, intentMultiplier * fateCombat.intentMultiplier);
+      if (state.run?.contractId === "haste") {
+        for (const intent of [...base.intents, ...(base.phaseTwo?.intents || [])]) {
+          if (["attack", "cleave"].includes(intent.kind)) intent.amount = Math.ceil(intent.amount * 1.25);
+        }
+      }
       const maxHp = base.maxHp;
       return {
         ...base,
@@ -1625,7 +1803,7 @@
         enemyId,
         maxHp,
         hp: maxHp,
-        block: fateCombat.openingBlock,
+        block: fateCombat.openingBlock + (state.run?.contractId === "siege" ? 6 : 0) + (approach?.enemyBlock || 0),
         intentIndex: 0,
         burn: 0,
         poison: 0,
@@ -1639,7 +1817,14 @@
     state.hand = [];
     state.discardPile = [];
     state.exhaustedPile = [];
-    state.combatFlags = { lastChanceUsed: [], bondTriggers: [], fateCombat };
+    const resonance = (state.run?.contractId === "siege" ? 1 : 0) + (approach?.resonance || 0);
+    // Enemy targeting has its own saved random stream. It must not reroll loot or routes.
+    state.combatFlags = { lastChanceUsed: [], bondTriggers: [], fateCombat, resonance, randomSeed: state.randomSeed };
+    if (state.run) state.combatFlags.openingStats = { ...runStats(state.run) };
+    if (state.run?.contractId === "night") {
+      affectAliveActive(state, (member) => ({ ...member, stress: Math.min(100, member.stress + 12) }));
+      resolveStressBreaks(state);
+    }
     const permanent = state.deck.map((entry) => makeCombatCard(state, entry.cardId, entry.ownerId || null, entry.upgraded, entry.instanceId));
     const signatures = getAliveActiveParty(state).map((member) => makeCombatCard(
       state,
@@ -1651,11 +1836,12 @@
     state.drawPile = shuffleWithState(state, [...permanent, ...signatures]);
     state.party = state.party.map((member) => ({ ...member, block: 0, evade: 0 }));
     state.log = appendLog(state.log, `${encounter.name}：敵人出現。`);
+    if (approach) state.log = appendLog(state.log, `${approach.name}：${approach.text}。`);
     if (fateCombat.labels.length) state.log = appendLog(state.log, `輪迴檔案影響戰場：${fateCombat.labels.join("、")}。`);
     appendBanter(state, buildEncounterBanter(state, encounter));
     const activeBonds = getActiveBonds(state);
     if (activeBonds.length) state.log = appendLog(state.log, `羈絆啟用：${activeBonds.map((bond) => bond.name).join("、")}。`);
-    return startPlayerTurn(state);
+    return startPlayerTurn(state, approach);
   }
 
   function scenarioCombatFateModifier(state, encounter, node) {
@@ -1736,9 +1922,10 @@
     return { uid: uid(state, "card"), cardId, ownerId: ownerId || null, upgraded: Boolean(upgraded), sourceDeckInstanceId: sourceDeckInstanceId || null };
   }
 
-  function startPlayerTurn(state) {
+  function startPlayerTurn(state, approach = null) {
     purgeDownedSignatures(state);
     state.turn += 1;
+    if (state.run) runStats(state.run).turns += 1;
     state.turnStats = freshTurnStats();
     state.party = state.party.map((member) => member.active ? { ...member, block: 0 } : member);
     applyTurnStartPassives(state);
@@ -1747,9 +1934,13 @@
     const bondOpeningEnergy = state.turn === 1 ? bondEffectTotal(state, "openingEnergy") : 0;
     const teamOpeningEnergy = state.turn === 1 ? teamUpgradeEffectTotal(state, "openingEnergy") : 0;
     state.maxEnergy = calculateEnergy(state) + (state.turn === 1 ? equipmentEffectTotal(state, "openingEnergy") + customEffectTotal(state, "openingEnergy") : 0) + passiveOpeningEnergy + bondOpeningEnergy + teamOpeningEnergy;
+    if (state.turn === 1 && state.run?.contractId === "haste") state.maxEnergy += 1;
     state.energy = state.maxEnergy;
     let handSize = 5;
     if (state.turn === 1) {
+      if (approach?.block) affectAliveActive(state, member => ({ ...member, block: member.block + approach.block }));
+      handSize += approach?.draw || 0;
+      if (state.run?.contractId === "night") handSize += 1;
       handSize += equipmentEffectTotal(state, "openingDraw");
       handSize += customStatTier(state, "technique") + customEffectTotal(state, "openingDraw");
       handSize += bondEffectTotal(state, "openingDraw");
@@ -1759,8 +1950,52 @@
     const reactiveIntent = getLivingEnemies(state).some((enemy) => ["guard", "stress"].includes(getEnemyIntent(enemy).kind));
     if (hasPassive(state, "intent-draw") && reactiveIntent) handSize += 1;
     drawCards(state, handSize);
+    resolveStressBreaks(state);
+    if (!getAliveActiveParty(state).length) return loseCombat(state);
     state.log = appendLog(state.log, `第 ${state.turn} 回合，存活隊員提供 ${state.maxEnergy} 能量。`);
     appendBanter(state, buildCrisisBanter(state));
+    return state;
+  }
+
+  function resonanceGain(state, type) {
+    if (state.screen !== "combat" || state.turnStats.burstUsed ||
+        (state.combatFlags.resonance || 0) >= resonanceLimit) return 0;
+    return type && type !== state.turnStats.lastCardType ? 1 : 0;
+  }
+
+  function useResonance(state, actionId) {
+    const next = clone(state);
+    const action = resonanceActions.find((item) => item.id === actionId);
+    if (!action || next.screen !== "combat" || next.turnStats.burstUsed ||
+        !(next.combatFlags.resonance >= resonanceLimit) || !getAliveActiveParty(next).length) return next;
+    const target = getLivingEnemy(next, next.selectedTargetId) || getLivingEnemies(next)[0];
+    if (!target) return next;
+    next.combatFlags.resonance = 0;
+    next.turnStats.burstUsed = true;
+    if (next.run) runStats(next.run).bursts += 1;
+    next.log = appendLog(next.log, "共鳴「" + action.name + "」：" + action.text + "。");
+    if (actionId === "pierce") damageEnemy(next, target.uid, action.amount, action.name, { pierce: true });
+    if (actionId === "aegis") affectAliveActive(next, (member) => ({ ...member, block: member.block + action.amount }));
+    if (actionId === "surge") {
+      next.energy += action.amount;
+      drawCards(next, 1);
+      resolveStressBreaks(next);
+    }
+    return finishPlayerAction(next);
+  }
+
+  function finishPlayerAction(state) {
+    state.selectedTargetId = getLivingEnemy(state, state.selectedTargetId)?.uid || getLivingEnemies(state)[0]?.uid || null;
+    if (!state.selectedTargetId) return completeCombat(state);
+    if (!getAliveActiveParty(state).length) return loseCombat(state);
+    return state;
+  }
+
+  function loseCombat(state) {
+    if (state.practice) return finishPractice(state,false);
+    state.screen = "defeat";
+    state.pending = { kind: "defeat", report: buildDefeatReport(state) };
+    state.log = appendLog(state.log, teamLabel(state) + "全員失去戰鬥能力。");
     return state;
   }
 
@@ -1779,6 +2014,9 @@
     if (usesCustomFreePlay) next.turnStats.customFreePlaysUsed += 1;
     next.energy -= cost;
     next.hand.splice(handIndex, 1);
+    if (next.run) runStats(next.run).cards += 1;
+    next.combatFlags.resonance = (next.combatFlags.resonance || 0) + resonanceGain(next, card.type);
+    next.turnStats.lastCardType = card.type;
     appendBanter(next, buildCardBanter(next, instance, card, target));
     if (card.category === "signature" && instance.ownerId) appendBanter(next, buildSignatureBanter(next, instance.ownerId, card));
 
@@ -1938,9 +2176,7 @@
     if (card.exhaust) next.exhaustedPile.push(instance);
     else next.discardPile.push(instance);
     resolveStressBreaks(next);
-    next.selectedTargetId = getLivingEnemy(next, next.selectedTargetId)?.uid || getLivingEnemies(next)[0]?.uid || null;
-    if (getLivingEnemies(next).length === 0) return completeCombat(next);
-    return next;
+    return finishPlayerAction(next);
   }
 
   function endPlayerTurn(state) {
@@ -1950,12 +2186,7 @@
     next.hand = [];
     resolveEnemyTurn(next);
     if (getLivingEnemies(next).length === 0) return completeCombat(next);
-    if (getAliveActiveParty(next).length === 0) {
-      next.screen = "defeat";
-      next.pending = { kind: "defeat", report: buildDefeatReport(next) };
-      next.log = appendLog(next.log, `${teamLabel(next)}全員失去戰鬥能力。`);
-      return next;
-    }
+    if (getAliveActiveParty(next).length === 0) return loseCombat(next);
     return startPlayerTurn(next);
   }
 
@@ -1971,11 +2202,19 @@
   }
 
   function completeCombat(state) {
+    if (state.practice) return finishPractice(state,true);
     const encounter = encountersById[state.activeEncounterId];
+    if (state.run) runStats(state.run).battles += 1;
     const multiplier = state.run?.sourceScenarioId === "infinite" ? 1 + state.campaign.infiniteTier * 0.12 : 1;
     const fateRewardMultiplier = Number(state.combatFlags?.fateCombat?.rewardMultiplier || 1);
     const rewardPoints = Math.ceil(encounter.rewardPoints * multiplier * fateRewardMultiplier);
     state.rewardPoints += rewardPoints;
+    const opening = state.combatFlags.openingStats;
+    if (state.run) state.run.lastBattle = {
+      encounterId: state.activeEncounterId, turns: state.turn, rewardPoints,
+      damage: opening ? state.run.stats.damage - opening.damage : null,
+      bursts: opening ? state.run.stats.bursts - opening.bursts : null
+    };
     state.log = appendLog(state.log, `${encounter.name}完成，獲得 ${rewardPoints} 獎勵點。`);
     state.activeEnemies = [];
     state.selectedTargetId = null;
@@ -2005,6 +2244,7 @@
       state.pending = { kind: "tutorial-choice-2" };
       return state;
     }
+    recordExpedition(state, true);
     state.campaign.tutorialComplete = true;
     state.campaign.unlockedScenarios = ["alien"];
     state.party = state.party.filter((member) => member.id !== "zhang-jie");
@@ -2012,9 +2252,7 @@
     if (!state.equipmentInventory.some((item) => item.equipmentId === "infinite-desert-eagle")) {
       const item = makeEquipmentEntry(state, "infinite-desert-eagle", null);
       state.equipmentInventory.push(item);
-      if (state.playerProfile && (state.playerGrowth.supportEquipmentIds || []).length < CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT) {
-        state.playerGrowth.supportEquipmentIds = [...(state.playerGrowth.supportEquipmentIds || []), item.instanceId];
-      }
+      if (state.playerProfile) fillVacancy(state.playerGrowth.supportEquipmentIds,CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT,item.instanceId);
     }
     normalizeSupportEquipment(state);
     state.log = appendLog(state.log, "張杰完成引導後離開隊伍。異形劇本已開放，鄭吒也可能在後續集結中加入隊伍。");
@@ -2037,9 +2275,7 @@
         next.equipmentInventory.push(item);
         next.run.acquiredEquipmentIds.push(item.instanceId);
         next.playerGrowth = normalizePlayerGrowth(next.playerGrowth, next.playerProfile);
-        if ((next.playerGrowth.supportEquipmentIds || []).length < CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT) {
-          next.playerGrowth.supportEquipmentIds = [...(next.playerGrowth.supportEquipmentIds || []), item.instanceId];
-        }
+        fillVacancy(next.playerGrowth.supportEquipmentIds,CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT,item.instanceId);
         normalizeSupportEquipment(next);
       }
       if (optionId === "rest") healActive(next, 0.25, 12);
@@ -2051,10 +2287,11 @@
 
   function claimCombatReward(state, rewardId) {
     const next = clone(state);
-    if (next.screen !== "reward") return next;
+    if (next.screen !== "reward" || next.practice) return next;
     if (rewardId !== "skip") {
       const card = next.rewardChoices.find((item) => item.id === rewardId);
-      if (card) addRunCard(next, card.id);
+      if (!card) return next;
+      addRunCard(next, card.id);
     } else {
       next.rewardPoints += Number(economy.skipCardReward || 150);
     }
@@ -2074,6 +2311,14 @@
 
   function completeScenario(state) {
     const scenarioId = state.run.scenarioId;
+    const contract = contracts.find((entry) => entry.id === state.run.contractId);
+    if (contract) {
+      state.rewardPoints += contract.rewardPoints || 0;
+      state.sideStories += contract.sideStories || 0;
+      state.upgradeTokens += contract.upgradeTokens || 0;
+      state.log = appendLog(state.log, "契約「" + contract.name + "」達成，取得 " + contract.prize + "。");
+    }
+    recordExpedition(state, true);
     state.deck.forEach((entry) => { if (entry.acquiredRunId === state.run.id) entry.acquiredRunId = null; });
     state.equipmentInventory.forEach((entry) => { if (entry.acquiredRunId === state.run.id) entry.acquiredRunId = null; });
     if (!state.campaign.completedScenarios.includes(scenarioId)) state.campaign.completedScenarios.push(scenarioId);
@@ -2981,6 +3226,15 @@
 
   function returnAfterDefeat(state) {
     const next = clone(state);
+    if (next.screen !== "defeat" || next.practice) return next;
+    if (next.run) recordExpedition(next, false);
+    if (next.run?.scenarioId === "tutorial" && next.playerProfile) {
+      const retry = createInitialState();
+      retry.onboarding = { stage: "confirm", completed: false, draft: next.playerProfile };
+      retry.campaign.history = next.campaign.history;
+      retry.randomSeed = next.randomSeed;
+      return confirmPlayerCreation(retry);
+    }
     const report = next.pending?.report || buildDefeatReport(next);
     if (next.run) {
       next.deck = next.deck.filter((entry) => entry.acquiredRunId !== next.run.id || cardsById[entry.cardId].category === "curse");
@@ -3160,7 +3414,7 @@
     }
     if (!next.equipmentInventory.some((item) => item.instanceId === equipmentInstanceId)) return next;
     next.playerGrowth = normalizePlayerGrowth(next.playerGrowth, next.playerProfile);
-    next.playerGrowth.supportEquipmentIds = (next.playerGrowth.supportEquipmentIds || []).filter((id) => id !== equipmentInstanceId);
+    next.playerGrowth.supportEquipmentIds = normalizeSlots(next.playerGrowth.supportEquipmentIds,CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT,id=>id !== equipmentInstanceId);
     Object.keys(next.equipped).forEach((id) => {
       if (next.equipped[id] === equipmentInstanceId) delete next.equipped[id];
     });
@@ -3263,7 +3517,8 @@
   function buyCustomStat(state, statId, amount = 1) {
     const next = clone(state);
     if (next.screen !== "hub" || !customStatIds.includes(statId)) return next;
-    const count = Math.max(1, Math.floor(Number(amount || 1)));
+    const count = Number(amount);
+    if (!Number.isSafeInteger(count) || count < 1) return next;
     const cost = count * Number(economy.customStatPointCost || 1000);
     if (next.rewardPoints < cost) return next;
     next.rewardPoints -= cost;
@@ -3330,7 +3585,8 @@
     } else {
       return next;
     }
-    next.playerGrowth.activeTagIds = slots.filter(Boolean);
+    next.playerGrowth.activeTagIds = normalizeSlots(slots,CUSTOM_TAG_SLOT_COUNT);
+    next.playerGrowth.manualTagSlots = true;
     syncCustomMutations(next);
     applyPlayerGrowthToParty(next);
     return next;
@@ -3344,6 +3600,7 @@
     if (!mutationId) next.playerGrowth.activeMutationId = null;
     else if (next.playerGrowth.mutations.includes(mutationId)) next.playerGrowth.activeMutationId = mutationId;
     else return next;
+    next.playerGrowth.manualMutation = !mutationId;
     const activeMutation = customMutationsById[next.playerGrowth.activeMutationId] || null;
     const activeTag = [...(next.playerGrowth.activeTagIds || [])].reverse().map((id) => customTagsById[id]).find(Boolean);
     next.playerGrowth.art = activeMutation?.art || activeTag?.art || null;
@@ -3368,7 +3625,7 @@
     } else {
       return next;
     }
-    next.playerGrowth.supportEquipmentIds = slots.filter(Boolean);
+    next.playerGrowth.supportEquipmentIds = slots;
     normalizeSupportEquipment(next);
     return next;
   }
@@ -3390,12 +3647,11 @@
       .filter((mutation) => (mutation.requiredTags || []).every((tagId) => owned.has(tagId)))
       .map((mutation) => mutation.id);
     if (!state.playerGrowth.activeMutationId || !state.playerGrowth.mutations.includes(state.playerGrowth.activeMutationId)) {
-      state.playerGrowth.activeMutationId = state.playerGrowth.mutations.at(-1) || null;
+      state.playerGrowth.activeMutationId = state.playerGrowth.manualMutation ? null : state.playerGrowth.mutations.at(-1) || null;
     }
-    state.playerGrowth.activeTagIds = (state.playerGrowth.activeTagIds || []).filter((id) => owned.has(id)).slice(0, CUSTOM_TAG_SLOT_COUNT);
-    [...state.playerGrowth.purchasedTags].reverse().forEach((id) => {
-      if (state.playerGrowth.activeTagIds.length < CUSTOM_TAG_SLOT_COUNT && !state.playerGrowth.activeTagIds.includes(id)) state.playerGrowth.activeTagIds.push(id);
-    });
+    if (!state.playerGrowth.manualTagSlots) {
+      [...state.playerGrowth.purchasedTags].reverse().forEach(id=>fillVacancy(state.playerGrowth.activeTagIds,CUSTOM_TAG_SLOT_COUNT,id));
+    }
     const activeMutation = customMutationsById[state.playerGrowth.activeMutationId] || null;
     const activeTag = [...state.playerGrowth.activeTagIds].reverse().map((id) => customTagsById[id]).find(Boolean);
     state.playerGrowth.art = activeMutation?.art || activeTag?.art || null;
@@ -3419,7 +3675,8 @@
         member.active = false;
         return;
       }
-      member.hp = Math.max(1, Math.min(desiredMaxHp, Number(member.hp || desiredMaxHp) + Math.max(0, delta)));
+      if (state.run && member.hp === 0) return;
+      member.hp = clamp(Number(member.hp ?? desiredMaxHp) + Math.max(0, delta), 1, desiredMaxHp);
     });
     return state;
   }
@@ -3687,6 +3944,7 @@
 
   function applyCardEffects(state, card, ownerId, targetEnemyUid) {
     const target = state.activeEnemies.find((enemy) => enemy.uid === targetEnemyUid) || getLivingEnemies(state)[0];
+    if (card.counterDamage) state.combatFlags.counter = (state.combatFlags.counter || 0) + card.counterDamage;
     if (card.blockAll) affectAliveActive(state, (member) => ({ ...member, block: member.block + card.blockAll }));
     if (card.healAll) affectAliveActive(state, (member) => ({ ...member, hp: Math.min(member.maxHp, member.hp + card.healAll) }));
     if (card.healLowest) {
@@ -3908,10 +4166,11 @@
       enemy.block = 0;
       if (enemy.regen) healEnemy(state, enemy, enemy.regen, "自我修復");
       if (intent.kind === "attack") {
-        const target = pickTarget(getAliveActiveParty(state), intent.targetMode);
-        if (target) damageCharacter(state, target.id, weakenedAmount);
+        const alive = getAliveActiveParty(state);
+        const target = intent.targetMode === "random" ? randomChoice(state.combatFlags, alive) : alive[0];
+        if (target) damageCharacter(state, target.id, weakenedAmount, enemy.uid);
       }
-      if (intent.kind === "cleave") getAliveActiveParty(state).forEach((member) => damageCharacter(state, member.id, weakenedAmount));
+      if (intent.kind === "cleave") getAliveActiveParty(state).forEach((member) => damageCharacter(state, member.id, weakenedAmount, enemy.uid));
       if (intent.kind === "stress") affectAliveActive(state, (member) => ({ ...member, stress: clamp(member.stress + intent.amount, 0, 100) }));
       if (intent.kind === "guard") enemy.block += intent.amount;
       if (intent.kind === "regen") {
@@ -3944,6 +4203,9 @@
     if (!enemy || enemy.hp <= 0) return;
     const absorbed = options.pierce ? 0 : Math.min(enemy.block, amount);
     const damage = amount - absorbed;
+    const loss = Math.min(enemy.hp, damage);
+    recordHit(state, { enemyUid, loss, absorbed, source, pierce: Boolean(options.pierce) });
+    if (state.run) runStats(state.run).damage += loss;
     enemy.block -= absorbed;
     enemy.hp = Math.max(0, enemy.hp - damage);
     state.log = appendLog(state.log, `${source}對${enemy.name}造成 ${damage} 傷害${options.pierce ? "（穿甲）" : ""}。`);
@@ -3981,11 +4243,12 @@
     appendBanter(state, { speaker: "楚軒", line: `${enemy.name}進入第二階段。保留能量，先確認新意圖。` });
   }
 
-  function damageCharacter(state, characterId, amount) {
+  function damageCharacter(state, characterId, amount, attackerUid = null) {
     const member = state.party.find((item) => item.id === characterId);
     if (!member || member.hp <= 0) return;
     if (member.evade > 0) {
       member.evade -= 1;
+      recordHit(state, { characterId, attackerUid, evade: true, loss: 0, absorbed: 0 });
       state.log = appendLog(state.log, `${member.name}閃避了這次攻擊。`);
       return;
     }
@@ -3998,13 +4261,21 @@
       state.log = appendLog(state.log, `${member.name}靠求生本能撐住致命傷。`);
     }
     member.block -= absorbed;
+    recordHit(state, { characterId, attackerUid, loss: member.hp - hp, absorbed });
     member.hp = hp;
     member.stress = clamp(member.stress + Math.ceil(damage / 2), 0, 100);
+    // A cleave is one attack. Spend the accumulated riposte on its first non-evaded hit.
+    if (attackerUid && amount > 0 && state.combatFlags.counter && getAliveActiveParty(state).length) {
+      const counter = state.combatFlags.counter;
+      state.combatFlags.counter = 0;
+      damageEnemy(state, attackerUid, counter, "反擊");
+    }
   }
 
   function resolveStressBreaks(state) {
     state.party.forEach((member) => {
       if (!member.active || member.hp <= 0 || member.stress < 100) return;
+      recordHit(state, { characterId: member.id, loss: Math.min(8, member.hp), absorbed: 0, source: "崩潰" });
       member.hp = Math.max(0, member.hp - 8);
       member.stress = 72;
       state.log = appendLog(state.log, `${member.name}精神崩潰，失去 8 生命。`);
@@ -4034,9 +4305,50 @@
     });
   }
 
+  // Upgrades are numeric patches. Generate the face from the applied patch, so a
+  // deck entry, a live hand and the shop preview cannot show different amounts.
+  const effectLabels = {
+    damage:"傷害", damageAll:"全體傷害", blockAll:"全隊護甲", healLowest:"最低生命治療",
+    healAll:"全隊治療", counterDamage:"反擊", executeDamage:"處決", burnTarget:"燃燒",
+    burnAll:"全體燃燒", poisonTarget:"中毒", poisonAll:"全體中毒", weakTarget:"虛弱",
+    weakAll:"全體虛弱", stunTarget:"封鎖", stunAll:"全體封鎖", evadeOwner:"自身閃避",
+    evadeAll:"全隊閃避", reduceStress:"全隊減壓", addStress:"全隊壓力", gainEnergy:"回復能量",
+    draw:"抽牌", cost:"費用"
+  };
+
+  function upgradeChanges(base, upgraded) {
+    return Object.keys(effectLabels).filter(k=>Number(base[k] || 0) !== Number(upgraded[k] || 0))
+      .map(key=>({ label:effectLabels[key], from:base[key] || 0, to:upgraded[key] || 0 }));
+  }
+
+  function cardEffectText(card) {
+    const effects = [];
+    for (const [key,label] of Object.entries(effectLabels)) {
+      if (!card[key] || key === "cost") continue;
+      if (key === "executeDamage") effects.push(`生命 ≤${Math.round(card.executeBelow*100)}% 追加穿甲 ${card[key]}`);
+      else if (key === "counterDamage") effects.push(`下次受擊反擊 ${card[key]}`);
+      else if (key === "evadeOwner" && isPlayerOriginCard(card)) effects.push(`全隊閃避 ${card[key]}`);
+      else effects.push(`${label} ${key === "addStress" ? "+" : ""}${card[key]}`);
+    }
+    if (card.pierce) effects.unshift("穿甲");
+    if (card.ownerStressDamageRatio) effects.push(`壓力追加最多 ${card.ownerStressDamageCap} 傷害`);
+    if (card.exhaust) effects.push("耗盡");
+    return effects.length ? effects.join("，") + "。" : card.text;
+  }
+
+  const upgradedCards = new Map();
+
   function effectiveCard(instance) {
     const base = cardsById[instance.cardId];
-    return instance.upgraded && base.upgrade ? { ...base, ...base.upgrade, name: `${base.name}+` } : base;
+    if (!base || (!instance.upgraded && !base.counterDamage)) return base;
+    const patch = instance.upgraded && base.upgrade;
+    const key = base.id + (patch ? "+" : "");
+    if (!upgradedCards.has(key)) {
+      const card = { ...base, ...(patch || {}), name: base.name + (patch ? "+" : "") };
+      card.text = patch?.text || cardEffectText(card);
+      upgradedCards.set(key,card);
+    }
+    return upgradedCards.get(key);
   }
 
   function getCardCost(state, instance) {
@@ -4177,15 +4489,11 @@
     state.party = state.party.map((member) => member.id === id ? transform(member) : member);
   }
 
-  function pickTarget(alive, mode) {
-    if (!alive.length) return null;
-    if (mode === "random") return alive[Math.floor(Math.random() * alive.length)];
-    return alive[0];
-  }
-
   function freshTurnStats() {
     return {
       cardsPlayed: 0,
+      lastCardType: null,
+      burstUsed: false,
       firstAttackUsed: false,
       firstRangedUsed: false,
       firstHeavyAttackUsed: false,
@@ -4284,6 +4592,10 @@
 
   global.MainGodCore = {
     createInitialState,
+    createPracticeState,
+    practiceBattles,
+    startPractice,
+    practiceHub,
     normalizeState,
     answerMainGodInvite,
     restartOnboarding,
@@ -4309,6 +4621,15 @@
     chooseRecruit,
     continueScenarioIntro,
     chooseMapNode,
+    chooseContract,
+    contracts,
+    resonanceActions,
+    resonanceGain,
+    resonanceLimit,
+    routeApproach,
+    needsReinforcements,
+    useResonance,
+    getActionEvents: (state) => actionEvents.get(state) || [],
     chooseStoryOption,
     playCard,
     endPlayerTurn,
@@ -4360,6 +4681,7 @@
     isNodeAvailable,
     isAlive,
     effectiveCard,
+    upgradeChanges,
     isRepeatableCard,
     findOwnedCardEntry,
     isUniqueCardMaxed,

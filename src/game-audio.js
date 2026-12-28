@@ -102,7 +102,7 @@
     currentMusic = makeAudio(currentMusicSource.src);
     currentMusic.loop = false;
     currentMusic.volume = 0;
-    currentMusic.addEventListener("ended", () => advanceMusic(name, currentMusic));
+    currentMusic.addEventListener("ended", event => advanceMusic(name, event.currentTarget));
     currentMusic.play().catch(() => {});
     fadeTo(currentMusic, targetMusicVolume(name), 450);
     if (previous) {
@@ -133,6 +133,8 @@
 
   function setMusicVolume(audio, volume) {
     if (!audio) return;
+    clearInterval(audio.fadeTimer);
+    audio.fadeTimer = null;
     audio.volume = clamp(volume, 0, 1);
   }
 
@@ -167,7 +169,7 @@
   function setVolume(value) {
     settings.volume = clamp(Number(value), 0, 1);
     saveSettings();
-    if (currentMusicName && currentMusic) setMusicVolume(currentMusic, targetMusicVolume(currentMusicName));
+    if (!settings.muted && currentMusicName && currentMusic) setMusicVolume(currentMusic, targetMusicVolume(currentMusicName));
   }
 
   function getState() {

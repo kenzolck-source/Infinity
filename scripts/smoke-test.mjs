@@ -12,6 +12,8 @@ import "../src/scenario-fate-deepening-pack.js";
 import "../src/system-encounter-deepening-pack.js";
 import "../src/scenario-rest-scenes-pack.js";
 import "../src/game-core.js";
+import "../src/game-art.js";
+import { verifyExpedition } from "./expedition-test.mjs";
 import "../src/audio-manifest.js";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -2103,7 +2105,7 @@ assert(renderedHtml.includes("張恆") && renderedHtml.includes("伊莫頓") && 
 assert(["惡魔隊", "天神隊", "北冰洲隊", "印洲隊", "西海隊", "森洲隊", "傳說主角", "生化危機6", "艾爾登法環"].every((label) => renderedHtml.includes(label)), "Rival, legendary, and game crossover characters should display their faction labels.");
 assert(renderedHtml.includes("roster-source-grid") && renderedHtml.includes("roster-source-section") && renderedHtml.includes("roster-source-hero") && renderedHtml.includes("roster-character-grid"), "Roster preparation should render source hero sections and a three-column character grid.");
 assert(renderedHtml.includes("roster-hero-main.png") && renderedHtml.includes("roster-hero-demon-slayer.png") && renderedHtml.includes("roster-hero-attack-on-titan.png") && renderedHtml.includes("roster-hero-re6.png") && renderedHtml.includes("roster-hero-elden-ring.png"), "Roster preparation should use IMAGE2 hero shots for team and source categories.");
-assert(renderedHtml.includes("effect-matrix") && renderedHtml.includes("效果矩陣") && renderedHtml.includes("裝備持有人") && renderedHtml.includes("羈絆 chips"), "The hub should render the tactical effect matrix.");
+assert(renderedHtml.includes("effect-matrix") && renderedHtml.includes("效果矩陣") && renderedHtml.includes("裝備持有人") && renderedHtml.includes("羈絆加成"), "The hub should render the tactical effect matrix.");
 assert(renderedHtml.includes("modifier-chip-row") && renderedHtml.includes("專屬牌") && renderedHtml.includes("未裝備"), "Roster cards should render readable modifier chips and loadout state.");
 assert(renderedHtml.includes("signature-preview") && renderedHtml.includes("專屬卡片") && renderedHtml.includes("精神鏈接") && renderedHtml.includes("全隊獲得 3 護甲"), "Roster cards should preview signature card effects and upgrade state.");
 assert(["火影忍者", "海賊王", "龍珠", "鬥破蒼穹", "死神", "鋼之鍊金術師", "獵人", "刀劍神域"].every((label) => renderedHtml.includes(label)), "Legendary protagonists should render under split original-source categories.");
@@ -2243,7 +2245,7 @@ uiState.deck.push({ uid: "ui-max-field-medicine", instanceId: "ui-max-field-medi
 renderedHtml = "";
 await import("../src/game-ui.js?shop-categories");
 assert(["鬼滅之刃", "進擊的巨人", "Final Fantasy VII", "燕雲十六聲", "金庸武俠", "環太平洋", "瘋狂麥斯", "生化危機6", "艾爾登法環", "鋼之鍊金術師"].every((label) => renderedHtml.includes(label)), "The shop should render collapsed source categories for crossover cards.");
-assert(renderedHtml.includes("shop-cover-grid") && renderedHtml.includes("shop-cover-section") && renderedHtml.includes("source-cover-art") && renderedHtml.includes("source-cover-re6.png") && renderedHtml.includes("source-cover-elden-ring.png") && renderedHtml.includes("source-cover-fullmetal-alchemist.png"), "The skill shop should render a source cover grid with IMAGE2 cover art.");
+assert(renderedHtml.includes("shop-cover-grid") && renderedHtml.includes("shop-cover-section") && renderedHtml.includes("source-cover-art") && renderedHtml.includes("source-cover-re6.png") && renderedHtml.includes("source-cover-elden-ring.png") && renderedHtml.includes("roster-hero-fullmetal-alchemist.png"), "The skill shop should use illustrated source covers, including the alchemy roster in place of the colour swatch.");
 assert(renderedHtml.includes("card-frame") && renderedHtml.includes("rarity-ssr") && renderedHtml.includes("已擁有最高級技能"), "The skill shop should render rarity frames and max-owned card state.");
 assert(renderedHtml.includes("霹靂一閃") && renderedHtml.includes("雷槍齊射") && renderedHtml.includes("降龍十八掌") && renderedHtml.includes("火箭肘擊") && renderedHtml.includes("戰爭車衝撞") && renderedHtml.includes("Wing Shooter連射") && renderedHtml.includes("抗病毒血清") && renderedHtml.includes("名刀月隱") && renderedHtml.includes("黃金樹立誓") && renderedHtml.includes("焰之鍊金術") && renderedHtml.includes("地刺鍊成"), "Collapsed shop cover sections should contain their card lists.");
 assert(["動漫神器", "原作決戰武器", "小說神器", "武俠神兵", "環太平洋武裝", "狂怒公路武裝", "C病毒武裝", "交界地神兵", "鍊金術裝備"].every((label) => renderedHtml.includes(label)), "The shop should render collapsed source categories for artifact equipment.");
@@ -2333,4 +2335,5 @@ renderedHtml = "";
 await import("../src/game-ui.js?event-result");
 assert(renderedHtml.includes("奇遇結局") && renderedHtml.includes("獎勵") && renderedHtml.includes("代價") && renderedHtml.includes("劇情影響") && renderedHtml.includes("確認後果，返回路線圖"), "The event result screen should render rewards, costs, story impact, and a return action.");
 
-console.log("Campaign, factions, rival mechanics, bloodlines, combat statuses, equipment, hub tabs, migration, and direct-HTML smoke tests passed.");
+verifyExpedition({ core, data, createCreatedPlayerState, createCompletedTutorialState, finishScenario, winCombat, addCharacter });
+console.log("Campaign, factions, rival mechanics, bloodlines, combat statuses, equipment, hub tabs, migration, direct HTML, expedition contracts, resonance, art and recovery tests passed.");
