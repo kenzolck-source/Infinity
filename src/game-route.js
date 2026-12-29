@@ -6,6 +6,61 @@
   const lanes = ["左線", "中線", "右線"];
   const pad = n => String(n).padStart(2, "0");
   const at = ({x,y}) => `left:${x}%;top:${y}%`;
+  const portraits = new Map([
+    ["zhang-jie","jie-cut"],["zhan-lan","lan-cut"],
+    ...["chu-xuan","zheng-zha","zhang-heng","zhao-yingkong","zero"].map(id=>[id,id])
+  ]);
+
+  // Keep the existing radio controls, ordering and autoplay. Each speaker's
+  // picture lives inside their own radio-line, so it changes with the line.
+  function dialogue(opening,party,art) {
+    const lines = [...(opening.dialogue || [])].sort((a,b)=>
+      Number(a.speaker==="主神") - Number(b.speaker==="主神"));
+    return global.MainGodScenes.dialogue(lines,party,{
+      ...art,
+      characterArt(id) {
+        return portraits.has(id) ? `./src/assets/lobby/${portraits.get(id)}.webp` : art.characterArt(id);
+      },
+      image(src) {
+        const form = src.endsWith("-cut.webp") ? "close" : src.includes("/lobby/") ? "standing" : "frame";
+        return `<span class="drop-actor ${form}" aria-hidden="true">${art.image(src,"","drop-photo",false)}</span>`;
+      }
+    });
+  }
+
+  // Original silhouettes for free passage, siege, a reckless roll and night.
+  const seals = {
+    "": `<g transform="rotate(19 48 48)"><circle cx="48" cy="48" r="34" stroke-width="4"/>
+      <circle cx="48" cy="48" r="29" stroke-width="4" stroke-dasharray="1 6.59"/>
+      <path fill="currentColor" stroke="none" d="M48 1 59 41 88 48 57 56 48 95 37 55 8 48 39 40Z"/>
+      <path fill="var(--seal)" stroke="none" d="m48 14 0 34-8-4zm0 68V48l8 4Z"/>
+      <circle cx="48" cy="48" r="4" fill="var(--seal)"/></g>`,
+    siege: `<path fill="currentColor" stroke="none" d="M12 16h14v11h9V16h13l-4 27-22 29-4-38-6-4Zm45 0h11v11h8V16h10v14l-6 5-3 38-27 16-23-12 24-23 11-11-17 3Z"/>
+      <path stroke="var(--seal)" stroke-width="6" d="M29 40v9m38-9v9M48 74l10-9M33 61l-6-5"/>
+      <path fill="currentColor" stroke="none" d="M53 0 30 53l13-2L9 92l47-44-15 2Z M4 33l10 3 1 11Zm92 21L82 68l2-10Z"/>`,
+    haste: `<g transform="rotate(-17 48 48)" stroke-width="5" stroke-linejoin="round">
+      <path d="M12 28 48 10l36 18v40L48 87 12 68ZM12 28l36 20 36-20M48 48v39"/>
+      <g fill="currentColor" stroke="none"><ellipse cx="48" cy="28" rx="7" ry="4"/>
+      <circle cx="23" cy="47" r="4"/><circle cx="30" cy="57" r="4"/><circle cx="37" cy="67" r="4"/>
+      <circle cx="59" cy="52" r="4"/><circle cx="74" cy="44" r="4"/><circle cx="59" cy="70" r="4"/><circle cx="74" cy="62" r="4"/></g></g>`,
+    night: `<path fill="currentColor" stroke="none" d="M85 55A40 40 0 1 1 38 8Q9 30 29 58T85 55Zm-12-49 5 13 13 4-13 5-4 14-5-14-14-5 14-4Z"/>
+      <path d="M32 47Q55 25 78 47 56 68 32 47Z" stroke-width="3"/>
+      <circle cx="55" cy="47" r="7" fill="currentColor"/><path d="M36 73 46 84 52 76" stroke-width="3" stroke="var(--seal)"/>`
+  };
+  function mark(id) {
+    return `<svg class="pact-mark" aria-hidden="true" viewBox="0 0 96 96" fill="none" stroke="currentColor">${seals[id] || seals[""]}</svg>`;
+  }
+  // Use the very same edge as the enemy's clipping mask. Strokes join along
+  // the return segments of each bolt, including in the stacked portrait view.
+  function divider() {
+    const path = d => `<svg viewBox="0 0 100 100" preserveAspectRatio="none">
+      ${["ink","paper","spark"].map(name=>`<path class="bolt-${name}" d="${d}" vector-effect="non-scaling-stroke"/>`).join("")}
+    </svg>`;
+    return `<div class="watch-break" aria-hidden="true">
+      ${path("M19 0 7 37 15 32 3 65 12 60 1 100")}
+      ${path("M0 6 39 1 33 6 69 0 65 4 100 0")}
+    </div>`;
+  }
   const watch = `<svg viewBox="0 0 24 24" class="sigil" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="7"/><path d="M7 7l1-5h8l1 5M7 17l1 5h8l1-5M12 8v4l3 1M21 10v4"/></svg>`;
 
   // Keep the decision and squad readable while the rest of a long run recedes into the horizon.
@@ -16,6 +71,12 @@
     const forkY = remaining ? 44 + Math.min(10, remaining * 2) - Math.min(depth * 5, 7) : 33;
     const line = (a,b,style,attrs="") => {
       const mid = (a.y+b.y)/2;
+      if (style.startsWith("trace-option") || style==="trace-touch") {
+        const dx=b.x-a.x, dir=dx<0?-1:1;
+        const tip=a.x+dx*.5;
+        const d=`M${a.x} ${a.y} L${tip+dir*2.65} ${mid+1.3} L${tip-dir*2.65} ${mid-1.3} L${b.x} ${b.y}`;
+        return `<path class="${style}" d="${d}" ${attrs}/>`;
+      }
       return `<path class="${style}" d="M${a.x} ${a.y} C${a.x} ${mid} ${b.x} ${mid} ${b.x} ${b.y}" ${attrs}/>`;
     };
     const paths = [], pins = [];
@@ -58,7 +119,9 @@
       const stop = frontier[node.lane];
       const info = choices.find(c=>c.node.id===node.id);
       if(!info) return `<span class="watch-sealed" style="${at(stop)}">${art.icon("close")}${lanes[node.lane]}未連通</span>`;
-      paths.push(line(here,stop,"trace-option",`data-trace="${node.lane}"`));
+      for(const style of ["trace-option-shadow","trace-option","trace-option-core"]) {
+        paths.push(line(here,stop,style,`data-trace="${node.lane}"`));
+      }
       paths.push(line(here,stop,"trace-touch",`data-path="${node.lane}"`));
       const {title,type,approach} = info;
       return `<button type="button" class="watch-pin" data-fork="${node.lane}" style="${at(stop)}" aria-pressed="false"
@@ -206,7 +269,8 @@
     const {scenarioId, map:{layers}, currentLayer} = state.run;
     const scenario = core.scenariosById[scenarioId];
     const choices = layers[currentLayer].filter(n=>core.isNodeAvailable(state,n)).map(n=>routeInfo(state,n,helpers));
-    const first = choices[0].node;
+    const previous = global.document?.querySelector?.(".watch-enter")?.dataset.nodeId;
+    const first = (choices.find(choice=>choice.node.id===previous) || choices[0]).node;
     const final = first.layer===layers.length;
     return `<section class="watch-route${final?" final":""}" aria-label="遠征路線">
       ${art.image(art.scenarioArt(scenarioId),"","watch-scene",false)}
@@ -221,6 +285,7 @@
         ${chart(state,choices,helpers)}
       </div>
       <div class="watch-report" aria-live="polite">
+        ${divider()}
         ${choices.map(choice=>dossier(choice,helpers)).join("")}
         <button type="button" class="watch-enter" data-action="map-node" data-node-id="${esc(first.id)}">
           <span>進入${lanes[first.lane]}</span>${art.icon("next")}
@@ -233,12 +298,19 @@
     const board = app.querySelector?.(".watch-route");
     if(!board) return;
     const enter = board.querySelector('[data-action="map-node"]');
+    const report = board.querySelector(".watch-report");
+    report.addEventListener("animationend",event=>{
+      if(event.animationName==="watchBreak") report.classList.remove("is-switching");
+    });
     const pins = [...board.querySelectorAll("[data-fork]")];
     const {map,currentLayer} = state.run;
     function preview(lane, audible=true) {
       const node = map.layers[currentLayer].find(n=>n.lane===lane);
       if(!node || !core.isNodeAvailable(state,node)) return;
-      if(audible && node.id!==enter.dataset.nodeId) global.MainGodAudio?.play("card.pick");
+      if(audible && node.id!==enter.dataset.nodeId) {
+        global.MainGodAudio?.play("card.pick");
+        report.classList.add("is-switching");
+      }
       pins.forEach(pin=>pin.setAttribute("aria-pressed",Number(pin.dataset.fork)===lane));
       board.querySelectorAll("[data-trace]").forEach(el=>el.classList.toggle("lit",Number(el.dataset.trace)===lane));
       board.querySelectorAll("[data-reach]").forEach(el=>el.classList.toggle("lit",Math.abs(Number(el.dataset.reach)-lane)<=1));
@@ -260,8 +332,8 @@
     board.querySelectorAll(".watch-clue").forEach(el=>el.addEventListener("toggle",()=>{
       if(el.open) global.MainGodAudio?.play("ui.menu");
     }));
-    preview(Number(pins[0].dataset.fork),false);
+    preview(map.layers[currentLayer].find(n=>n.id===enter.dataset.nodeId)?.lane ?? Number(pins[0].dataset.fork),false);
   }
 
-  global.MainGodRoute = {render, bind};
+  global.MainGodRoute = {render, bind, dialogue, mark};
 })(globalThis);

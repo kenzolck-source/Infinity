@@ -444,6 +444,8 @@
 
   function mount(root, state, {art,escapeHtml:h,audio,commit,page,previewMutation}) {
     if (!root) return;
+    const legendArt=global.MainGodLegend;
+    legendArt.bind(root);
     const now = selected(state);
     const active = describe(state,now);
     const org = origin(state);
@@ -511,7 +513,13 @@
         setGear(items.find(t => t.equipmentId === sample.gearType) || {equipmentId:sample.gearType,upgraded:ownedItem?.upgraded});
         layer = 2;
       }
-      paint();
+      paint(`[data-cap-example="${index}"]`);
+      revealPreview();
+    }
+
+    function revealPreview() {
+      if (!global.matchMedia("(max-width:640px)").matches) return;
+      root.querySelector(".cap-preview")?.scrollIntoView({block:"start",behavior:"instant"});
     }
 
     function restrictions() {
@@ -548,22 +556,13 @@
       const legend = layer === 2;
       const shown = layer === 0 ? d.base : evolve(d.base,{mentorId:d.mentor.id,mastered:d.mastered,legend,
         mutationId:d.mutation.id,gearType:d.gear.id,upgraded:pick.upgraded});
-      const img = layer === 0 ? art.skillArt(d.base.id) : sigil(d.mentor.id);
       const effects = layer === 0 ? core.cardEffectText(shown) : layer === 1 ? d.skill.text : d.star?.hint || d.recipe.text + "，" + d.modifier.text;
-      const label = layer === 0 ? "性格牌" : layer === 1 ? "隊長技" : d.star ? d.star.family+"　"+d.star.id : "傳奇異化";
       return `<section class="cap-preview" aria-label="比較卡牌效果">
         <div class="cap-tabs">${["原牌","隊長技","傳奇"].map((title,i)=>`<button data-cap-layer="${i}" aria-pressed="${layer===i}">${title}</button>`).join("")}</div>
-        <button class="cap-face cap-tier-${layer}" data-cap-open="origin" aria-label="查看完整牌面，${h(shown.name)}">
-          <img class="cap-foil-art" src="${img}" alt="">
-          <span class="cap-foil-edge"></span><span class="cap-cost">${shown.cost}</span>
-          <span class="cap-face-tag">${label}</span>
-          <span class="cap-face-copy">
-            <small>${layer===0?h(d.student.name):legend?h(d.mutation.name):h(d.mentor.name+"・"+d.skill.name)}</small>
-            <strong>${h(shown.name)}</strong>
-            <span>${layer===0||legend&&d.star?"":legend?"再追加　":"原牌追加　"}${h(effects)}</span>
-            ${legend ? `<em>代價　${h(d.modifier.price)}</em>` : ""}
-          </span>
+        <button class="cap-face cap-tier-${layer}" data-cap-open="origin" aria-label="查看完整牌面，${h(layer===1?d.skill.name:shown.name)}，${shown.cost} 能量">
+          ${legendArt.print(d,art,{tier:layer,card:shown})}
         </button>
+        <div class="cap-face-note">${h(effects)}${legend?`<em>代價　${h(d.modifier.price)}</em>`:""}</div>
         <button class="cap-more" data-cap-open="origin">完整牌面 <span>＋</span></button>
       </section>`;
     }
@@ -670,11 +669,13 @@
       const equippedLegend = equippedSkill && active.ready && d.mutation.id===now.mutationId && d.gear.id===now.gearType;
       const levels = ["性格原牌",equippedSkill?"隊長支援・已啟用":"隊長支援・預覽",equippedLegend?"傳奇異化・已啟用":"傳奇異化・預覽"];
       return `<p class="cap-help">每戰首次打出「${h(originBase.name)}」會發動已配置的隊長技。${equippedLegend?"":"傳奇需套用「"+h(d.mutation.name)+"」與「"+h(d.gear.name)+"」。"}${d.trigger}，性格牌會翻成傳奇並留在手上，直到打出。升級保留。</p>
-        <div class="cap-compare">${[originBase,normal,final].map((card,i)=>`<div>
-          <img src="${i?sigil(d.mentor.id):art.skillArt(originBase.id)}" alt="">
-          <span><small>${levels[i]}　／　${card.cost} 能量</small><b>${h(card.name)}</b>
-          ${h(core.cardEffectText(card))}</span>
-        </div>`).join("")}</div>
+        <div class="cap-compare">${[originBase,normal,final].map((card,i)=>`<article>
+          <button data-cap-inspect="${i}" aria-label="放大牌面，${h(i===1?d.skill.name:card.name)}">
+            ${legendArt.print(d,art,{tier:i,card})}
+          </button>
+          <div><small>${levels[i]}　／　${card.cost} 能量</small><b>${h(i===1?d.skill.name:card.name)}</b>
+          ${h(core.cardEffectText(card))}</div>
+        </article>`).join("")}</div>
         ${!org ? `<label class="cap-select">此存檔尚未建立性格，選定後固定。
           <select data-cap-legacy>${data.playerPersonalities.map(p=>`<option value="${p.id}" ${p.id===pick.personalityId?"selected":""}>${h(p.name)} ・ ${h(core.cardsById[p.cardId].name)}</option>`).join("")}</select>
         </label>` : ""}
@@ -803,12 +804,13 @@
           const instance = rows[i];
           const card = i<lesson.step ? lesson.used[i] : core.effectiveCard(instance);
           const cost = i<lesson.step ? lesson.costs[i] : core.getCardCost(s,instance);
-          return `<button data-cap-step="${i}" ${i!==lesson.step?"disabled":""} class="${card.legend?"flipped ":""}${i<lesson.step?"done":""}">
-            <img src="${card.legend?sigil(d.mentor.id):art.skillArt(id)}" alt="">
-            <span><b>${h(card.name)}</b><small>${i<lesson.step?"已打出":cost+" 能量"}</small></span>
+          return `<button data-cap-step="${i}" ${i!==lesson.step?"disabled":""} class="${card.legend?"flipped ":""}${i<lesson.step?"done":""}" aria-label="${h(card.name)}，${i<lesson.step?"已打出":cost+" 能量"}">
+            ${legendArt.print(d,art,{tier:card.legend?2:card.captain?1:0,card,cost})}
+            <small>${i<lesson.step?"已打出":i===lesson.step?"打出 ・ "+cost+" 能量":"待命"}</small>
           </button>`;
         }).join("")}</div>`:""}
-        ${charge||done||impact?`<div class="cap-report" aria-live="polite">
+        ${charge||done||impact?`<div class="cap-report ${impact?.legend?"cap-impact":""}" aria-live="polite">
+          ${impact?.legend?`<img src="${h(sigil(d.mentor.id))}" alt="">`:""}
           ${done?`<p>${s.turn} 回合 ・ 共 ${s.run.stats.damage} 傷害 ・ 存活 ${core.getAliveActiveParty(s).length} 人</p>`:
             charge?`<p>${h(core.cardEffectText(next))}</p>`:""}
           ${impact ? `<strong>${h(impact.label)}　${h(report)}</strong>` : ""}
@@ -833,12 +835,12 @@
       focus?.focus({preventScroll:true});
     }
 
-    function recordLesson(next,label) {
+    function recordLesson(next,label,legend=false) {
       const s = lesson.battle;
       const total = (t,key)=>core.getActiveParty(t).reduce((n,m)=>n+m[key],0);
       const newNote = next.combatFlags.fusion?.serial!==s.combatFlags.fusion?.serial;
       lesson.impact = {
-        label,damage:next.run.stats.damage-s.run.stats.damage,
+        label,legend,damage:next.run.stats.damage-s.run.stats.damage,
         hp:total(next,"hp")-total(s,"hp"),block:total(next,"block")-total(s,"block"),
         stress:total(next,"stress")-total(s,"stress"),energy:next.energy-s.energy,
         counter:(next.combatFlags.counter||0)-(s.combatFlags.counter||0),
@@ -864,7 +866,7 @@
         lesson.step++;
       }
       sound(card.legend ? "hub.growth" : "card.turn");
-      recordLesson(next,card.name);
+      recordLesson(next,card.name,card.legend);
     }
     function show(kind,pack=lesson?.pack || false) {
       const d = describe(state,recommend());
@@ -899,6 +901,7 @@
           dialog.querySelector("[data-cap-legacy]")?.focus();
         };
       }
+      dialog.dataset.kind=kind;
       dialog.innerHTML = `<header><h3 id="cap-modal-title">${titles[kind]}</h3><button data-cap-do="dismiss" aria-label="關閉">×</button></header><div class="cap-content">${content}</div>`;
       if (!dialog.open) dialog.showModal();
       dialog.querySelector('[data-cap-step="0"]')?.focus({preventScroll:true});
@@ -917,6 +920,7 @@
       const button = e.target.closest("button");
       if (!button || button.disabled || !root.contains(button) || !button.closest(".captain-lab,.cap-dialog")) return;
       const key = button.dataset;
+      if (key.capInspect!==undefined) return legendArt.inspect(describe(state,recommend()),art,Number(key.capInspect),pick.upgraded);
       if (key.capStep) return playStep(Number(key.capStep));
       if (key.capPlay) return playStep(null,key.capPlay);
       if (lesson && key.capTarget) {
@@ -971,6 +975,7 @@
           if (!star || !fusion?.match(star)) return;
           selectStar(star);
           paint('[data-cap-open="atlas"]');
+          revealPreview();
           sound("hub.growth");
         },art,recommend());
         return;

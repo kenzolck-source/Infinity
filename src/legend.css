@@ -1,0 +1,188 @@
+/* The card is a single scalable print. Only its outer box takes pointer events. */
+.ly-card {
+  --ly-light:#c5e9ff;
+  position:relative;display:block;width:100%;aspect-ratio:300/430;container-type:inline-size;
+  isolation:isolate;user-select:none;text-align:center;line-height:1;text-shadow:none;
+}
+.ly-card[data-tier="2"] { --ly-light:#ffdc93 }
+.ly-card *, .ly-card *::before, .ly-card *::after { pointer-events:none;box-sizing:border-box }
+.ly-card .ly-body,.ly-card .ly-stage,.ly-card .ly-body>i,.ly-card .ly-body>svg,.ly-card .ly-stage>i {
+  display:block;position:absolute;inset:0;padding:0;margin:0;
+}
+.ly-card .ly-body {
+  isolation:isolate;transform-origin:center;
+  filter:drop-shadow(0 2cqw 2cqw #010108a1);
+}
+.ly-card .ly-stage {
+  isolation:isolate;overflow:hidden;clip-path:inset(6% 2.6% 4.3% round 6%);background:#081020;
+}
+.ly-card .ly-stage>img,.ly-card .ly-body .ly-crown {
+  display:block;position:absolute;inset:0;z-index:auto;width:100%;height:89%;padding:0;margin:0;
+  max-width:none;max-height:none;background:none;object-fit:cover;object-position:center top;
+  border:0;border-radius:0;
+}
+.ly-card .ly-stage .ly-figure.cut,.ly-card .ly-body .ly-crown.cut {
+  left:50%;width:108%;height:119%;translate:-50% 0;object-fit:contain;object-position:center top;
+  filter:drop-shadow(0 0 2cqw var(--ly-gem));
+}
+.ly-card .ly-stage .ly-figure.fade {
+  height:75%;top:6.8%;object-position:center 0%;mask-image:radial-gradient(ellipse at 50% 30%,black 34%,transparent 76%);
+  filter:brightness(1.26) saturate(1.3);
+}
+.ly-card .ly-body .ly-crown {
+  clip-path:var(--ly-cut);mask-image:linear-gradient(transparent 0,#000 3%,#000 10%,transparent 14%);
+}
+.ly-card .ly-body .ly-crown.cut {
+  clip-path:none;filter:none;mask-image:linear-gradient(#000 8%,transparent 13%);
+}
+.ly-card .ly-aura {
+  background:radial-gradient(ellipse at 50% 39%,transparent 29%,color-mix(in srgb,var(--ly-gem) 50%,transparent) 78%,#030713 89%);
+  mix-blend-mode:screen;
+}
+.ly-card .ly-shadow {
+  background:linear-gradient(0deg,#080917 5%,#0b101b 12%,#000813e8 23%,#0006 29%,transparent 45%),
+    radial-gradient(ellipse at 65% 88%,var(--ly-gem),transparent 28%);
+}
+.ly-card .ly-shadow::before {
+  content:"";position:absolute;inset:72% 2% 14%;opacity:.9;
+  background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--ly-gem) 39%,transparent),transparent 71%);
+}
+.ly-card .ly-spectrum {
+  mix-blend-mode:screen;background:
+    radial-gradient(ellipse at 79% 61%,var(--ly-gem),transparent 16%),
+    radial-gradient(ellipse at 21% 55%,var(--ly-gem),transparent 20%),
+    conic-gradient(from 34deg at 50% 43%,#fff2,#ff567b60,#ffe95370,#17effac0,#df6ed760,#fff4,#a2f3beab,#fff2);
+  opacity:.23;mask-image:linear-gradient(#0009,transparent 33%,black 58%,transparent 85%);
+}
+.ly-card .ly-body .ly-edge { width:100%;height:100%;overflow:visible }
+.ly-card .ly-body .ly-ink {
+  width:43%;height:auto;top:56%;left:49%;rotate:-12deg;stroke:var(--ly-light);stroke-width:1.6;
+  filter:drop-shadow(0 .6cqw .3cqw #0a0915) drop-shadow(0 0 1cqw #0008);
+}
+.ly-card .ly-body .ly-cost {
+  inset:6% auto auto 4.5%;width:18.2%;font:italic 900 14cqw/1.08 Georgia,serif;color:#fffeef;
+  text-shadow:0 .55cqw #000,0 0 1.8cqw var(--ly-gem);
+}
+.ly-card .ly-body .ly-serial {
+  inset:64.8% auto auto 3%;padding:1.15cqw 4cqw 1.15cqw 4.2cqw;color:#050812;
+  background:linear-gradient(100deg,var(--ly-light) 10%,#fffde7 59%,var(--ly-light));white-space:nowrap;
+  clip-path:polygon(0 0,100% 0,93% 50%,100% 100%,0 100%);
+  font:900 4.2cqw/1 var(--print,"Microsoft JhengHei",sans-serif);
+}
+.ly-card[data-tier="2"] .ly-body .ly-serial {padding-left:19.5cqw}
+.ly-card .ly-body .ly-relic {
+  inset:60.4% auto auto .8%;width:17.6%;aspect-ratio:1;transform:rotate(45deg);
+  background:linear-gradient(145deg,#fffceb 5%,#8f4d18 38%,#e4a13a 58%,#fff2c9 82%);
+  box-shadow:0 0 2cqw #040919;border-radius:1.3cqw;padding:.86cqw;
+}
+.ly-card .ly-body .ly-relic img {
+  display:block;position:relative;inset:auto;width:100%;height:100%;object-fit:cover;object-position:center;
+  border-radius:.8cqw;filter:brightness(1.3) saturate(1.2);
+}
+.ly-card .ly-body .ly-title,.ly-card .ly-body .ly-caption {
+  inset:73% 3% auto;height:12%;display:grid;place-items:center;
+  color:#fffde9;white-space:nowrap;letter-spacing:.03em;
+  font:900 var(--ly-type)/1.05 "Noto Serif TC","PMingLiU",serif;
+  text-shadow:0 .7cqw .5cqw #000,0 0 1.5cqw var(--ly-gem);
+}
+.ly-card .ly-body .ly-caption {
+  top:85.5%;color:var(--ly-light);height:5.5%;text-shadow:0 1px 4px #000;
+  font:700 4.65cqw/1.1 var(--print,"Microsoft JhengHei",sans-serif);letter-spacing:.06em;
+}
+.ly-card .ly-glare {
+  clip-path:inset(6% 2% 4.3% round 6%);overflow:hidden;mix-blend-mode:screen;opacity:0;
+  background:radial-gradient(ellipse at var(--ly-x,50%) var(--ly-y,20%),#fff9e594,transparent 40%),
+    linear-gradient(122deg,transparent 27%,#f5d3663b 39%,#fffce998 43%,#b6edf43b 45%,#cd5ee842 50%,transparent 57%);
+  background-size:100% 100%,210% 155%;background-position:0 0,var(--ly-x,50%) var(--ly-y,30%);
+}
+.ly-card[data-tier="2"] .ly-glare::after {
+  content:"";position:absolute;inset:0;background:linear-gradient(122deg,transparent 38%,#70bfee36 42%,#fffdd596 46%,#f9a6e152 48%,transparent 56%);
+}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-motion="reduced"]) .ly-card .ly-body {transition:transform .32s ease}
+  html:not([data-motion="reduced"]) .ly-card[data-tilt] .ly-body {
+    transition:transform .1s ease-out;transform:perspective(240cqw) rotateX(var(--ly-rx)) rotateY(var(--ly-ry)) scale(1.036);
+  }
+  html:not([data-motion="reduced"]) .ly-card[data-tier="2"] .ly-glare::after {animation:ly-lustre 7s 1s infinite both}
+  html:not([data-motion="reduced"]) .ly-card .ly-glare {transition:opacity .3s;opacity:.48}
+  html:not([data-motion="reduced"]) .ly-card:not([data-tilt]) .ly-glare {background:none}
+  html:not([data-motion="reduced"]) .ly-card[data-tilt] .ly-glare::after {animation:none;background:none}
+  html:not([data-motion="reduced"]) .ly-card[data-tilt] .ly-spectrum {opacity:.44}
+}
+@keyframes ly-lustre {0%,70%{transform:translateX(-112%)} 99%,100%{transform:translateX(112%)}}
+@container (width < 157px){
+  .ly-card .ly-body .ly-caption {display:none}
+  .ly-card .ly-body .ly-serial {font-size:5.3cqw}
+  .ly-card .ly-body .ly-title {top:74%;letter-spacing:0}
+}
+.ly-viewer {
+  position:fixed;inset:0;margin:auto;width:min(920px,96vw);height:min(750px,94dvh);
+  max-width:none;max-height:none;padding:0;color:#faf3df;
+  border:1px solid #a08355;border-radius:6px;
+  background:radial-gradient(ellipse at 21% 42%,#283449,#111528 45%,#060914 85%);
+  box-shadow:0 20px 70px #000d,inset 0 0 0 3px #101b28;
+  font:400 clamp(14px,1.08vw,18px)/1.58 var(--print,"Microsoft JhengHei",sans-serif);
+}
+.ly-viewer[open] {display:grid;grid-template-columns:49% minmax(0,1fr);align-items:center;overflow:hidden}
+.ly-viewer * {box-sizing:border-box}
+.ly-viewer::backdrop {background:#02040ac9;backdrop-filter:blur(6px)}
+.ly-viewer .ly-exit {
+  position:absolute;right:8px;top:7px;z-index:2;border:1px solid #ecd18255;color:#ffe1a8;
+  background:#090e1d;border-radius:50%;height:40px;width:40px;display:grid;place-items:center;
+  font:400 24px/1 sans-serif;min-width:0;min-height:0;cursor:pointer;padding:0;
+}
+.ly-viewer .ly-exit:focus-visible {outline:2px solid #ffdb99}
+.ly-viewer .ly-plinth {display:grid;place-items:center;align-self:stretch;min-height:0;position:relative;isolation:isolate}
+.ly-viewer .ly-plinth:before {
+  content:"";position:absolute;inset:2%;opacity:.55;z-index:-1;
+  background:repeating-conic-gradient(from 37deg,#ffdf9b33 0deg .2deg,transparent .3deg 4deg);
+  mask-image:radial-gradient(circle,#000,transparent 73%);
+}
+.ly-viewer .ly-card {width:min(89%,56dvh)}
+.ly-viewer article {max-height:100%;overflow:auto;padding:45px 6% 28px 2%;scrollbar-width:thin;overscroll-behavior:contain}
+.ly-viewer .ly-grade {color:#f6d18a;letter-spacing:.17em;font-size:.86em;font-weight:800}
+.ly-viewer h3 {font:900 clamp(27px,3vw,46px)/1.16 "Noto Serif TC","PMingLiU",serif;color:#fff7e6;margin:.32em 0}
+.ly-viewer .ly-byline {color:#d5eaff;font-size:.93em}
+.ly-viewer blockquote {margin:1em 0;padding:0 0 0 .92em;font-weight:600;color:#ffe0a0;border-left:2px solid #e9bc60}
+.ly-viewer dl {margin:1em 0 0}
+.ly-viewer .ly-fact {display:grid;grid-template-columns:3em 1fr;padding:.47em 0;border-top:1px solid #abbfdb26}
+.ly-viewer .ly-fact dt {font-weight:700;color:#c6dbf1}
+.ly-viewer .ly-fact dd {margin:0}
+.ly-viewer .ly-fact.price :is(dt,dd) {color:#ffb29f}
+.ly-viewer .ly-fact.effect :is(dt,dd) {color:#ffe0a0}
+@media(max-width:640px) and (orientation:portrait) {
+  .ly-viewer[open] {display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);align-items:start}
+  .ly-viewer .ly-card {width:min(82vw,33dvh);margin:1.4dvh auto}
+  .ly-viewer article {padding:12px 5% 24px;border-top:1px solid #a0835566}
+  .ly-viewer .ly-grade {font-size:12px}
+}
+@media(max-height:550px) and (orientation:landscape) {
+  .ly-viewer[open] {grid-template-columns:40% minmax(0,1fr)}
+  .ly-viewer article {padding:17px 48px 20px 1%;font-size:13px}
+}
+
+/* Keep the existing cost, combat text and hit boxes on the playable version. */
+.formation .hand-card-grid .skill-card:not(.fan-slot)[data-captain-skill="legend"] {
+  --glint:#ffc356;
+  background:linear-gradient(135deg,#985919,#ffefb1 23%,#9f5e17 33%,#fff1c0 58%,#a95f21 70%,#ffde91 90%,#835137);
+}
+.formation .hand-card-grid .skill-card:not(.fan-slot)[data-captain-skill="legend"]::before {
+  background:linear-gradient(#120d21 43%,#442825 56%,#0b0b17 78%,#191224);
+}
+.formation .hand-card-grid .skill-card:not(.fan-slot)[data-captain-skill="legend"] .cost {
+  background:radial-gradient(circle at 30% 20%,#fffab5,#d95739 23%,#40172a 67%,#1a1630);
+  color:#fffce0;border-color:#fff2ba;
+}
+.formation .hand-card-grid .skill-card:not(.fan-slot)[data-captain-skill="legend"] .rarity-mark {
+  color:#25141b;background:linear-gradient(115deg,#ca8544,#fff2b3 38%,#ffc96b);text-shadow:none;
+}
+.formation .hand-card-grid .skill-card:not(.fan-slot)[data-captain-skill="legend"]::after,
+.fan-slot[data-captain-skill="legend"] .fan-paint::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+  background:linear-gradient(106deg,#b06b24 1%,#fff8c9 6%,#eeae49 20%,#fffbe3 33%,#c08123 53%,#fffeca 70%,#b17c40 85%,#ffffdd 96%,#bd7d23);
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 210' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cg id='a'%3E%3Cpath d='M2 40L0 10 10 0 44 2 17 5 4 15Z M2 86L5 92 6 85 11 93Q15 99 36 98L21 101 8 98 1 116Z M6 101L8 107 5 110Z M11 103L19 102 23 105Z M38 97L50 99 43 100Z M2 172L6 181 4 193Q4 206 20 205L43 208H8L1 202Z'/%3E%3C/g%3E%3C/defs%3E%3Cuse href='%23a'/%3E%3Cuse href='%23a' transform='translate(150) scale(-1 1)'/%3E%3C/svg%3E") center/100% 100% no-repeat;
+}
+.fan-slot[data-captain-skill="legend"] .fan-face {
+  --tint:#ffda83;--core:#a64423;--metal:#ffdf96;--energy:#ffe7ac;
+}
+.fan-slot[data-captain-skill="legend"] .fan-title {color:#fff4c9}

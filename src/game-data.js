@@ -2701,7 +2701,7 @@
     { id: "cross-harbor-sniper-command", name: "港口狙擊調度", crossWorld: true, members: ["ningguang", "zero", "riza-hawkeye"], text: "凝光、零點與莉莎同時上陣。開場抽 1 張牌；每回合第一張攻擊牌穿透護甲並額外造成 4 傷害。", effects: { openingDraw: 1, firstAttackPierce: 1, firstAttackBonus: 4 } },
     { id: "cross-yaksha-black-flash", name: "夜叉黑閃突入", crossWorld: true, members: ["xiao-genshin", "yuji-itadori", "zhao-yingkong"], text: "魈、虎杖與趙櫻空同時上陣。所有攻擊牌傷害 +4；每回合第二張牌追加 8 點穿甲傷害。", effects: { attackBonus: 4, secondCardDamage: 8 } },
     { id: "cross-wok-fire-rescue", name: "鍋巴醫療火線", crossWorld: true, members: ["xiangling", "cheng-xiao", "tanjiro-kamado"], text: "香菱、程嘯與炭治郎同時上陣。第一張攻擊牌燃燒 +6；回合開始全隊恢復 3 生命。", effects: { firstAttackBurn: 6, turnHealAll: 3 } },
-    { id: "cross-thunder-harbor-counter", name: "雷港反擊線", crossWorld: true, members: ["beidou", "keqing", "maki-zenin"], text: "北斗、刻晴與真希同時上陣。回合開始前排獲得 6 護甲；每回合第二張攻擊牌額外造成 9 點穿甲傷害。", effects: { turnBlockFront: 6, secondCardDamage: 9 } },
+    { id: "cross-thunder-harbor-counter", name: "雷港反擊線", crossWorld: true, members: ["beidou", "keqing", "maki-zenin"], text: "北斗、刻晴與真希同時上陣。回合開始時，前排獲得 6 護甲。每回合第二張牌額外造成 9 點穿甲傷害。", effects: { turnBlockFront: 6, secondCardDamage: 9 } },
     { id: "cross-frost-sniper-command", name: "霜華狙擊令", crossWorld: true, members: ["ganyu", "zero", "armin-arlert"], text: "甘雨、零點與阿爾敏同時上陣。開場抽 1 張牌；每回合第一張費用 2 以上攻擊牌額外造成 7 傷害。", effects: { openingDraw: 1, firstHeavyAttackBonus: 7 } }
   );
 

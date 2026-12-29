@@ -1,0 +1,152 @@
+/* In-world balances and reward receipts. The insignia and final numbers
+   come from the same keys as the campaign and the animated count-up. */
+.prize-icon {flex:none;display:inline-block;vertical-align:middle}
+.shell .topbar .prize-strip,.rift-top .prize-strip {
+  --flare:#a9bbdd;--gem:32px;align-items:center;gap:clamp(4px,.65vw,14px);overflow:visible;
+  color:#eff3ff;padding-block:0;position:relative;z-index:4
+}
+.shell .topbar .prize-strip .prize,.rift-top .prize-strip .prize {
+  isolation:isolate;display:grid;grid-template-columns:var(--gem) auto;column-gap:7px;
+  position:relative;align-items:center;gap:0 6px;justify-content:start;align-content:center;
+  border:0;background:none;border-radius:0;min-height:40px;
+  font:800 12px/1 var(--print);padding:1px 1.2em 1px .34em;color:#fcfbf2;transform:none
+}
+.prize-strip .prize.prize-rewardPoints {--flare:#ffc553}
+.prize-strip .prize.prize-sideStories {--flare:#cd9aff}
+.prize-strip .prize.prize-upgradeTokens {--flare:#85c3ff}
+.prize-strip .prize.prize-energy {--flare:#62f6e4}
+.prize-strip .prize.prize-tier {--flare:#ff6683}
+.prize-strip .prize:before,.prize-strip .prize:after {
+  content:"";position:absolute;pointer-events:none;z-index:-1
+}
+.prize-strip .prize:before {
+  inset:0 0 0 4px;
+  background:linear-gradient(113deg,#262734,transparent 85%),#0e101a;
+  background:linear-gradient(112deg,color-mix(in srgb,var(--flare) 26%,#0d0e15) 0%,#151724 52%,#10111bef 79%,#242430 79.8%,#131420 82%,#171924 90%);
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  box-shadow:inset 0 -2px #ffffff24,inset 0 1px #ffffff23
+}
+.prize-strip .prize:after {
+  left:10px;right:9px;bottom:0;height:2px;
+  background:linear-gradient(100deg,var(--flare),transparent 80%);
+}
+.prize-strip .prize .prize-icon {
+  grid-row:span 2;width:var(--gem);height:var(--gem);transform:rotate(-5deg);
+  filter:drop-shadow(1px 2px #07080c) drop-shadow(0 1px 5px color-mix(in srgb,var(--flare) 21%,transparent));
+}
+.prize-strip .prize small {
+  display:block;font:800 10.5px/1.14 var(--print);letter-spacing:.06em;
+  color:var(--flare);text-align:left;padding:1px 0 0
+}
+.shell .topbar .prize-strip .prize strong,.rift-top .prize-strip .prize strong {
+  display:block;position:relative;margin:0;color:#fffaf1;text-shadow:1px 2px 1px #01030d;
+  transform:skew(-5deg);font:normal clamp(18px,1.35vw,24px)/1.11 var(--stamp);
+  letter-spacing:.02em;white-space:nowrap;text-align:left;font-variant-numeric:tabular-nums
+}
+.prize-strip .prize .prize-delta {
+  position:absolute;top:80%;right:0;z-index:20;pointer-events:none;opacity:0;color:var(--flare);
+  background:#07070de8;box-shadow:2px 2px currentColor;font:20px/1.5 var(--stamp);
+  padding:0 .42em;animation:prize-float 1.16s cubic-bezier(.24,.92,.34,1) both
+}
+.prize-strip .prize.prize-spend .prize-delta {color:#ff6a83}
+.prize-strip .prize-gain .prize-icon {animation:prize-echo .68s ease-in-out}
+.prize-strip .prize-spend .prize-icon {animation:prize-use .48s ease-in-out}
+@keyframes prize-echo {
+  28% {transform:scale(1.38) translateY(-6%) rotate(8deg);filter:brightness(1.6) drop-shadow(0 0 6px var(--flare))}
+  65% {transform:scale(.9) rotate(-12deg)}
+}
+@keyframes prize-use {35% {transform:scale(.79) rotate(-18deg)} 75% {transform:scale(1.14) rotate(3deg)}}
+@keyframes prize-float {
+  0% {opacity:0;transform:translateY(-50%) scale(.7) skewX(-12deg)}
+  24% {opacity:1;transform:translateY(8%) scale(1.07) skewX(-12deg)}
+  75% {opacity:1;transform:translateY(18%) skewX(-12deg)}
+  100% {opacity:0;transform:translateY(60%) skewX(-12deg)}
+}
+.shell:not(.screen-combat) .topbar .brand h1 {font-weight:1000;font-style:italic}
+.shell:not(.screen-combat) .topbar .brand p {padding-left:7px;border-left:3px solid #ff2546;line-height:1.15}
+.shell .topbar.training .brand p {border-color:#64e5ed}
+.shell .topbar .top-tools .cloud-button.icon-only {width:34px;min-height:34px}
+.shell .topbar .top-tools .cloud-button.icon-only svg {width:22px}
+.victory-credit,.skip-reward span:has(.prize-icon) {display:inline-flex;align-items:center;gap:5px;font-style:normal;color:#ffda82;font-weight:900}
+.victory-stats .prize-icon,.skip-reward .prize-icon,.settled-list .prize-icon,.loot-card .secret-prize .prize-icon {width:1.65em;height:1.65em;margin:0;padding:0;object-fit:contain;filter:drop-shadow(0 2px 2px #150c1e)}
+.victory-heading .victory-stats span:has(.victory-credit) {border-color:#d5a74c66;background:#2d231a}
+.settled-list li:has(.prize-icon) {display:flex;gap:.42em;align-items:center;font-weight:900;color:#ffeac4}
+.settled-list li:has(.prize-icon)::before {content:none}
+.pact .contract-list button small:has(.prize-icon) {gap:.34em;flex-wrap:nowrap;white-space:nowrap}
+.pact .contract-list button small .prize-icon {width:1.47em;height:1.47em;filter:drop-shadow(1px 1px 0 #090b161a);margin:0}
+.pact .contract-list button small:has(.prize-icon) b {padding:0 .36em}
+[data-motion=full] .pact .contract-list button[aria-pressed=true] small .prize-icon {animation:prize-use .44s .13s both}
+@media (max-width:1290px) {
+  .shell .topbar .prize-strip {--gem:28px;gap:5px}
+  .shell .topbar .prize-strip .prize {padding-right:1em;column-gap:4px}
+  .shell .topbar .prize-strip .prize strong {font-size:17px}
+}
+@media (min-width:941px) and (max-width:1199px) {
+  .shell .topbar .prize-strip {--gem:25px;gap:3px}
+  .shell .topbar .prize-strip .prize {padding-right:.9em;padding-left:1px;column-gap:3px}
+  .shell .topbar .prize-strip .prize small {font-size:10px;letter-spacing:0}
+  .shell .topbar .prize-strip .prize strong {font-size:16px}
+  .shell .topbar .prize-strip:has(.prize:nth-child(6)) .prize:is(.prize-energy,.prize-active,.prize-tier) .prize-icon {display:none}
+  .shell .topbar .prize-strip:has(.prize:nth-child(6)) .prize:is(.prize-energy,.prize-active,.prize-tier) {grid-template-columns:auto;padding-left:12px}
+}
+@media (max-width:940px) {
+  .shell .topbar .prize-strip {--gem:26px;gap:6px;justify-content:flex-start}
+  .shell .topbar .prize-strip .prize {min-height:33px;padding-block:0;gap:0 4px}
+  .shell .topbar .prize-strip .prize small {font-size:10px}
+  .shell .topbar .prize-strip .prize strong {font-size:16px}
+  .rift-top .prize-strip {--gem:27px;gap:5px}
+  .rift-top .prize-strip .prize {gap:0 3px;padding-right:12px;min-height:35px}
+}
+@media (max-width:650px),(orientation:landscape) and (max-height:599px) {
+  .rift-top .prize-strip {--gem:23px;gap:2px}
+  .rift-top .prize-strip .prize {padding:0 9px 0 2px;column-gap:2px;min-height:28px}
+  .rift-top .prize-strip .prize small {display:none}
+  .rift-top .prize-strip .prize strong {font-size:16px}
+  .shell .topbar .top-tools .cloud-button.icon-only {width:30px;min-height:32px;padding:0}
+}
+@media (max-width:640px) {
+  .shell .topbar .prize-strip {--gem:23px;flex-wrap:wrap;gap:3px}
+  .shell .topbar .prize-strip .prize {padding:1px 10px 1px 0;gap:0 2px}
+  .shell .topbar .prize-strip .prize strong {font-size:15px}
+  .shell .topbar .prize-strip .prize small {letter-spacing:0}
+  .pact .contract-list button small:has(.prize-icon) {font-size:.94em;gap:.22em}
+}
+@media (max-width:525px) {
+  .shell .topbar .prize-strip:has(.prize:nth-child(5)) .prize:is(.prize-tier,.prize-active,.prize-energy) .prize-icon {display:none}
+  .shell .topbar .prize-strip:has(.prize:nth-child(5)) .prize:is(.prize-tier,.prize-active,.prize-energy) {grid-template-columns:auto;padding-left:12px}
+  .rift-home .rift-top {padding-bottom:0}
+  .rift-top .prize-strip {--gem:20px}
+  .rift-top .prize-strip .prize {padding-right:7px}
+  .rift-top .prize-strip .prize strong {font-size:14px}
+}
+/* Keep the save warning legible even on a 320px preview. */
+@media (max-width:450px) {
+  .shell:not(.screen-combat) .topbar .brand:has(.trial-name) > div {display:block}
+  .shell:not(.screen-combat) .topbar .brand:has(.trial-name) p {padding-left:5px;color:#a1eaea;letter-spacing:.08em}
+  .shell:not(.screen-combat) .topbar .trial-name {display:none}
+}
+@media (max-width:359px) {
+  .shell:not(.screen-combat) .topbar:has(.trial-name) .brand h1 {font-size:12px;letter-spacing:0}
+  .shell:not(.screen-combat) .topbar:has(.trial-name) .top-tools {gap:0}
+  .shell:not(.screen-combat) .topbar:has(.trial-name) .top-tools .nav-tool[data-action="deck"] .sigil {display:none}
+}
+@media (max-width:389px) {
+  .shell .topbar .prize-strip {--gem:19px;gap:1px}
+  .shell .topbar .prize-strip:has(.prize:nth-child(6)) .prize {grid-template-columns:auto;padding-left:12px}
+  .shell .topbar .prize-strip:has(.prize:nth-child(6)) .prize .prize-icon {display:none}
+  .shell .topbar .prize-strip .prize {padding-right:9px}
+  .rift-top .prize-strip {--gem:17px}
+  .rift-top .prize-strip .prize {padding-inline:0 7px;gap:0}
+  .rift-top .prize-strip .prize strong {font-size:13px}
+  .rift-top .nav-tool.cloud-button.icon-only {width:27px}
+}
+@media (max-width:359px) {
+  .pact .contract-list button small:has(.prize-icon) {gap:3px;font-size:.87em}
+  .rift-top .rift-brand .rift-mark {width:22px}
+  .rift-top .rift-brand b {font-size:13px}
+  .rift-top button.rift-brand {min-width:80px}
+  .rift-top .prize-strip .prize {padding-right:5px}
+}
+@media (prefers-reduced-motion:reduce) {
+  .prize-strip .prize .prize-delta,.prize-strip .prize .prize-icon {animation:none}
+}

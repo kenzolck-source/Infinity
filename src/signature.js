@@ -187,5 +187,5 @@
     });
   }
 
-  global.MainGodSignature = {card,panel,bind};
+  global.MainGodSignature = {card,panel,bind,ink:id=>engravings[id]?.ink};
 })(globalThis);

@@ -43,7 +43,7 @@
         <div><strong>無限恐怖 <i>／</i> 主神空間</strong>
           <p data-help>${installHelp()}</p>
           <button type="button" data-native hidden>安裝遊戲</button>
-          <p class="mg-save-tip">進度保存在這部裝置。換瀏覽器或轉用桌面圖示前，先到「切換存檔」匯出備份。</p>
+          <p class="mg-save-tip">新裝置想接續進度，在原裝置啟用「雲端存檔」，再於主畫面 App 輸入一次性配對碼。</p>
         </div>
         <figure><img src="./src/assets/app/play-qr.png" alt="手機掃描開啟遊戲" width="164" height="164"><figcaption>掃碼試玩</figcaption></figure>
       </div>

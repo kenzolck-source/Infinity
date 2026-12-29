@@ -532,6 +532,14 @@
       ? saved.campaign.history.filter((entry) => entry && scenariosById[entry.scenarioId]).slice(0, 12) : [];
     next.combatFlags = { ...base.combatFlags, ...next.combatFlags };
     next.turnStats = { ...base.turnStats, ...next.turnStats };
+    // Older combats only set firstAttackUsed for one passive. These markers
+    // were recorded on every attack, even without equipment or custom tags.
+    if (next.turnStats.customFirstAttackUsed || next.turnStats.equipmentFirstAttackUsed) {
+      next.turnStats.firstAttackUsed = true;
+    }
+    if (next.turnStats.firstTacticUsed || next.turnStats.customFirstTacticUsed || next.turnStats.lastCardType === "tactic") {
+      next.turnStats.firstBondTacticUsed = true;
+    }
     next.campaign.dynamicDifficulty = normalizeDynamicDifficulty(next.campaign.dynamicDifficulty);
     next.campaign.fateArchive = normalizeFateArchive(next.campaign.fateArchive);
     next.campaign.rescueMissions = normalizeRescueMissions(next.campaign.rescueMissions);
@@ -906,7 +914,7 @@
     demo.sideStories = 12;
     demo.equipmentInventory = ["infinite-desert-eagle","tactical-battery"].map(id=>makeEquipmentEntry(demo,id,null));
     demo.playerGrowth.supportEquipmentIds = [demo.equipmentInventory[0].instanceId];
-    demo.log = ["進入演練場。試用點數與隊伍只在本次演練有效。"];
+    demo.log = ["主神空間已開啟模擬投放。試用點數與隊伍只在本次模擬有效。"];
     return demo;
   }
 
@@ -2177,6 +2185,7 @@
     let customAttackBurn = 0;
     let customAttackPoison = 0;
     let customFirstAttackBurn = 0;
+    let bondFirstAttackBurn = 0;
     let customFirstAttackPoison = 0;
     const executeApplies = Boolean(card.executeBelow && target && target.hp / target.maxHp <= card.executeBelow);
     if (card.type === "attack") {
@@ -2194,16 +2203,19 @@
       if (card.damageAll) damageAll += teamUpgradeEffectTotal(next, "damageAllBonus");
       if (instance.ownerId) applyAttackBonus(bondOwnerAttackBonus(next, instance.ownerId));
       if (getAliveActiveParty(next).some((member) => member.hp <= member.maxHp / 2)) applyAttackBonus(customEffectTotal(next, "lowHpAttackBonus"));
-      if (hasPassive(next, "first-attack") && !next.turnStats.firstAttackUsed) {
-        applyAttackBonus(5);
+      if (!next.turnStats.firstAttackUsed) {
+        if (hasPassive(next, "first-attack")) applyAttackBonus(5);
+        applyAttackBonus(bondEffectTotal(next, "firstAttackBonus"));
+        bondFirstAttackBurn = bondEffectTotal(next, "firstAttackBurn");
         next.turnStats.firstAttackUsed = true;
       }
       if (hasPassive(next, "first-ranged-pierce") && !next.turnStats.firstRangedUsed) {
         applyAttackBonus(4);
         next.turnStats.firstRangedUsed = true;
       }
-      if (card.cost >= 2 && hasPassive(next, "first-heavy-attack") && !next.turnStats.firstHeavyAttackUsed) {
-        applyAttackBonus(6);
+      if (card.cost >= 2 && !next.turnStats.firstHeavyAttackUsed) {
+        if (hasPassive(next, "first-heavy-attack")) applyAttackBonus(6);
+        applyAttackBonus(bondEffectTotal(next, "firstHeavyAttackBonus"));
         next.turnStats.firstHeavyAttackUsed = true;
       }
       const blackFlameUser = getAliveActiveParty(next).find((member) => member.passiveId === "black-flame-rage");
@@ -2284,8 +2296,8 @@
       if (card.damageAll) getLivingEnemies(next).forEach((enemy) => addEnemyStatus(next, enemy.uid, "burn", passiveBurn));
       else if (target) addEnemyStatus(next, target.uid, "burn", passiveBurn);
     }
-    if (customAttackBurn || customFirstAttackBurn) {
-      const burn = customAttackBurn + customFirstAttackBurn;
+    if (customAttackBurn || customFirstAttackBurn || bondFirstAttackBurn) {
+      const burn = customAttackBurn + customFirstAttackBurn + bondFirstAttackBurn;
       if (card.damageAll) getLivingEnemies(next).forEach((enemy) => addEnemyStatus(next, enemy.uid, "burn", burn));
       else if (target) addEnemyStatus(next, target.uid, "burn", burn);
     }
@@ -4237,7 +4249,15 @@
         });
       }
     });
-    const blockAll = bondEffectTotal(state, "turnBlockAll");
+    const blockAll = bondEffectTotal(state, "turnBlockAll") + (state.turn === 1 ? bondEffectTotal(state, "openingBlockAll") : 0);
+    const openingEvade = state.turn === 1 ? bondEffectTotal(state, "openingEvade") : 0;
+    const frontBlock = bondEffectTotal(state, "turnBlockFront");
+    if (openingEvade) affectAliveActive(state, member => ({ ...member, evade: Number(member.evade || 0) + openingEvade }));
+    // Use the same first living ally as the enemy's non-random attack.
+    if (frontBlock) {
+      const front = getAliveActiveParty(state)[0];
+      if (front) updateMember(state, front.id, member => ({ ...member, block: member.block + frontBlock }));
+    }
     const stressAll = bondEffectTotal(state, "turnStressAll");
     const reduceStressAll = bondEffectTotal(state, "turnReduceStressAll");
     const healAll = bondEffectTotal(state, "turnHealAll");
@@ -4304,12 +4324,16 @@
       if (draw) drawCards(state, draw);
       if (energy) state.energy += energy;
       if (weakAll) getLivingEnemies(state).forEach((enemy) => addEnemyStatus(state, enemy.uid, "weak", weakAll));
-      if (draw || energy || weakAll) {
+      if (draw || energy || weakAll || bonds.some(bond => bond.effects?.firstTacticCostReduction)) {
         state.turnStats.firstBondTacticUsed = true;
         state.log = appendLog(state.log, "羈絆戰術連動啟動。");
       }
     }
 
+    if (card.type === "guard") {
+      const guard = bondEffectTotal(state, "guardBonus");
+      if (guard) affectAliveActive(state, member => ({ ...member, block: member.block + guard }));
+    }
     if (currentCardNumber === 2) {
       const damage = bondEffectTotal(state, "secondCardDamage");
       if (damage && target) damageEnemy(state, target.uid, damage, "羈絆追擊", { pierce: true });
@@ -4324,6 +4348,8 @@
       const blockAll = bondEffectTotal(state, "fifthCardBlockAll");
       const healAll = bondEffectTotal(state, "fifthCardHealAll");
       const draw = bondEffectTotal(state, "fifthCardDraw");
+      const damage = bondEffectTotal(state, "fifthCardDamageAll");
+      if (damage) getLivingEnemies(state).forEach(enemy => damageEnemy(state, enemy.uid, damage, "羈絆連擊", { pierce:true }));
       if (blockAll) affectAliveActive(state, (member) => ({ ...member, block: member.block + blockAll }));
       if (healAll) affectAliveActive(state, (member) => ({ ...member, hp: Math.min(member.maxHp, member.hp + healAll) }));
       if (draw) drawCards(state, draw);

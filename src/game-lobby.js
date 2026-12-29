@@ -130,13 +130,13 @@
         <div class="rift-flecks" aria-hidden="true">${Array.from({length:20},(_,i)=>`<i style="--x:${(i*37+3)%100}%;--y:${(i*17+6)%97}%;--d:-${(i*3.7)%13}s"></i>`).join("")}</div>
         <header class="rift-top">
           <button class="rift-brand" data-action="${state.practice ? "practice-exit" : "title"}" title="${state.practice ? "離開演練" : "返回標題"}" aria-label="${state.practice ? "離開演練" : "返回標題"}">
-            ${mark()}<span><b>${esc(state.teamName || "中洲隊")}</b><small>${state.practice ? "演練場　/　不存檔" : "主神空間　/　存檔 0"+getSlot()}</small></span>
+            ${mark()}<span><b>${esc(state.teamName || "中洲隊")}</b><small>${state.practice ? "試玩 · 不存檔" : "主神空間　/　存檔 0"+getSlot()}</small></span>
           </button>
-          <div class="rift-funds">
-            <span title="獎勵點">${icon("elite")}<b data-count="rewardPoints">${state.rewardPoints.toLocaleString("en-US")}</b><small>獎勵點</small></span>
-            <span title="支線劇情">${icon("deck")}<b data-count="sideStories">${state.sideStories}</b><small>支線劇情</small></span>
+          <div class="rift-funds prize-strip" aria-label="隊伍資源">
+            ${global.MainGodRewards.balance("rewardPoints",state.rewardPoints)}
+            ${global.MainGodRewards.balance("sideStories",state.sideStories)}
           </div>
-          <nav class="top-tools" aria-label="聲音與設定">${soundButton()}${toolButton("settings","設定","settings",true)}</nav>
+          <nav class="top-tools" aria-label="聲音與設定">${state.practice?"":global.MainGodCloudView?.button(true)||""}${soundButton()}${toolButton("settings","設定","settings",true)}</nav>
         </header>
         ${squad(state,team,id)}
         ${identity(id,true)}
@@ -146,7 +146,7 @@
             <button class="nav-tool" data-scene-swap aria-label="切換大廳背景" title="切換大廳背景" aria-pressed="${scene() === "city"}">${icon("landscape")}場景</button>
             ${toolButton("deck","牌組")}${toolButton("films","技能影片")}${toolButton("atlas","劇本圖鑑")}${state.practice ? toolButton("guide","指南") : toolButton("records","戰紀")}
           </nav>
-          <button class="rift-shortcut" data-action="${state.practice?"formation-trial":"practice"}">${icon("battle")}${state.practice ? "四人實戰" : "演練場"}${icon("next")}</button>
+          <button class="rift-shortcut" data-action="${state.practice?"formation-trial":"practice"}">${icon("battle")}${state.practice ? "四人實戰" : "模擬投放"}${icon("next")}</button>
         </footer>
       </section>`;
     }
