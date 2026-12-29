@@ -178,6 +178,31 @@ try {
     assert.equal(await page.locator(".energy-dial .power-cell.powered").count(),7);
     if(id==="alien-queen"){
       const sword=page.locator(".hand-card-grid .skill-card").nth(1);
+      const refund=page.locator(".hand-card-grid .skill-card").nth(2);
+      await refund.hover();
+      assert.equal(await first(".charge-flow").innerText().then(t=>t.replace(/\s/g,"")),"−3+1");
+      assert.equal(await first(".energy-glass").getAttribute("aria-description"),"消耗 3，回復 1，餘下 5 能量");
+      for(const gauge of [".energy-dial",".energy-bank"]){
+        assert.equal(await page.locator(gauge+" .pay").count(),3);
+        assert.equal(await page.locator(gauge+" .pay.receive").count(),1);
+      }
+      await page.mouse.move(1,1);
+      assert.equal(await page.locator(".charge-flow,.energy-glass[aria-description],.power-cell.receive").count(),0);
+      for(const width of [320,390,681]){
+        await page.setViewportSize({width,height:850});
+        await sword.hover();
+        const host=width<=680?".squad-stage":".party-combat";
+        await page.waitForFunction(selector=>document.querySelectorAll(selector+" .forecast-badge.ward").length===4,host);
+        assert.ok(await page.evaluate(()=>{
+          const roster=document.querySelector(".party-combat");
+          const panel=roster.getBoundingClientRect();
+          const reading=document.querySelector(".hand-reading").getBoundingClientRect();
+          return roster.scrollWidth<=roster.clientWidth+1 && (!reading.width || reading.left>=panel.right);
+        }),`Names, HP and forecasts need separate space at ${width}px`);
+        await page.mouse.move(1,1);
+        assert.equal(await page.locator(".forecast-badge").count(),0);
+      }
+      await page.setViewportSize({width:1440,height:900});
       await sword.hover();
       assert.equal(await page.locator(".energy-dial .power-cell.pay").count(),2);
       await Promise.all([

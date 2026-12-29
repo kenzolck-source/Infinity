@@ -308,6 +308,19 @@
       const height=unit*formations[actors.length][slot][2]/display.height;
       return [x,y-height*(headRatio==="2.5"?1.025:1.055),height];
     }
+    // A phone has no spare portrait column. Pin each prediction above its
+    // fighter, then put it back on the portrait on a wider screen.
+    function positionForecast(badge){
+      const actor=actors.find(a=>a.id===badge.dataset.ally);
+      if(!actor?.el || mini)return;
+      const spot=global.innerWidth<=680 && actor.material && readout(actor.slot);
+      const host=spot ? mount : actor.el;
+      if(badge.parentElement!==host)host.append(badge);
+      if(spot){
+        badge.style.setProperty("--mark-x",spot[0]*100+"%");
+        badge.style.setProperty("--mark-y",spot[1]*100+"%");
+      }
+    }
     function fit(){
       if(!mount)return;
       const dpr=min(2,max(1,devicePixelRatio),2240/max(mount.clientWidth,1));
@@ -328,6 +341,7 @@
         const b=e.getBoundingClientRect();
         return [e.dataset.enemyId,[(b.left+b.width*.46-bounds.left)*dpr,(b.top+b.height*.41-bounds.top)*dpr]];
       }));
+      if(!mini)mount.parentElement.querySelectorAll(".forecast-badge[data-ally]").forEach(positionForecast);
       schedule();
     }
     function hook(el,members) {
@@ -440,7 +454,7 @@
       if(mount)mount.dataset.pose=move;
       schedule();
     }
-    return {actors,focus,reset,destroy,hook,foot,readout,now:()=>clock,select,pose,
+    return {actors,focus,reset,destroy,hook,foot,readout,positionForecast,now:()=>clock,select,pose,
       hold(value){held=value;reset();},
       refreshRatio(){mount.dataset.headRatio=headRatio;schedule();}};
   }
@@ -519,5 +533,6 @@
     };
   }
   function celebrate(){if(stage?.key==="companion"&&!reduced)stage.pose("charge");}
-  global.BattleCast={scene,react,preview,anchor,readout,setReduced,suspend,showActor,celebrate,getRatio:()=>headRatio,setRatio};
+  global.BattleCast={scene,react,preview,anchor,readout,positionForecast:badge=>stage?.positionForecast(badge),
+    setReduced,suspend,showActor,celebrate,getRatio:()=>headRatio,setRatio};
 })(window);

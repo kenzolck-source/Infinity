@@ -42,19 +42,34 @@
     </svg>
     <span class="energy-bank" aria-hidden="true">${index.map(i=>`<i class="${cellClass(i)}" data-cell="${i}"></i>`).join("")}</span>`;
   }
+  function clearFlow(root){
+    root.querySelector(".charge-flow")?.remove();
+    root.removeAttribute("aria-description");
+    delete root.dataset.forecast;
+  }
   function preview(app,state,key="",next=null) {
     const root=app.querySelector(".energy-glass");
     if(!root)return;
+    clearFlow(root);
     const card=key && state.hand.find(item=>item.uid===key.split("/")[0]);
     const spent=card && next && !next.hand.some(item=>item.uid===card.uid) ? core.getCardCost(state,card) : 0;
-    const after=next?.screen==="combat"?next.energy:state.energy-spent;
+    const left=state.energy-spent;
+    const after=next?.screen==="combat"?next.energy:left;
+    const gain=max(0,after-left);
     for(const cell of root.querySelectorAll(".power-cell")){
       const i=Number(cell.dataset.cell);
-      cell.classList.toggle("pay",i>=state.energy-spent && i<state.energy);
-      cell.classList.toggle("receive",i>=state.energy && i<after);
+      cell.classList.toggle("pay",i>=left && i<state.energy);
+      cell.classList.toggle("receive",i>=left && i<after);
     }
-    if(key && (spent || after>state.energy))root.dataset.forecast=spent?"spend":"gain";
-    else delete root.dataset.forecast;
+    if(!key || (!spent && !gain))return;
+    root.dataset.forecast=spent?"spend":"gain";
+    // A net cost of two may still require three points before the refund.
+    if(gain && key!=="end"){
+      const flow=part(root.querySelector(".charge-name"),"charge-flow","span");
+      if(spent)part(flow,"debit","b").textContent="−"+spent;
+      part(flow,"credit","b").textContent="+"+gain;
+      root.setAttribute("aria-description",`${spent?"消耗 "+spent+"，":""}回復 ${gain}，餘下 ${after} 能量`);
+    }
   }
 
   // All motion is local to the current board. Replacing a hand never leaves an
@@ -146,7 +161,7 @@
         cell.classList.toggle("powered",Number(cell.dataset.cell)<now);
         cell.classList.remove("pay","receive");
       });
-      delete root.dataset.forecast;
+      clearFlow(root);
     }
     // Paying and refunding on the same play are two distinct beats.
     const refuel=turn?min(570,(meta.contact||0)+85):cost?420:135;

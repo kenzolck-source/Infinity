@@ -3522,6 +3522,10 @@
       badge.className = `forecast-badge ${tone}`;
       badge.textContent = label;
       unit.append(badge);
+      if(unit.classList.contains("combat-character")){
+        badge.dataset.ally=unit.dataset.unit;
+        cast?.positionForecast(badge);
+      }
     }
     let losses = 0, fallen = 0;
     for (const member of core.getAliveActiveParty(state)) {

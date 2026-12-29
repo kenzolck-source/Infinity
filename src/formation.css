@@ -532,7 +532,7 @@ body:has(.formation) { background:#05090e; overflow-x:clip }
 @media(max-width:940px) {
  .screen-combat:has(.formation) {--card-h:clamp(224px,29svh,277px);--board-h:clamp(234px,calc(100svh - var(--card-h) - 256px),420px)}
  .formation .hand-zone {position:relative}
- .formation .hand-reading {width:47%;left:0;top:0}
+ .formation .hand-reading {width:38%;left:21%;top:0;padding:4px 7px;line-height:1.28}
  .formation .hand-card-grid .skill-card {flex-basis:calc(var(--card-h) * .709);min-width:150px}
  .topbar .cast-switcher button {padding:8px;font-size:13px}
  .formation .enemy-line,.formation.hive-throne .enemy-line {height:var(--board-h);min-height:var(--board-h)}

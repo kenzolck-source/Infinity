@@ -5,7 +5,14 @@
   font-variant-numeric:tabular-nums;
 }
 .formation .charge-value {display:flex;align-items:baseline;position:relative}
-.formation .charge-name {display:flex;align-items:center;font-size:12px;letter-spacing:.14em}
+.formation .charge-name {display:flex;align-items:center;font-size:12px;letter-spacing:.14em;position:relative}
+.formation .charge-name:has(.charge-flow) {visibility:hidden}
+.formation .charge-flow {
+  position:absolute;inset:0;visibility:visible;display:flex;align-items:center;justify-content:center;
+  gap:3px;letter-spacing:0;white-space:nowrap;animation:forecast-in .17s ease-out;
+}
+.formation .charge-flow b {font:800 clamp(12px,1vw,17px)/1 system-ui;color:#ffda7d;text-shadow:0 1px 3px #1e0801,0 0 6px #fb843854}
+.formation .charge-flow .credit {color:#a0ffea;text-shadow:0 1px 3px #001620,0 0 6px #12f9bf85}
 .formation .energy-glass:has(.power-cell.overflow) .charge-value b {
   color:#fff4b7;text-shadow:0 1px #c17521,0 0 6px #ffbb63,0 0 18px #ff8f28;
 }
@@ -20,6 +27,9 @@
 .energy-glass :is(.powered,.receive) .cell-gem {fill:#fffbca}
 .energy-glass .power-cell:is(.overflow,.pay) { color:var(--gold);filter:drop-shadow(0 0 2.6px #ff7518) }
 .energy-glass .power-cell.receive {color:#84ffbb}
+.energy-glass .power-cell.pay.receive .cell-gem {fill:#83ffdb;stroke:#10375d;stroke-width:.55}
+.energy-glass .power-cell.pay.receive .cell-edge {stroke:#83ffdb;stroke-width:2.6}
+.energy-bank .power-cell.pay.receive {background:linear-gradient(110deg,var(--gold) 49%,#b6ffdc 51%,#47fabe)}
 .energy-glass .power-cell:is(.pay,.receive) { animation:cell-mark .72s ease-in-out infinite alternate }
 @keyframes cell-mark {to {color:#fff4c7; filter:drop-shadow(0 0 3.5px currentColor) brightness(1.33)}}
 .energy-dial {display:none}
@@ -77,7 +87,8 @@
 }
 @media(max-width:560px) {
   .formation .energy-glass {gap:6px}
-  .formation .energy-glass .charge-name {font-size:11px}
+  .formation .energy-glass .charge-name {font-size:11px;min-width:30px;justify-content:center}
+  .formation .charge-flow {gap:1px}
   .formation .energy-glass .charge-name .sigil {display:none}
   .formation .energy-bank {gap:2px;height:8px}
 }
@@ -267,6 +278,14 @@
   .formation .enemy-line:has([data-hive]) .enemy-unit:only-of-type .enemy-copy {row-gap:4px}
   .formation .hp .meter-label strong {transform-origin:right}
 }
+@media(max-width:374px) {
+  .formation .party-combat:has(> :nth-child(4):last-child) {gap:2px}
+  .formation .party-combat:has(> :nth-child(4):last-child) .combat-character {flex:1 1 0;min-width:0}
+  .formation .party-combat .combat-character-copy {padding-inline:2px}
+  .formation .party-combat .guard-value {font-size:10px;gap:1px}
+  .formation .party-combat .guard-value .sigil {width:10px}
+  .formation .party-combat .combat-status.evade {padding:0}
+}
 
 /* Numbers sit at the combatant, separate from the side portraits and intent. */
 .hud-burst {
@@ -365,6 +384,28 @@
   box-shadow:inset 1px 0 #672117;
 }
 .formation .party-combat .meter-label strong {white-space:nowrap}
+/* An aimed card has a fine sight line. Reserve the large flares for impact. */
+.formation .forecast-badge {
+  --mark:#ff8355;--ink:#571816;
+  color:#fff5e0;border:0;border-radius:0;border-block:1px solid var(--mark);
+  background:linear-gradient(110deg,#090f18eb,var(--ink) 52%,#090f18eb);
+  padding:.12em .52em;font-weight:850;line-height:1.15;
+  clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);
+}
+.formation .forecast-badge.ward {--mark:#6adeff;--ink:#074e7d;color:#cdffff}
+.formation .forecast-badge.recovery {--mark:#69ffc3;--ink:#0a5944;color:#cbffea}
+.formation .forecast-badge.hex {--mark:#cc96ff;--ink:#451b6e;color:#f3e1ff}
+.formation .enemy-unit .forecast-badge {font-style:italic;letter-spacing:.03em}
+.formation .squad-stage .forecast-badge {
+  left:max(23px,var(--mark-x));top:max(20px,var(--mark-y));bottom:auto;translate:-50% -100%;
+  font-size:clamp(11px,3vw,14px);padding:.1em .34em;
+}
+@media(min-width:681px) {
+  .formation .party-combat .combat-character .forecast-badge {
+    left:0;right:auto;top:2px;bottom:auto;translate:none;min-width:var(--face-width);
+    font-size:clamp(11px,.96vw,17px);padding:.14em 2px;
+  }
+}
 @media(min-width:681px) and (max-width:940px) {
   .formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter-label {left:auto;right:2px;translate:none}
   .formation .enemy-unit:only-of-type:has([data-hive]) .enemy-headline {flex:1 0 100%;padding-right:76px}
@@ -383,4 +424,3 @@
 @media(max-width:374px) {
   .formation .enemy-unit:only-of-type:has([data-hive]).selected .enemy-headline h3::before {display:none}
 }
-
