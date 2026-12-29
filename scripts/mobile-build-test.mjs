@@ -179,7 +179,7 @@ export function verifyMobile(destination) {
   const sources = new Map();
   let images = 0, total = 0, boot = 0;
   for (const {url,hash,size,boot:essential,chunks} of files) {
-    assert.match(url,/^(?:index\.html|src\/[\w./-]+\.(?:js|css|svg|webmanifest|mp4|webm|webp|png|wav|mp3|ogg))$/);
+    assert.match(url,/^(?:index\.html|src\/[\w./-]+\.(?:js|css|svg|webmanifest|mp4|webm|webp|png|jpg|wav|mp3|ogg))$/);
     assert.doesNotMatch(url,/(?:\.\.|-sheet(?:-\d+)?\.|\/tmp\/|\/scripts\/|\/test\/|\/node_modules\/|\.mjs|boot-sw\.js)/i);
     const bytes = read(url);
     assert.equal(size,bytes.length,url);
@@ -192,7 +192,12 @@ export function verifyMobile(destination) {
     assert.equal(typeof essential,"boolean");
     total+=size;
     if (essential) boot+=size;
-    if (url.includes("/assets/app/") || !url.includes("/assets/")) assert.ok(essential,url);
+    if (url.endsWith(".jpg")) {
+      assert.match(url,/^src\/assets\/app\/(?:cover|invite)\.jpg$/);
+      assert.equal(essential,false,url);
+      assert.equal(hash,digest(readFileSync(join(root,url))),url);
+      assert.equal(bytes.readUInt16BE(0),0xffd8,url);
+    } else if (url.includes("/assets/app/") || !url.includes("/assets/")) assert.ok(essential,url);
     if (/\/(fighters|generated|audio|cinematics)\//.test(url)) {
       assert.equal(essential,url === "src/assets/audio/score-rift.mp3",url);
     }
@@ -218,7 +223,7 @@ export function verifyMobile(destination) {
       if (!url.includes("/assets/")) {
         sources.set(url,text);
         assert.doesNotMatch(text.replaceAll(/assets\/app\/[\w-]+\.png/g,""), /\.png\b/i,url + " stale PNG");
-        for (const item of text.matchAll(/\.\/src\/assets\/[\w./-]+\.(?:svg|js|png|webp|mp4|wav|mp3)\b/g)) requireFile(item[0]);
+        for (const item of text.matchAll(/\.\/src\/assets\/[\w./-]+\.(?:svg|js|png|jpg|webp|mp4|wav|mp3)\b/g)) requireFile(item[0]);
         if (url.endsWith(".css")) {
           for (const item of text.matchAll(/url\(["']?([^)"'\s]+)["']?\)/g)) {
             // Encoded SVG fragments can themselves contain url(%23filter).
@@ -251,6 +256,12 @@ export function verifyMobile(destination) {
   assert.equal(expected.get("src/assets/lobby/opening.mp4")?.boot,false);
   assert.ok(expected.get("src/assets/audio/score-rift.mp3")?.boot);
   assert.ok(expected.get("src/assets/app/play-qr.png")?.boot);
+  const publicSite = "https://kenzolck-source.github.io/Infinity/";
+  assert.ok(html.includes('property="og:url" content="'+publicSite+'"'));
+  assert.ok(html.includes('property="og:image" content="'+publicSite+'src/assets/app/cover.jpg"'));
+  for (const image of ["cover.jpg","invite.jpg"]) {
+    assert.equal(expected.get("src/assets/app/"+image)?.boot,false);
+  }
   const keys = checkGameAssets(scripts,sources,requireFile);
   verifyOpening(folder,sources);
   return {version,images,keys,files:files.length,total,boot};

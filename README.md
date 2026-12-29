@@ -2,11 +2,11 @@
 
 在駛往蜂巢的列車上醒來，抬起左腕，手錶顯示 03:07:00。帶著職業與性格給你的四張牌，跟張杰闖過三場教學戰鬥。回到主神空間後，招募隊員、整備武器，再決定下一場遠征要冒多大風險。
 
-**[在手機或電腦試玩](https://kenzolck-source.github.io/Infinity/)**　·　[借牌試打 100 組融合](https://kenzolck-source.github.io/Infinity/#captain)　·　[分享用 QR 碼](src/assets/app/play-qr.png)
+**[在手機或電腦試玩](https://kenzolck-source.github.io/Infinity/)**　·　[借牌試打 100 組融合](https://kenzolck-source.github.io/Infinity/#captain)　·　[試玩邀請圖](src/assets/app/invite.jpg)　·　[QR 碼](src/assets/app/play-qr.png)
 
 ## 加入手機主畫面
 
-點遊戲上方的分享圖示可顯示 QR 碼、複製網址或查看安裝方法。分享連結只會開啟標題畫面。
+點遊戲上方的分享圖示可複製網址、下載附有 QR 碼的試玩邀請圖或查看安裝方法。分享連結只會開啟標題畫面。
 
 - [iPhone 與 iPad](https://support.apple.com/zh-hk/guide/iphone/iphea86e5236/ios)　用 Safari 開啟，點「分享」→「加入主畫面」。如有「打開為網頁 App」選項，開啟後點「加入」。
 - [Android](https://support.google.com/chrome/answer/9658361?hl=zh-Hant&co=GENIE.Platform%3DAndroid)　用 Chrome 開啟，在選單選「加到主畫面」或「安裝應用程式」。如遊戲內有「安裝遊戲」按鈕，亦可直接使用。

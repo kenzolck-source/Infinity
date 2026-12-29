@@ -28,7 +28,10 @@ dialog.mg-install-sheet::backdrop {background:#03040be8}
 .mg-install-body .mg-save-tip {padding:7px 0 7px 12px;border-left:3px solid #45ebdb;color:#d1d8dd;font-size:13px;margin:12px 0 0}
 .mg-install-link {display:flex;gap:6px;padding:0 24px}
 .mg-install-link input {min-width:0;flex:auto;border:0;padding:8px;font:600 13px/1 monospace;background:#1b1d2c;color:#ecebf6;box-shadow:none;border-radius:0;width:100%}
-.mg-install-feedback {min-height:31px;padding:5px 24px;font-size:13px;color:#65e4d3;text-align:right}
+.mg-install-bottom {display:flex;align-items:center;gap:10px;padding:4px clamp(16px,4vw,24px) 6px}
+.mg-install-bottom [data-invite-image] {display:inline-flex;gap:5px;align-items:center;flex:none;min-height:44px;text-decoration:none;font:800 14px/1.3 var(--print);color:#76fff2}
+.mg-install-bottom [data-invite-image]:is(:focus-visible,:hover) {color:white;text-decoration:underline;outline-offset:2px}
+.mg-install-feedback {flex:1;line-height:1.45;font-size:13px;color:#cafefe;text-align:right}
 @media (max-width:720px),(max-height:510px) {
   .cover-top .mg-share-game span {display:none}
   .cover-top .mg-share-game {width:36px;padding:0}
@@ -38,8 +41,9 @@ dialog.mg-install-sheet::backdrop {background:#03040be8}
   .mg-install-body figure {display:none}
   .mg-install-head {padding:13px 14px 19px;gap:12px}
   .mg-install-head img {height:45px;width:45px}
-  .mg-install-link {padding:0 16px}
-  .mg-install-link button {padding:7px 10px}
+  .mg-install-link {padding:0 16px;flex-wrap:wrap}
+  .mg-install-link input {flex:0 0 100%;padding:7px 5px;min-height:37px;text-align:center;font:600 clamp(11px,3.2vw,14px)/1.3 Arial,sans-serif}
+  .mg-install-link button {flex:auto;min-height:44px;padding:7px 10px}
 }
 @media (max-height:470px) {
   .mg-install-head {padding:6px 16px 12px}

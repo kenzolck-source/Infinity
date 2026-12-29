@@ -32,7 +32,7 @@ const gate = Promise.withResolvers();
 const prefix = "/Infinity/";
 const paths = new Set(first.files.map(f=>f.url));
 const types = {".js":"text/javascript",".css":"text/css",".html":"text/html",".webmanifest":"application/manifest+json",
-  ".mp4":"video/mp4",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".mp3":"audio/mpeg"};
+  ".mp4":"video/mp4",".jpg":"image/jpeg",".png":"image/png",".webp":"image/webp",".svg":"image/svg+xml",".mp3":"audio/mpeg"};
 const requests = [];
 const movieTransfers = [];
 let current = first, broken = false, unavailable = false;
@@ -151,6 +151,18 @@ try {
   await page.waitForSelector('[data-action="main-god-invite"]');
   assert.equal(requests.includes(movie),false,"Reduced motion must not preload the movie");
   assert.equal(requests.includes(optional),false);
+  await page.locator("[data-mg-install]").first().click();
+  const invite = page.locator(".mg-install-sheet a[data-invite-image]");
+  const file = "src/assets/app/invite.jpg";
+  assert.equal(await invite.getAttribute("href"),"./"+file);
+  assert.equal(await invite.getAttribute("download"),"無限恐怖-試玩邀請.jpg");
+  assert.equal(requests.some(r=>r===file||r==="src/assets/app/cover.jpg"),false);
+  if (!useWebkit) {
+    const [download] = await Promise.all([page.waitForEvent("download"),invite.click()]);
+    assert.equal(download.suggestedFilename(),"無限恐怖-試玩邀請.jpg");
+    assert.equal(digest(readFileSync(await download.path())),digest(read(file)));
+  }
+  await page.locator(".mg-install-sheet [data-cancel]").click();
   const fetchSize = (p,url) => p.evaluate(async path=>(await (await fetch(path)).arrayBuffer()).byteLength,url);
   const wanted = first.files.find(r=>r.url===optional).size;
   assert.equal(await fetchSize(page,optional),wanted);

@@ -122,6 +122,7 @@ function inventory() {
       if (runtime.includes(name) || mentioned(id) || take && mentioned(take)) add(dir + name);
     }
   }
+  for (const image of ["cover.jpg","invite.jpg"]) add(assets + "app/" + image);
   add("src/boot-sw.js", "sw.js");
   const lower = new Set();
   for (const {src, url} of entry.values()) {
@@ -221,7 +222,7 @@ export async function buildMobile(destination) {
     cache.outputs[url] = {source,hash:digest};
     if (metadata.includes(url)) return;
     const boot = url === "index.html" || /^src\/[\w-]+\.(?:js|css|webmanifest)$/.test(url) ||
-      bootArt.has(url) || url === openingScore || url.startsWith(assets + "app/");
+      bootArt.has(url) || url === openingScore || (url.startsWith(assets + "app/") && url.endsWith(".png"));
     const row = {url, size:bytes.length, hash:digest, boot};
     // Safari probes the first bytes, then seeks. Each fetched range is
     // verifiable without buffering the whole opening or a character movie.
