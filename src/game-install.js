@@ -50,7 +50,13 @@
       <div class="mg-install-link"><input aria-label="試玩網址" readonly value="${url}">
         <button type="button" data-copy>複製連結</button>
         ${navigator.share ? '<button type="button" data-share>分享</button>' : ""}
-      </div><div class="mg-install-feedback" role="status"></div>`;
+      </div>
+      <div class="mg-install-bottom">
+        <a data-invite-image href="./src/assets/app/invite.jpg" download="無限恐怖-試玩邀請.jpg" target="_blank" rel="noopener">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v13M7 10l5 5 5-5M3 15v6h18v-6"/></svg>下載邀請圖
+        </a>
+        <div class="mg-install-feedback" role="status"></div>
+      </div>`;
     document.body.append(view);
     const q = sel => view.querySelector(sel);
     const status = text => { q("[role=status]").textContent = text };
