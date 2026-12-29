@@ -7,7 +7,19 @@
 
   global.MainGodAudioManifest = {
     events: {
+      "lobby.zheng": { src:root + "voice-zheng.wav", volume:1, speech:true, cooldown:0, rateJitter:0 },
+      "lobby.zhan": { src:root + "voice-zhan.wav", volume:1, speech:true, cooldown:0, rateJitter:0 },
+      "lobby.zero": { src:root + "voice-zero.wav", volume:1, speech:true, cooldown:0, rateJitter:0 },
+      "lobby.heng": { src:root + "voice-heng.wav", volume:1, speech:true, cooldown:0, rateJitter:0 },
+      "lobby.ying": { src:root + "voice-ying.wav", volume:1, speech:true, cooldown:0, rateJitter:0 },
+      "lobby.burst": { src:root + "voice-burst.wav", volume:1, speech:true, cooldown:0, rateJitter:0 },
       "lobby.chu": { src:root + "voice-chu.wav", volume:1, speech:true, cooldown:0, rateJitter:0 },
+      "page.television": effect("television", 0.72),
+      "page.paper": effect("paper", 0.71, .05),
+      "page.beep": effect("beep", 0.57),
+      "page.crack": effect("crack", 0.94),
+      "page.pulse": effect("pulse", 0.8),
+      "page.rail": effect("rail", 0.32),
       "ui.menu": effect("menu", .47, .03, 0, 95),
       "story.arrival": effect("arrival", .74),
       "story.decision": effect("decision", .62, .025),
@@ -46,6 +58,8 @@
       "combat.defeat": effect("fall", .96, 0, .54)
     },
     music: {
+      "music.opening": score("rift", "彼岸來訊", .53),
+      "music.comic": score("carriage", "末班列車", .81),
       "music.hub": score("sanctum", "歸來的光", .67),
       "music.map": score("descent", "未明航道", .71),
       "music.combat": score("battle", "逆流突圍", .59),

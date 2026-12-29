@@ -70,9 +70,10 @@
     return `./src/assets/generated/${illustrations[key] || key}.png`;
   }
 
-  // Bloodlines and older saves refer to a full filename instead of an item ID.
+  // Imported runs can carry either edition's filename. Resolve its key
+  // against the artwork and format shipped with the current edition.
   function resolve(src) {
-    const match = /^\.\/src\/assets\/generated\/([a-z0-9-]+)\.png$/i.exec(src);
+    const match = /^\.\/src\/assets\/generated\/([a-z0-9-]+)\.(?:png|webp)$/i.exec(src);
     return match ? path(match[1]) : src;
   }
 
@@ -219,7 +220,7 @@
   `);
 
   function framing(src) {
-    const key = src.split("/").pop().replace(/\.png$/, "");
+    const key = src.split("/").pop().replace(/\.(?:png|webp)$/i, "");
     const inset = /^(character|skill)-player-/.test(key) ? "3%" : frames.get(key);
     return inset ? ` style="object-view-box:inset(${inset})"` : "";
   }

@@ -1,0 +1,96 @@
+/* Active party. The captain has a separate control and never takes a field slot. */
+.rift-home .sortie {
+  --portrait:clamp(40px,min(8.55dvh,5.75vw),108px);
+  --cap:clamp(40px,min(6dvh,4.65vw),77px);
+  --tilt:polygon(4% 2%,98% 0,100% 7%,95% 90%,80% 91%,75% 99%,0 96%);
+  position:absolute;z-index:1;left:var(--edge);top:max(88px,12.5dvh);width:min(19vw,34dvh,455px);
+  rotate:-2deg;display:grid;gap:clamp(4px,.64dvh,9px);color:var(--paper);font-family:var(--print);
+}
+.sortie .sigil {width:1.18em;height:1.18em;flex:none;stroke-width:2.3}
+.rift-home .sortie button {position:relative;transition:translate .2s ease,color .2s ease;isolation:isolate}
+.rift-home .sortie button:is(:hover,:focus-visible){z-index:2;translate:5% 0}
+.rift-home .sortie .sortie-captain{
+  display:flex;align-items:center;gap:5%;padding:0 6% 0 0;height:var(--cap);min-width:0;color:var(--paper);
+}
+.sortie-captain:before,.sortie-captain:after {
+  content:"";position:absolute;inset:1% 0 1% 4%;background:linear-gradient(120deg,#50351e,#13131c 52%,#161623);
+  clip-path:polygon(0 6%,51% 0,100% 9%,92% 100%,0 94%);z-index:-1
+}
+.sortie-captain:after{background:#ffcd69;inset:0 1% -2px 0;z-index:-2;translate:1px 1px}
+.sortie-captain>span {display:block;flex:none;width:32%;height:116%;clip-path:polygon(8% 0,100% 0,86% 100%,0 93%);background:#f5c65a;padding:2px}
+.sortie-player {width:100%;height:100%;object-fit:cover;object-position:50% 14%;clip-path:inherit}
+.sortie-captain>b {min-width:0;text-align:left;flex:1;line-height:1.17}
+.sortie-captain small {display:flex;align-items:center;gap:.4em;font-size:clamp(11px,.82vw,17px);font-weight:850;color:#ffdb86;letter-spacing:.12em}
+.sortie-captain strong {display:block;font-size:clamp(14px,1.14vw,25px);font-weight:950;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sortie-captain>.sigil{color:#ffdb86}
+.rift-home .sortie .sortie-head {
+  display:flex;align-items:center;gap:.52em;padding:3px 6% 3px 4%;font-size:clamp(13px,1vw,20px);
+  font-weight:900;line-height:1.1;min-width:0;color:var(--paper);white-space:nowrap;
+}
+.sortie-head::before {content:"";position:absolute;z-index:-1;inset:0 0 0 -2%;background:#080912f7;
+  clip-path:polygon(3% 0,100% 0,95% 99%,85% 91%,0 100%)}
+.sortie-head strong{letter-spacing:.08em}
+.sortie-head span{margin-left:auto;font:italic 1.05em var(--stamp);color:#e9e8e7}
+.sortie-head b {font-size:1.35em;color:var(--spark)}
+.sortie-head>.sigil:last-child{transition:translate .2s;color:var(--spark)}
+.sortie-head:hover>.sigil:last-child{translate:25%}
+.sortie-members {display:grid;gap:max(3px,.38dvh);min-width:0;transform:skewX(-4deg)}
+.sortie[data-density=full] .sortie-members{grid-template-columns:1fr 1fr;gap:.4dvh .25vw}
+.sortie-members button{height:var(--portrait);min-width:0}
+.sortie-members [data-squad-lead] {filter:drop-shadow(2px 3px 0 #05050d) drop-shadow(0 4px 7px #01020896)}
+.sortie-members [data-squad-lead]::before,.sortie-members [data-squad-lead]::after {
+  content:"";position:absolute;inset:0;clip-path:var(--tilt);background:var(--paper);z-index:-1;
+}
+.sortie-members [data-squad-lead]::after{
+  background:var(--stripe);inset:0 -2% 0 -3%;z-index:-2;rotate:-1deg;
+  clip-path:polygon(4% 14%,99% 9%,90% 100%,17% 95%,0 100%,4% 76%,0 71%);
+}
+.sortie-members [data-squad-lead]:nth-child(2n) {translate:1.5% 0;--tilt:polygon(1% 0,79% 0,76% 6%,100% 2%,96% 99%,13% 94%,0 100%,2% 72%)}
+.sortie-members [data-squad-lead][aria-pressed=true]::before {background:var(--spark)}
+.sortie-members [data-squad-lead][aria-pressed=true]::after {background:var(--spark);inset:12% 3% 5% -5%}
+.sortie-stripe {position:absolute;inset:2px 3px;overflow:hidden;clip-path:var(--tilt);background:#11101a;text-align:left}
+.sortie-stripe:before,.sortie-stripe:after,.sortie-stripe i{content:"";position:absolute;inset:0}
+.sortie-stripe:before {background:linear-gradient(102deg,#08091722,#fff4 38%,transparent 61%),var(--stripe);clip-path:polygon(0 0,83% 0,52% 100%,0 100%)}
+.sortie-stripe i {background:radial-gradient(#09091290 .9px,transparent 1px) 0 0/4px 4px;opacity:.8}
+.sortie-stripe:after {background:linear-gradient(106deg,transparent 41%,#050513ee 68%,#0a0c18f7 95%),
+  repeating-linear-gradient(-63deg,transparent 0 17px,#ffffff24 18px 19px,transparent 19px 21px);clip-path:polygon(48% 0,100% 0,100% 100%,39% 100%,49% 75%,43% 74%,63% 18%,46% 23%)}
+.sortie-face {width:72%;height:100%;object-fit:cover;object-position:50% 13%;position:absolute;left:-2%;top:0;transform:skewX(4deg);transition:scale .27s cubic-bezier(.2,.7,.1,1.2);transform-origin:50% 40%}
+.sortie-face.cutout {object-position:50% 12%}
+.sortie-stripe b,.sortie-stripe small{position:absolute;z-index:1;text-shadow:1px 1px 0 black,0 1px 4px black;line-height:1.2}
+.sortie-stripe b {font-size:clamp(14px,min(1.26vw,2.25dvh),28px);font-weight:950;bottom:15%;right:8%;max-width:49%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sortie-stripe small {top:10%;right:7%;color:var(--stripe);font:italic clamp(12px,.86vw,19px)/1 var(--stamp);display:flex;align-items:center;gap:.4em}
+.sortie-stripe small:before {content:"";width:18px;height:.6em;background:repeating-linear-gradient(-57deg,currentColor 0 2px,transparent 2px 4px)}
+.sortie button:is(:hover,:focus-visible) .sortie-face{scale:1.13}
+.sortie button:is(:hover,:focus-visible) .sortie-stripe b {color:var(--spark)}
+.sortie[data-density=full] .sortie-face{left:0;width:100%;object-position:50% 12%}
+.sortie[data-density=full] .sortie-stripe b{font-size:clamp(12px,1vw,20px);right:7%;bottom:6%;max-width:86%}
+.sortie[data-density=full] .sortie-stripe:after{clip-path:none;background:linear-gradient(169deg,transparent 53%,#080817ed)}
+.sortie[data-density=full] .sortie-stripe small{display:none}
+.rift-home .sortie-empty{background:linear-gradient(120deg,#152731d9,#050814dc);border:1px dashed #dce8e7aa;color:var(--spark);display:flex;align-items:center;justify-content:space-evenly;font-size:clamp(12px,1vw,22px)}
+
+.rift-home .rift-footer {justify-content:flex-end}
+@media (orientation:landscape) and (max-height:690px) {
+  .rift-home .sortie {top:13dvh;--portrait:8dvh;--cap:6.2dvh;gap:3px}
+  .sortie-stripe small,.sortie-captain small{display:none}
+  .rift-home .sortie .sortie-head{font-size:11px;padding:2px 6% 2px 4%}
+  .sortie-head .sigil:first-child{display:none}
+  .sortie-captain strong,.sortie-stripe b {font-size:12px}
+}
+@media (orientation:portrait),(max-width:760px) and (min-height:600px) {
+  .rift-home .sortie {width:min(20vw,14dvh);top:max(61px,10dvh);--portrait:min(7.4dvh,14vw);--cap:var(--portrait);gap:3px}
+  .rift-home .sortie .sortie-head{gap:0;justify-content:space-around;font-size:11px}
+  .sortie-head>.sigil,.sortie-stripe small,.sortie-captain .sigil,.sortie-captain strong {display:none}
+  .sortie-head strong{letter-spacing:0;font-size:0}
+  .sortie-head strong::before{content:"出戰";font-size:11px}
+  .sortie-head span{margin:0}
+  .sortie-captain>span{width:100%;height:100%}
+  .sortie-captain>b{position:absolute;bottom:3%;right:5%;text-shadow:0 1px 5px black;background:#000a;padding:1px 3px}
+  .sortie-stripe b,.sortie[data-density=full] .sortie-stripe b{font-size:11px;right:7%;bottom:6%;max-width:91%}
+  .sortie-stripe:after{clip-path:none;background:linear-gradient(169deg,transparent 53%,#080817ed)}
+  .sortie-face {width:100%;left:0;object-position:50% 12%}
+  .sortie[data-density=full] .sortie-members{width:132%}
+  .sortie[data-density=full] .sortie-stripe b{display:none}
+  .sortie[data-density=full] .sortie-face{object-position:50% 10%}
+}
+html[data-motion=full] .sortie-members button{animation:send-squad .44s cubic-bezier(.16,.95,.25,1.14) both;animation-delay:calc(.046s * var(--order,0))}
+@keyframes send-squad {from{opacity:0;transform:translateX(-45%) rotate(6deg)}}

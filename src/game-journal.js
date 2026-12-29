@@ -84,6 +84,7 @@
         dialog.querySelector(".match-count").textContent = count ? `${count} 個結果` : "沒有相符項目";
       };
     }
+    if (!ui.inPractice && (page === "saves" || page === "settings")) global.MainGodSave?.mount(dialog,ui);
     if (!dialog.open) dialog.showModal();
     dialog.querySelector("[aria-pressed=true]")?.scrollIntoView({block:"nearest",inline:"nearest"});
     dialog.querySelector("[data-close]").focus({preventScroll:true});
@@ -92,7 +93,8 @@
   function settings(ui) {
     const mix = audio.getState();
     const ratio = global.BattleCast?.getRatio();
-    return `<div class="settings-list">
+    return `${ui.inPractice ? "" : global.MainGodSave?.markup() || ""}<div class="settings-list">
+      ${global.MainGodInstall?.entry() || ""}
       <section class="mix-board"><h3>聲音設定</h3><button data-mute>${mix.muted ? "開啟聲音" : "靜音"}</button>
         ${[["volume","總音量"],["music","配樂"],["effects","音效"],["voice","大廳語音"]].map(([key,name])=>`
           <label>${name}<input data-bus="${key}" type="range" min="0" max="1" step="0.01" value="${mix[key]}" aria-label="${name}"><output>${Math.round(mix[key]*100)}%</output></label>`).join("")}
@@ -129,16 +131,16 @@
         const raw = ui.readSetting(ui.saveKey(index));
         const current = ui.slot === index;
         let saved;
-        try { saved = current ? ui.state : raw && core.normalizeState(JSON.parse(raw)); } catch {}
+        try { saved = current && !ui.readFailed ? ui.state : raw && (global.MainGodSave ? global.MainGodSave.read(raw) : core.normalizeState(JSON.parse(raw))); } catch {}
         const name = saved?.playerProfile?.name || saved?.onboarding?.draft?.name || (saved?.campaign?.tutorialComplete ? saved.teamName : "");
         const scenario = core.scenariosById[saved?.run?.scenarioId];
         const label = !saved ? raw ? "讀取失敗" : "空白存檔" : name || "白光之前";
-        return `<button data-slot="${index}" ${ui.saveWarning || current || (raw && !saved) ? "disabled" : ""}>
+        return `<button data-slot="${index}" ${!ui.canSwitch || current || (raw !== null && !saved) ? "disabled" : ""}>
           <b>0${index}</b><strong>${ui.escapeHtml(label)}</strong>
           <span>${scenario?.name || (saved?.campaign?.tutorialComplete ? "主神空間" : saved ? "序章" : "")}
           ${saved?.screen === "combat" ? ` · 第 ${saved.turn} 回合` : saved?.campaign?.tutorialComplete ? ` · 已通關 ${saved.campaign.completedScenarios.length}` : ""}</span>
           <em>${current ? "使用中" : raw ? "切換" : "開始"}</em></button>`;
-      }).join("")}</div>`;
+      }).join("")}</div>${global.MainGodSave?.markup() || ""}`;
   }
 
   function guide(ui) {
@@ -150,7 +152,7 @@
       <article><h3>04　防線與異常</h3><p>護甲在下回合開始時清空。壓力達 100 會崩潰，失去 8 生命。燃燒及中毒在敵方行動前造成穿甲傷害，每次分別衰減 2 及 1。封鎖跳過敵人行動，虛弱削減下次攻擊。</p></article>
       <article><h3>05　遠征與回歸</h3><p>正式遠征需要 3 至 6 名出戰者，首次進入異形會從候選人補齊。第一層可以自由選路，之後只能直行或走相鄰路線。契約完全自選，第一步後鎖定。通關可保留戰利品，失敗則失去本次新增的一般牌和裝備，隊員亦可能需要救援。</p></article>
       <article><h3>06　鍵盤操作</h3><p>1 至 9 出牌，左右方向鍵換目標，Q／W／E 發動裂空、結界、超頻。R 結束回合，D 查看手牌，Esc 開啟或關閉選單。</p></article>
-      <article><h3>07　整備與演練</h3><p>點商店插畫翻看詳情，按價錢才會購買。自創強化可點六角圖切換屬性，每 100 點解鎖一階被動。在角色整備中，拖動道具到隊員或支援槽即可換裝。標題頁的演練場提供獨立試用點數，離開或重載後會清空進度。</p></article>
+      <article><h3>07　整備與演練</h3><p>點商店插畫翻看詳情，按價錢才會購買。隊長強化可點六角圖切換屬性，每 100 點解鎖一階被動。在角色整備中，拖動道具到隊員或支援槽即可換裝。標題頁的演練場提供獨立試用點數，離開或重載後會清空進度。</p></article>
       <article><h3>08　主神空間</h3><p>點大廳角色查看檔案，按專屬牌放大原畫或比較強化效果。左右鍵和橫掃可以換人，愛心會固定你喜歡的角色。在主神平台將游標停在楚軒身上，或點對白旁的聲波，就能看他托起眼鏡說話。</p></article>
     </div>`;
   }

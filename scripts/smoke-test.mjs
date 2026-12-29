@@ -12,11 +12,19 @@ import "../src/scenario-fate-deepening-pack.js";
 import "../src/system-encounter-deepening-pack.js";
 import "../src/scenario-rest-scenes-pack.js";
 import "../src/game-core.js";
+import "../src/game-fusion.js";
+import "../src/fusion-arc.js";
+import "../src/fusion-hunt.js";
+import "../src/fusion-echo.js";
+import "../src/game-captain.js";
 import "../src/scenario-stories.js";
 import "../src/game-art.js";
 import "../src/game-scenes.js";
 import "../src/game-cinematics.js";
 import { verifyExpedition } from "./expedition-test.mjs";
+import { verifyFusions } from "./fusion-test.mjs";
+import { verifySaves } from "./save-test.mjs";
+import { verifyCaptain } from "./captain-test.mjs";
 import { verifyStory } from "./story-test.mjs";
 import { verifyStorySetting } from "./story-check.mjs";
 import "../src/audio-manifest.js";
@@ -228,7 +236,9 @@ const requiredAudioEvents = [
   "queen.roar",
   "combat.victory",
   "combat.defeat",
+  "music.opening",
   "music.hub",
+  "music.comic",
   "music.map",
   "music.combat",
   "music.boss",
@@ -242,8 +252,9 @@ for (const entry of Object.values(availableAudioEvents)) {
   assertAudioAsset(entry.src.split("/").pop());
   assert(entry.volume > 0 && entry.volume <= 1, "Every audio event needs a valid mix level.");
 }
-assert(new Set(Object.values(audioManifest.music).map(cue=>cue.src)).size === 4,
-  "The lobby, map, battle and boss each need their own score.");
+assert(new Set(Object.values(audioManifest.music).map(cue=>cue.src)).size === 6,
+  "The title, comic, lobby, map, battle and boss each need their own score.");
+assert(!Object.entries(audioManifest.events).some(([name,cue])=>name.startsWith("page.") && cue.speech), "Comic panels have no dubbing.");
 assert(state.version === 8 && state.screen === "onboarding" && state.onboarding.stage === "invite", "New saves must start at the Windows 98 invitation popup.");
 assert(state.campaign.dynamicDifficulty.failureRelief === 0 && Array.isArray(state.campaign.dynamicDifficulty.randomHistory), "New saves should initialize transparent dynamic difficulty state.");
 const noInviteState = core.answerMainGodInvite(state, "no");
@@ -2114,7 +2125,7 @@ globalThis.document = {
   })
 };
 await import("../src/game-ui.js");
-assert(["出戰部署", "角色整備", "自創強化", "強化商店"].every((label) => renderedHtml.includes(label)), "The hub should render all separated tabs.");
+assert(["出戰部署", "角色整備", "隊長強化", "強化商店"].every((label) => renderedHtml.includes(label)), "The hub should render all separated tabs.");
 assert(renderedHtml.includes("張恆") && renderedHtml.includes("伊莫頓") && renderedHtml.includes("濕婆·甘天") && renderedHtml.includes("灶門炭治郎") && renderedHtml.includes("米卡莎") && renderedHtml.includes("富岡義勇") && renderedHtml.includes("里昂·S·甘迺迪") && renderedHtml.includes("艾達·王") && renderedHtml.includes("褪色者") && renderedHtml.includes("菈妮"), "The roster preparation tab should render the expanded roster.");
 assert(["惡魔隊", "天神隊", "北冰洲隊", "印洲隊", "西海隊", "森洲隊", "傳說主角", "生化危機6", "艾爾登法環"].every((label) => renderedHtml.includes(label)), "Rival, legendary, and game crossover characters should display their faction labels.");
 assert(renderedHtml.includes("roster-source-grid") && renderedHtml.includes("roster-source-section") && renderedHtml.includes("roster-source-hero") && renderedHtml.includes("roster-character-grid"), "Roster preparation should render source hero sections and a three-column character grid.");
@@ -2184,7 +2195,7 @@ fateResultUiState.pending = {
     imageFile: "system-encounter-cyberpunk-layout.png",
     dialogue: [
       { speaker: "楚軒", line: "凡人的智慧啊，只要知道主神怎麼出題，結局就不是唯一答案。" },
-      { speaker: "主角", line: "第 7 人支援已接上。" }
+      { speaker: "主角", line: "隊長支援已接上。" }
     ],
     fatePressure: 66,
     pressureLevel: { label: "高壓" },
@@ -2243,14 +2254,14 @@ uiState.equipmentInventory.push({ instanceId: "ui-support-battery", equipmentId:
 uiState.playerGrowth.supportEquipmentIds = ["ui-support-battery"];
 renderedHtml = "";
 await import("../src/game-ui.js?custom-growth");
-assert(renderedHtml.includes("第 7 人支援") && renderedHtml.includes("血統與裝備槽") && renderedHtml.includes("逆種血核") && renderedHtml.includes("支援裝備 1"), "The custom growth tab should render seventh-support loadout controls.");
+assert(renderedHtml.includes("隊長支援") && renderedHtml.includes("血統與裝備槽") && renderedHtml.includes("逆種血核") && renderedHtml.includes("支援裝備 1"), "The custom growth tab should render seventh-support loadout controls.");
 assert(["變異血統", "一般血統 1", "一般血統 2", "支援裝備 1", "支援裝備 2"].every((label) => renderedHtml.includes(label)), "The seventh-support controls should preserve 1 mutation, 2 normal bloodlines, and 2 support equipment slots.");
 assert(renderedHtml.includes("growth-active-loadout") && renderedHtml.includes("support-pick-card") && renderedHtml.includes("support-slot-card") && renderedHtml.includes("ui-support-battery"), "The custom growth tab should render clickable image loadout cards.");
 const supportSlotOneStart = renderedHtml.indexOf("<strong>支援裝備 1</strong>");
 const supportSlotTwoStart = renderedHtml.indexOf("<strong>支援裝備 2</strong>");
 const supportSlotOneHtml = renderedHtml.slice(supportSlotOneStart, supportSlotTwoStart);
 assert(supportSlotOneHtml.indexOf("戰術能量電池") >= 0 && supportSlotOneHtml.indexOf("高斯手槍") >= 0 && supportSlotOneHtml.indexOf("戰術能量電池") < supportSlotOneHtml.indexOf("高斯手槍"), "Equipped support equipment should render before unequipped equipment in the picker.");
-assert(renderedHtml.includes("支援槽 1") && renderedHtml.includes("戰術能量電池") && renderedHtml.includes("第 7 人支援"), "The growth effect matrix should surface active support equipment and custom support effects.");
+assert(renderedHtml.includes("支援槽 1") && renderedHtml.includes("戰術能量電池") && renderedHtml.includes("隊長支援"), "The growth effect matrix should surface active support equipment and custom support effects.");
 assert(renderedHtml.includes("RPG 六維") && renderedHtml.includes("主神候選池") && renderedHtml.includes("標籤矩陣") && renderedHtml.includes("初階血族") && renderedHtml.includes("伯爵血核") && renderedHtml.includes("6600 點 / 1 支線"), "The custom growth tab should render stats, offers, tag matrix UI, and dual-resource costs.");
 uiState.hubTab = "shop";
 uiState.rewardPoints = 10000;
@@ -2313,7 +2324,7 @@ assert(renderedHtml.indexOf("hand-zone") < renderedHtml.indexOf("command-rail"),
 assert(renderedHtml.includes("combat-status-bar") && renderedHtml.includes("combat-intent-strip") && renderedHtml.includes("抽牌") && renderedHtml.includes("耗盡"), "Combat should render a tactical status bar with energy and pile summaries.");
 assert(renderedHtml.includes("敵我戰術桌") && renderedHtml.indexOf("enemy-line") < renderedHtml.indexOf("party-combat") && renderedHtml.indexOf("party-combat") < renderedHtml.indexOf("hand-zone"), "Combat should keep enemies, party status, and the hand in a close tactical reading order.");
 assert(renderedHtml.includes("target-lock") && renderedHtml.includes("目標鎖定") && renderedHtml.includes("intent-chip") && renderedHtml.includes("selected"), "Combat should surface the selected enemy and intent summary.");
-assert(renderedHtml.includes("modifier-chip-row") && renderedHtml.includes("血統") && renderedHtml.includes("裝備") && renderedHtml.includes("自創支援") && renderedHtml.includes("能量不足：需要"), "Combat cards should render modifier chips and disabled reasons.");
+assert(renderedHtml.includes("modifier-chip-row") && renderedHtml.includes("血統") && renderedHtml.includes("裝備") && renderedHtml.includes("隊長支援") && renderedHtml.includes("能量不足：需要"), "Combat cards should render modifier chips and disabled reasons.");
 assert(renderedHtml.includes('class="game-tooltip"') && renderedHtml.includes("data-tooltip=") && renderedHtml.includes("持有人：鄭吒") && renderedHtml.includes("效果：首張攻擊 +7"), "Combat modifier chips should expose hover tooltips with equipment holder and effect text.");
 assert(renderedHtml.includes("command-rail") && renderedHtml.includes("指揮短欄") && renderedHtml.includes("選中敵人") && renderedHtml.includes("戰場通訊") && renderedHtml.includes("完整戰鬥資料"), "Combat should render a compact command rail with selected target and latest comms before the collapsible details.");
 assert(renderedHtml.includes("戰鬥加成來源") && renderedHtml.includes("高斯手槍") && renderedHtml.includes("戰術能量電池"), "Combat should keep loadout and seventh-support rows inside the collapsible effect matrix.");
@@ -2367,5 +2378,8 @@ assert(renderedHtml.includes("奇遇結局") && renderedHtml.includes("獎勵") 
 
 verifyStory({ core, data, launchEventForScenario, launchOpeningFateEvent });
 verifyStorySetting(core);
+verifyCaptain({core,data});
+await verifyFusions();
+await verifySaves();
 verifyExpedition({ core, data, createCreatedPlayerState, createCompletedTutorialState, finishScenario, winCombat, addCharacter });
 console.log("Campaign, factions, rival mechanics, bloodlines, combat statuses, equipment, hub tabs, migration, direct HTML, expedition contracts, resonance, art and recovery tests passed.");

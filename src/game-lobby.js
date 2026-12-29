@@ -3,7 +3,7 @@
   const core = global.MainGodCore;
   const data = global.MainGodData;
   const audio = global.MainGodAudio;
-  const featured = ["chu-xuan","zhan-lan","zheng-zha","zero"];
+  const featured = ["chu-xuan","zhan-lan","zheng-zha","zero","zhang-heng","zhao-yingkong"];
   const portraits = new Set(featured);
   const order = [...featured, ...data.characters.map(m => m.id).filter(id => !featured.includes(id))];
   const gates = [
@@ -78,7 +78,7 @@
         </div>
         <div class="rift-voice-row">
           <button class="rift-quote" data-line aria-label="下一句對白"><span aria-live="polite">${esc(lines(id)[line] || "")}</span></button>
-          ${inHall && id === "chu-xuan" ? `<button class="rift-voice" data-voice aria-label="播放楚軒的語音" title="播放角色語音">
+          ${inHall && (global.MainGodLobbyFilm?.has?.(id) ?? id === "chu-xuan") ? `<button class="rift-voice" data-voice="${id}" aria-label="播放${esc(name)}的語音" title="播放角色語音">
             <svg aria-hidden="true" viewBox="0 0 28 26" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">${[3,7,11,5,9,3].map((h,i)=>`<path d="M${4+i*4} ${13-h}v${h*2}"/>`).join("")}</svg>
           </button>` : ""}
         </div>
@@ -86,6 +86,34 @@
           <button data-step="-1" aria-label="上一位角色">${icon("next")}</button>
           <button data-pick>${icon("deck")}更換展示</button>
           <button data-step="1" aria-label="下一位角色">${icon("next")}</button>
+        </div>
+      </section>`;
+    }
+    function squad(state, team, lead) {
+      const skipper = state.party.find(m=>m.id==="player-avatar");
+      const captainName = skipper?.name || state.playerProfile?.name || (state.campaign?.tutorialComplete ? "輪迴者" : "");
+      const profile = state.playerProfile || skipper?.playerProfile;
+      const portrait = profile?.professionId && profile?.gender ? art.professionArt(profile.professionId,profile.gender)
+        : "./src/assets/generated/character-player-avatar.png";
+      const colors = {"zheng-zha":"#ff354a","zhan-lan":"#47e8e5","zero":"#f1b856","chu-xuan":"#6ce0ff","zhang-heng":"#9ed65d","zhao-yingkong":"#d796ff"};
+      const count = team.length;
+      const path = global.MainGodCaptain?.describe?.(state);
+      return `<section class="sortie" aria-label="隊長與出戰隊伍" data-party-size="${count}" data-density="${count>3?'full':'brief'}">
+        ${captainName ? `<button type="button" class="sortie-captain" data-action="lobby-panel" data-destination="growth" data-captain-open="true" title="${esc(path?.ready ? path.legendName : "隊長強化")}" aria-label="隊長${esc(captainName)}，查看隊長強化">
+          <span>${image(portrait,"","sortie-player",false)}</span>
+          <b><small>${icon("boss")}隊長</small><strong>${esc(captainName)}</strong></b>
+          ${icon("surge")}
+        </button>` : ""}
+        <button class="sortie-head" data-action="lobby-panel" data-destination="roster" aria-label="查看出戰隊伍，${count}人，最多六人">
+          ${icon("battle")}<strong>出戰隊伍</strong><span><b>${count}</b> / 6</span>${icon("next")}
+        </button>
+        <div class="sortie-members">
+          ${team.map((m,i)=>`<button type="button" data-squad-lead="${esc(m.id)}" aria-label="展示${esc(m.name)}" aria-pressed="${lead===m.id}" title="${esc(m.name)}　·　${esc(m.role || core.charactersById[m.id]?.role || "")}"
+                style="--stripe:${colors[m.id] || ["#e0516a","#78d5f0","#ffb168","#b88cff","#a5d168","#ef70c4"][i]};--order:${i}">
+              <span class="sortie-stripe"><i></i>${image(face(m.id),"","sortie-face"+(portraits.has(m.id)?" cutout":""),false)}
+                <b>${esc(m.name)}</b><small>0${i+1}</small></span>
+            </button>`).join("") || `<button class="sortie-empty" data-action="lobby-panel" data-destination="${state.party.some(m=>m.id!=="player-avatar")?"roster":"deployment"}">
+              ${icon("battle")}<b>${state.party.some(m=>m.id!=="player-avatar")?"編入隊員":"出發前集結隊員"}</b>${icon("next")}</button>`}
         </div>
       </section>`;
     }
@@ -110,16 +138,10 @@
           </div>
           <nav class="top-tools" aria-label="聲音與設定">${soundButton()}${toolButton("settings","設定","settings",true)}</nav>
         </header>
-        <button class="rift-squad" data-action="lobby-panel" data-destination="roster" aria-label="查看出戰隊伍">
-          ${team.length?team.map(m=>image(face(m.id),m.name,"rift-face",false)).join("") : icon("battle")}
-          <span><b>${team.length}</b> / 6　出戰</span>
-        </button>
+        ${squad(state,team,id)}
         ${identity(id,true)}
         ${menu()}
         <footer class="rift-foot">
-          <button class="rift-mini" data-action="show-cast" data-character-id="${id}" aria-label="查看${esc(nameOf(id))}的戰鬥動作">
-            <span class="cast-preview" data-actor="${id}" aria-hidden="true"></span>
-          </button>
           <nav class="rift-dock" aria-label="大廳捷徑">
             <button class="nav-tool" data-scene-swap aria-label="切換大廳背景" title="切換大廳背景" aria-pressed="${scene() === "city"}">${icon("landscape")}場景</button>
             ${toolButton("deck","牌組")}${toolButton("films","技能影片")}${toolButton("atlas","劇本圖鑑")}${state.practice ? toolButton("guide","指南") : toolButton("records","戰紀")}
@@ -202,6 +224,11 @@
           changeLead(selected(),false,"[data-favorite]");
         } else changeLead(selected(),true,"[data-favorite]");
       };
+      home.querySelectorAll("[data-squad-lead]").forEach(tile=>tile.onclick = () => {
+        const id = tile.dataset.squadLead;
+        if (id === selected()) return home.querySelector(".rift-inspect")?.click();
+        changeLead(id,false,'[data-squad-lead="' + id + '"]');
+      });
       home.querySelectorAll("[data-step]").forEach(button=>button.onclick = () => step(Number(button.dataset.step)));
       home.querySelector("[data-line]").onclick = event => {
         const quotes = lines(selected());
@@ -226,9 +253,9 @@
         }
       };
     }
-    function previewChu(active) {
+    function previewChu(active, id="chu-xuan") {
       scenePreview = active ? "platform" : "";
-      browsing = active ? "chu-xuan" : "";
+      browsing = active && portraits.has(id) ? id : "";
       line = 0;
     }
     function reset() { browsing = ""; line = 0; }

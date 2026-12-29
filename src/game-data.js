@@ -170,18 +170,18 @@
   };
 
   const customTags = [
-    { id: "vampire-seed", name: "初階血族", family: "血族", tier: "B", cost: 2400, art: "./src/assets/generated/skill-blood-awakening.png", text: "暴擊倍率 1.5；攻擊後恢復自創角色 2 生命。", effects: { criticalMultiplier: 1.5, healOwnerOnAttack: 2 } },
-    { id: "vampire-count", name: "伯爵血核", family: "血族", tier: "A", cost: 6600, art: "./src/assets/generated/character-zheng-zha.png", text: "攻擊帶狀態的敵人傷害 +4，暴擊倍率 1.8。", effects: { statusExploitBonus: 4, criticalMultiplier: 1.8 } },
+    { id: "vampire-seed", name: "初階血族", family: "血族", tier: "B", cost: 2400, art: "./src/assets/generated/skill-blood-awakening.png", text: "暴擊倍率 1.5。每打出一張攻擊牌，全隊恢復 2 生命。", effects: { criticalMultiplier: 1.5, healOwnerOnAttack: 2 } },
+    { id: "vampire-count", name: "伯爵血核", family: "血族", tier: "A", cost: 6600, art: "./src/assets/generated/character-zheng-zha.png", text: "單體攻擊命中帶狀態敵人時傷害 +4，暴擊倍率 1.8。", effects: { statusExploitBonus: 4, criticalMultiplier: 1.8 } },
     { id: "inner-qi-breath", name: "內功吐納", family: "內功", tier: "B", cost: 2200, art: "./src/assets/generated/skill-jy-yiyang-finger.png", text: "回合開始全隊獲得 2 護甲；每回合第一張戰術牌抽 1 張。", effects: { turnBlockAll: 2, firstTacticDraw: 1 } },
     { id: "nine-yang-mantra", name: "九陽心法", family: "武俠心法", tier: "A", cost: 7000, art: "./src/assets/generated/source-cover-jinyong.png", text: "回合開始全隊恢復 2 生命並降低 1 壓力。", effects: { turnHealAll: 2, turnReduceStressAll: 1 } },
     { id: "dugu-sword-intent", name: "獨孤劍意", family: "武俠心法", tier: "A", cost: 7600, art: "./src/assets/generated/skill-jy-dugu-nine-swords.png", text: "每回合第一張攻擊牌穿甲；所有攻擊牌傷害 +2。", effects: { firstAttackPierce: 1, attackBonus: 2 } },
     { id: "spider-sense", name: "蜘蛛感應", family: "蜘蛛強化", tier: "B", cost: 2600, art: "./src/assets/generated/skill-er-bloodhound-step.png", text: "開場獲得 1 次閃避；第一回合手牌 +1。", effects: { openingEvade: 1, openingDraw: 1 } },
-    { id: "spider-web-combo", name: "蛛絲連擊", family: "蜘蛛強化", tier: "A", cost: 6800, art: "./src/assets/generated/skill-odm-dual-blade-slash.png", text: "每回合第 3 張牌抽 1 張；自創角色獲得 1 次閃避。", effects: { thirdCardDraw: 1, thirdCardEvadeOwner: 1 } },
+    { id: "spider-web-combo", name: "蛛絲連擊", family: "蜘蛛強化", tier: "A", cost: 6800, art: "./src/assets/generated/skill-odm-dual-blade-slash.png", text: "每回合第 3 張牌抽 1 張，全隊各獲得 1 次閃避。", effects: { thirdCardDraw: 1, thirdCardEvadeOwner: 1 } },
     { id: "super-soldier-serum", name: "超級血清", family: "超級血清", tier: "B", cost: 3000, art: "./src/assets/generated/character-steve-rogers.png", text: "最大生命 +10；回合開始全隊獲得 2 護甲。", effects: { maxHp: 10, turnBlockAll: 2 } },
     { id: "gamma-rage-cell", name: "伽瑪怒細胞", family: "超級血清", tier: "A", cost: 7600, art: "./src/assets/generated/character-bruce-banner-hulk.png", text: "所有攻擊牌傷害 +3；回合開始全隊壓力 +1。", effects: { attackBonus: 3, turnStressAll: 1 } },
     { id: "t-virus-adaptation", name: "T病毒適應", family: "病毒", tier: "B", cost: 2600, art: "./src/assets/generated/scenario-resident-evil-6-c-virus.png", text: "每回合第一張攻擊牌使命中目標中毒 4 點。", effects: { firstAttackPoison: 4 } },
-    { id: "g-virus-regeneration", name: "G病毒再生", family: "病毒", tier: "A", cost: 7200, art: "./src/assets/generated/skill-sherry-g-virus-regeneration.png", text: "回合開始自創角色恢復 4 生命；最大生命 +10。", effects: { turnHealOwner: 4, maxHp: 10 } },
-    { id: "c-virus-antibody", name: "C病毒抗體", family: "病毒", tier: "A", cost: 7400, art: "./src/assets/generated/equipment-c-virus-antibody-serum.png", text: "攻擊帶狀態敵人傷害 +5；回合開始全隊恢復 1 生命。", effects: { statusExploitBonus: 5, turnHealAll: 1 } },
+    { id: "g-virus-regeneration", name: "G病毒再生", family: "病毒", tier: "A", cost: 7200, art: "./src/assets/generated/skill-sherry-g-virus-regeneration.png", text: "最大生命 +10。回合開始時全隊恢復 4 生命。", effects: { turnHealOwner: 4, maxHp: 10 } },
+    { id: "c-virus-antibody", name: "C病毒抗體", family: "病毒", tier: "A", cost: 7400, art: "./src/assets/generated/equipment-c-virus-antibody-serum.png", text: "單體攻擊命中帶狀態敵人時傷害 +5。回合開始全隊恢復 1 生命。", effects: { statusExploitBonus: 5, turnHealAll: 1 } },
     { id: "toxin-craft", name: "毒素調製", family: "毒素", tier: "B", cost: 2300, art: "./src/assets/generated/enemy-jy-poison-cultist.png", text: "所有攻擊牌使命中目標中毒 2 點。", effects: { attackPoison: 2 } },
     { id: "black-flame-seed", name: "黑炎火種", family: "燃燒", tier: "B", cost: 2800, art: "./src/assets/generated/skill-black-flame-annihilation.png", text: "每回合第一張攻擊牌使命中目標燃燒 4 點。", effects: { firstAttackBurn: 4 } },
     { id: "hinokami-breath", name: "火之神神樂", family: "呼吸法", tier: "A", cost: 7800, art: "./src/assets/generated/skill-hinokami-water-dragon.png", text: "攻擊牌傷害 +2，第一張攻擊牌額外燃燒 6 點。", effects: { attackBonus: 2, firstAttackBurn: 6 } },
@@ -200,9 +200,9 @@
     { id: "flame-alchemy-array", name: "焰之鍊成陣", family: "鍊金術", tier: "A", cost: 7800, art: "./src/assets/generated/skill-roy-flame-alchemy.png", text: "每回合第一張攻擊牌燃燒 +6；攻擊牌傷害 +1。", effects: { firstAttackBurn: 6, attackBonus: 1 } },
     { id: "alkahestry-circulation", name: "煉丹術循環", family: "鍊金術", tier: "B", cost: 3600, art: "./src/assets/generated/skill-fma-alkahestry-rebuild.png", text: "回合開始全隊恢復 1 生命並獲得 2 護甲。", effects: { turnHealAll: 1, turnBlockAll: 2 } },
     { id: "nen-ren", name: "念能力·練", family: "念能力", tier: "B", cost: 2900, art: "./src/assets/generated/skill-jajanken-covenant.png", text: "所有攻擊牌傷害 +1；回合開始全隊護甲 +1。", effects: { attackBonus: 1, turnBlockAll: 1 } },
-    { id: "nen-gyo", name: "念能力·凝", family: "念能力", tier: "A", cost: 7000, art: "./src/assets/generated/character-gon-freecss.png", text: "攻擊帶狀態敵人傷害 +4；第一張攻擊牌穿甲。", effects: { statusExploitBonus: 4, firstAttackPierce: 1 } },
+    { id: "nen-gyo", name: "念能力·凝", family: "念能力", tier: "A", cost: 7000, art: "./src/assets/generated/character-gon-freecss.png", text: "單體攻擊命中帶狀態敵人時傷害 +4。第一張攻擊牌穿甲。", effects: { statusExploitBonus: 4, firstAttackPierce: 1 } },
     { id: "dual-blade-system", name: "二刀流系統", family: "遊戲技能", tier: "A", cost: 7600, art: "./src/assets/generated/character-kirito-kazuto.png", text: "每回合第 2 張牌追加 5 穿甲傷害；第 3 張牌抽 1 張。", effects: { secondCardDamage: 5, thirdCardDraw: 1 } },
-    { id: "devil-trigger", name: "魔人化", family: "惡魔獵人", tier: "A", cost: 8200, art: "./src/assets/generated/skill-sin-devil-trigger.png", text: "暴擊倍率 1.8；攻擊後自創角色恢復 3 生命。", effects: { criticalMultiplier: 1.8, healOwnerOnAttack: 3 } },
+    { id: "devil-trigger", name: "魔人化", family: "惡魔獵人", tier: "A", cost: 8200, art: "./src/assets/generated/skill-sin-devil-trigger.png", text: "暴擊倍率 1.8。每打出一張攻擊牌，全隊恢復 3 生命。", effects: { criticalMultiplier: 1.8, healOwnerOnAttack: 3 } },
     { id: "royal-guard-style", name: "皇家防禦風格", family: "惡魔獵人", tier: "B", cost: 3400, art: "./src/assets/generated/skill-guard-stance.png", text: "開場全隊護甲 +5；每回合第一張防護牌使敵人虛弱 3 點。", effects: { openingBlockAll: 5, firstGuardWeakAll: 3 } },
     { id: "elden-rune-graft", name: "大盧恩接枝", family: "交界地", tier: "S", cost: 13000, art: "./src/assets/generated/character-tarnished-elden-lord.png", text: "第一回合能量 +1，最大生命 +20，回合開始壓力 +1。", effects: { openingEnergy: 1, maxHp: 20, turnStressAll: 1 } },
     { id: "bloodhound-step", name: "獵犬步伐", family: "交界地", tier: "A", cost: 7600, art: "./src/assets/generated/skill-er-bloodhound-step.png", text: "第一回合可額外免費打出 1 張手牌；開場閃避 +1。", effects: { openingFreePlays: 1, openingEvade: 1 } },
@@ -212,17 +212,17 @@
     { id: "limit-break", name: "極限技槽", family: "魔晄", tier: "S", cost: 12400, art: "./src/assets/generated/skill-ff7-omnislash.png", text: "每回合第 5 張牌造成 10 穿甲傷害並抽 1 張。", effects: { fifthCardDamageAll: 10, fifthCardDraw: 1 } },
     { id: "jaeger-drift", name: "獵人機甲漂移", family: "機甲同步", tier: "A", cost: 8200, art: "./src/assets/generated/scenario-pacific-rim-breach.png", text: "開場全隊護甲 +8；第一回合能量 +1。", effects: { openingBlockAll: 8, openingEnergy: 1 } },
     { id: "war-rig-fury", name: "戰爭車狂飆", family: "荒原", tier: "B", cost: 3300, art: "./src/assets/generated/scenario-fury-road-war-rig.png", text: "第一回合手牌 +1；每回合第 3 張牌全隊護甲 +3。", effects: { openingDraw: 1, thirdCardBlockAll: 3 } },
-    { id: "predator-mark", name: "鐵血熱視標記", family: "獵手科技", tier: "A", cost: 7600, art: "./src/assets/generated/scenario-avp-pyramid.png", text: "攻擊帶狀態敵人傷害 +6；第一張攻擊牌穿甲。", effects: { statusExploitBonus: 6, firstAttackPierce: 1 } },
+    { id: "predator-mark", name: "鐵血熱視標記", family: "獵手科技", tier: "A", cost: 7600, art: "./src/assets/generated/scenario-avp-pyramid.png", text: "單體攻擊命中帶狀態敵人時傷害 +6。第一張攻擊牌穿甲。", effects: { statusExploitBonus: 6, firstAttackPierce: 1 } },
     { id: "xenomorph-adrenal", name: "異形腎上腺", family: "異形", tier: "B", cost: 3000, art: "./src/assets/generated/enemy-alien-warrior.png", text: "每回合第 2 張牌追加 4 穿甲傷害；回合開始壓力 +1。", effects: { secondCardDamage: 4, turnStressAll: 1 } }
   ];
 
   const customMutations = [
-    { id: "blood-virus-core", name: "逆種血核", requiredTags: ["vampire-seed", "t-virus-adaptation"], art: "./src/assets/generated/enemy-re6-bloodshot-pack.png", text: "毒素與血族互相餵養：攻擊中毒敵人時傷害 +8 並恢復 4 生命。", effects: { statusExploitBonus: 8, healOwnerOnAttack: 4 } },
-    { id: "daywalker-symbiote", name: "日行共生體", requiredTags: ["vampire-count", "devil-trigger"], art: "./src/assets/generated/skill-venom-hive.png", text: "血族暴擊被惡魔化包覆：暴擊倍率提升至 2.3，攻擊後恢復 4 生命。", effects: { criticalMultiplier: 2.3, healOwnerOnAttack: 4 } },
-    { id: "spider-qi-step", name: "蛛影凌波", requiredTags: ["spider-sense", "inner-qi-breath"], art: "./src/assets/generated/skill-er-bloodhound-step.png", text: "第 3 張牌額外抽 1 張，並讓自創角色再獲得 1 次閃避。", effects: { thirdCardDraw: 1, thirdCardEvadeOwner: 1 } },
+    { id: "blood-virus-core", name: "逆種血核", requiredTags: ["vampire-seed", "t-virus-adaptation"], art: "./src/assets/generated/enemy-re6-bloodshot-pack.png", text: "單體攻擊命中帶有中毒、燃燒、封鎖或虛弱的敵人時傷害 +8。每打出一張攻擊牌，全隊恢復 4 生命。", effects: { statusExploitBonus: 8, healOwnerOnAttack: 4 } },
+    { id: "daywalker-symbiote", name: "日行共生體", requiredTags: ["vampire-count", "devil-trigger"], art: "./src/assets/generated/skill-venom-hive.png", text: "暴擊倍率提升至 2.3。每打出一張攻擊牌，全隊恢復 4 生命。", effects: { criticalMultiplier: 2.3, healOwnerOnAttack: 4 } },
+    { id: "spider-qi-step", name: "蛛影凌波", requiredTags: ["spider-sense", "inner-qi-breath"], art: "./src/assets/generated/skill-er-bloodhound-step.png", text: "每回合第 3 張牌額外抽 1 張，全隊各獲得 1 次閃避。", effects: { thirdCardDraw: 1, thirdCardEvadeOwner: 1 } },
     { id: "spider-sharingan-web", name: "預判蛛網", requiredTags: ["spider-sense", "sharingan-prediction"], art: "./src/assets/generated/skill-probability-swindle.png", text: "開場閃避 +1；第一張戰術牌使所有敵人虛弱 5 點。", effects: { openingEvade: 1, firstTacticWeakAll: 5 } },
     { id: "super-gamma-warform", name: "戰場綠巨化", requiredTags: ["super-soldier-serum", "gamma-rage-cell"], art: "./src/assets/generated/skill-hulk-smash-leap.png", text: "最大生命 +30，攻擊牌傷害 +4，但回合開始全隊壓力 +1。", effects: { maxHp: 30, attackBonus: 4, turnStressAll: 1 } },
-    { id: "black-sun-breath", name: "黑日呼吸", requiredTags: ["black-flame-seed", "hinokami-breath"], art: "./src/assets/generated/skill-flame-breathing-unknown-fire.png", text: "第一張攻擊牌燃燒 +10；燃燒中的敵人受到攻擊時額外 +5 傷害。", effects: { firstAttackBurn: 10, statusExploitBonus: 5 } },
+    { id: "black-sun-breath", name: "黑日呼吸", requiredTags: ["black-flame-seed", "hinokami-breath"], art: "./src/assets/generated/skill-flame-breathing-unknown-fire.png", text: "每回合第一張攻擊牌燃燒 +10。單體攻擊命中帶狀態敵人時傷害 +5。", effects: { firstAttackBurn: 10, statusExploitBonus: 5 } },
     { id: "marked-nichirin", name: "斑紋赫刀", requiredTags: ["nichirin-focus", "demon-slayer-mark"], art: "./src/assets/generated/character-tanjiro-kamado.png", text: "第一張攻擊牌穿甲且暴擊倍率至少 2.2。", effects: { firstAttackPierce: 1, criticalMultiplier: 2.2 } },
     { id: "ackerman-titan-break", name: "阿克曼反巨人骨架", requiredTags: ["titan-shifter", "ackerman-instinct"], art: "./src/assets/generated/character-levi-ackerman.png", text: "第 2 張牌追加 10 穿甲傷害；開場閃避 +1。", effects: { secondCardDamage: 10, openingEvade: 1 } },
     { id: "sage-nine-tail", name: "仙狐查克拉", requiredTags: ["nine-tail-chakra", "nen-ren"], art: "./src/assets/generated/skill-kurama-rasenshuriken.png", text: "第一回合能量 +1；第 5 張牌抽 1 張並造成 6 穿甲傷害。", effects: { openingEnergy: 1, fifthCardDraw: 1, fifthCardDamageAll: 6 } },
@@ -230,19 +230,19 @@
     { id: "nika-observation", name: "尼卡見聞色", requiredTags: ["observation-haki", "rubber-body"], art: "./src/assets/generated/character-luffy-nika.png", text: "開場手牌 +2、閃避 +1，回合開始壓力 -1。", effects: { openingDraw: 2, openingEvade: 1, turnReduceStressAll: 1 } },
     { id: "saiyan-limit", name: "賽亞極限突破", requiredTags: ["saiyan-battle-blood", "limit-break"], art: "./src/assets/generated/character-son-goku.png", text: "攻擊牌傷害 +6；第 5 張牌造成 12 穿甲傷害。", effects: { attackBonus: 6, fifthCardDamageAll: 12 } },
     { id: "truth-rune-array", name: "真理盧恩陣", requiredTags: ["truth-gate-alchemy", "elden-rune-graft"], art: "./src/assets/generated/enemy-er-radagon-elden-beast.png", text: "第一張戰術牌抽 2 張並獲得 1 能量；最大生命 +15。", effects: { firstTacticDraw: 2, firstTacticEnergy: 1, maxHp: 15 } },
-    { id: "flame-truth-array", name: "焰真理鍊成陣", requiredTags: ["truth-gate-alchemy", "flame-alchemy-array"], art: "./src/assets/generated/skill-roy-flame-alchemy.png", text: "第一張戰術牌抽 2 張；第一張攻擊牌燃燒 +10，攻擊燃燒敵人時傷害 +4。", effects: { firstTacticDraw: 2, firstAttackBurn: 10, statusExploitBonus: 4 } },
+    { id: "flame-truth-array", name: "焰真理鍊成陣", requiredTags: ["truth-gate-alchemy", "flame-alchemy-array"], art: "./src/assets/generated/skill-roy-flame-alchemy.png", text: "每回合第一張戰術牌抽 2 張，第一張攻擊牌燃燒 +10。單體攻擊命中帶狀態敵人時傷害 +4。", effects: { firstTacticDraw: 2, firstAttackBurn: 10, statusExploitBonus: 4 } },
     { id: "dragon-vein-alchemy", name: "龍脈等價循環", requiredTags: ["alkahestry-circulation", "inner-qi-breath"], art: "./src/assets/generated/skill-fma-alkahestry-rebuild.png", text: "回合開始全隊恢復 2 生命並獲得 4 護甲；第一張戰術牌抽 1 張。", effects: { turnHealAll: 2, turnBlockAll: 4, firstTacticDraw: 1 } },
     { id: "devil-bloodhound", name: "魔人獵犬步", requiredTags: ["devil-trigger", "bloodhound-step"], art: "./src/assets/generated/skill-devil-breaker-buster.png", text: "開場閃避 +2；第一回合額外免費打出 1 張牌。", effects: { openingEvade: 2, openingFreePlays: 1 } },
     { id: "darkmoon-truth", name: "暗月真理門", requiredTags: ["dark-moon-rite", "truth-gate-alchemy"], art: "./src/assets/generated/character-ranni-dark-moon.png", text: "第一張戰術牌使敵人虛弱 6 點、抽 2 張，並獲得 1 能量。", effects: { firstTacticWeakAll: 6, firstTacticDraw: 2, firstTacticEnergy: 1 } },
     { id: "scarlet-symbiote", name: "猩紅共生花", requiredTags: ["scarlet-rot-bloom", "toxin-craft"], art: "./src/assets/generated/skill-er-scarlet-aeonia.png", text: "所有攻擊中毒 +5；毒與燃燒同時存在時額外腐蝕 6 傷害。", effects: { attackPoison: 5, poisonBurnDeepen: 6 } },
     { id: "mako-devil-drive", name: "魔晄魔人驅動", requiredTags: ["mako-infusion", "devil-trigger"], art: "./src/assets/generated/source-cover-ff7.png", text: "第一回合能量 +1；暴擊倍率至少 2。", effects: { openingEnergy: 1, criticalMultiplier: 2 } },
     { id: "jaeger-super-serum", name: "超級士兵漂移", requiredTags: ["jaeger-drift", "super-soldier-serum"], art: "./src/assets/generated/scenario-pacific-rim-breach.png", text: "開場護甲 +12、能量 +1，最大生命 +10。", effects: { openingBlockAll: 12, openingEnergy: 1, maxHp: 10 } },
-    { id: "predator-war-rig", name: "荒原獵手車隊", requiredTags: ["war-rig-fury", "predator-mark"], art: "./src/assets/generated/scenario-fury-road-war-rig.png", text: "第一回合手牌 +1；攻擊帶狀態敵人傷害 +8。", effects: { openingDraw: 1, statusExploitBonus: 8 } },
+    { id: "predator-war-rig", name: "荒原獵手車隊", requiredTags: ["war-rig-fury", "predator-mark"], art: "./src/assets/generated/scenario-fury-road-war-rig.png", text: "第一回合手牌 +1。單體攻擊命中帶狀態敵人時傷害 +8。", effects: { openingDraw: 1, statusExploitBonus: 8 } },
     { id: "corrosive-blackfire", name: "腐蝕黑火", requiredTags: ["toxin-craft", "black-flame-seed"], art: "./src/assets/generated/enemy-black-flame-shard.png", text: "攻擊同時附加毒與燃燒；雙狀態每回合額外腐蝕 5 傷害。", effects: { attackPoison: 2, attackBurn: 2, poisonBurnDeepen: 5 } },
     { id: "jiuyang-dugu", name: "九陽獨孤體", requiredTags: ["nine-yang-mantra", "dugu-sword-intent"], art: "./src/assets/generated/skill-jy-dugu-nine-swords.png", text: "攻擊牌傷害 +4；回合開始全隊恢復 2 生命。", effects: { attackBonus: 4, turnHealAll: 2 } },
     { id: "royal-ackerman", name: "皇家阿克曼反制", requiredTags: ["royal-guard-style", "ackerman-instinct"], art: "./src/assets/generated/character-mikasa-ackerman.png", text: "開場護甲 +8；第 2 張牌追加 8 穿甲傷害。", effects: { openingBlockAll: 8, secondCardDamage: 8 } },
-    { id: "c-g-virus-stabilized", name: "C/G病毒穩定株", requiredTags: ["g-virus-regeneration", "c-virus-antibody"], art: "./src/assets/generated/equipment-c-virus-antibody-serum.png", text: "最大生命 +20；回合開始全隊恢復 2 生命，自創角色額外恢復 4。", effects: { maxHp: 20, turnHealAll: 2, turnHealOwner: 4 } },
-    { id: "xeno-predator-hunt", name: "異形獵殺本能", requiredTags: ["xenomorph-adrenal", "predator-mark"], art: "./src/assets/generated/scenario-avp-pyramid.png", text: "第 2 張牌追加 8 穿甲傷害；攻擊帶狀態敵人傷害 +5。", effects: { secondCardDamage: 8, statusExploitBonus: 5 } }
+    { id: "c-g-virus-stabilized", name: "C/G病毒穩定株", requiredTags: ["g-virus-regeneration", "c-virus-antibody"], art: "./src/assets/generated/equipment-c-virus-antibody-serum.png", text: "最大生命 +20。回合開始時全隊恢復 6 生命。", effects: { maxHp: 20, turnHealAll: 2, turnHealOwner: 4 } },
+    { id: "xeno-predator-hunt", name: "異形獵殺本能", requiredTags: ["xenomorph-adrenal", "predator-mark"], art: "./src/assets/generated/scenario-avp-pyramid.png", text: "第 2 張牌追加 8 穿甲傷害。單體攻擊命中帶狀態敵人時傷害 +5。", effects: { secondCardDamage: 8, statusExploitBonus: 5 } }
   ];
 
   const playerProfessionCards = [
@@ -1863,7 +1863,7 @@
   );
   customMutations.push(
     { id: "geo-qi-contract", name: "岩契內息", requiredTags: ["geo-adeptus-contract", "inner-qi-breath"], art: "./src/assets/generated/skill-zhongli-planet-befall.png", text: "開場護甲 +16；回合開始全隊恢復 2 生命並獲得 4 護甲。", effects: { openingBlockAll: 16, turnHealAll: 2, turnBlockAll: 4 } },
-    { id: "hydro-blackfire-delusion", name: "邪眼黑火", requiredTags: ["hydro-fatui-delusion", "black-flame-seed"], art: "./src/assets/generated/enemy-genshin-childe-foul-legacy.png", text: "攻擊同時附加燃燒與中毒；攻擊帶狀態敵人時傷害 +7。", effects: { attackBurn: 3, attackPoison: 3, statusExploitBonus: 7 } },
+    { id: "hydro-blackfire-delusion", name: "邪眼黑火", requiredTags: ["hydro-fatui-delusion", "black-flame-seed"], art: "./src/assets/generated/enemy-genshin-childe-foul-legacy.png", text: "攻擊同時附加燃燒與中毒。單體攻擊命中帶狀態敵人時傷害 +7。", effects: { attackBurn: 3, attackPoison: 3, statusExploitBonus: 7 } },
     { id: "qixing-sharingan-board", name: "七星預判棋盤", requiredTags: ["liyue-qixing-command", "sharingan-prediction"], art: "./src/assets/generated/skill-ningguang-jade-chamber.png", text: "開場抽 2 張牌；第一張戰術牌使所有敵人虛弱 5 點。", effects: { openingDraw: 2, firstTacticWeakAll: 5 } }
   );
 
@@ -1956,7 +1956,7 @@
   );
   customMutations.push(
     { id: "electro-sharingan-judgment", name: "雷瞳裁決", requiredTags: ["electro-vision-inazuma", "sharingan-prediction"], art: "./src/assets/generated/skill-raiden-musou-shinsetsu.png", text: "開場閃避 +1、能量 +1；第一張戰術牌使所有敵人虛弱 5 點。", effects: { openingEvade: 1, openingEnergy: 1, firstTacticWeakAll: 5 } },
-    { id: "firework-black-sun", name: "黑日煙火", requiredTags: ["hanamizaka-firework", "black-flame-seed"], art: "./src/assets/generated/skill-yoimiya-ryukin-saxifrage.png", text: "第一張攻擊牌燃燒 +12；攻擊帶狀態敵人時傷害 +5。", effects: { firstAttackBurn: 12, statusExploitBonus: 5 } },
+    { id: "firework-black-sun", name: "黑日煙火", requiredTags: ["hanamizaka-firework", "black-flame-seed"], art: "./src/assets/generated/skill-yoimiya-ryukin-saxifrage.png", text: "第一張攻擊牌燃燒 +12。單體攻擊命中帶狀態敵人時傷害 +5。", effects: { firstAttackBurn: 12, statusExploitBonus: 5 } },
     { id: "watatsumi-qi-command", name: "海祇內息陣", requiredTags: ["sangonomiya-war-table", "inner-qi-breath"], art: "./src/assets/generated/skill-kokomi-nereids-ascension.png", text: "回合開始全隊恢復 3 生命並獲得 4 護甲；第一張戰術牌抽 1 張。", effects: { turnHealAll: 3, turnBlockAll: 4, firstTacticDraw: 1 } }
   );
 
@@ -2010,7 +2010,7 @@
   customMutations.push(
     { id: "sandevistan-super-soldier", name: "超兵沙德威斯坦", requiredTags: ["sandevistan-reflexware", "super-soldier-serum"], art: "./src/assets/generated/skill-david-sandevistan-overdrive.png", text: "第一回合能量 +2、開場閃避 +1，攻擊牌傷害 +2。", effects: { openingEnergy: 2, openingEvade: 1, attackBonus: 2 } },
     { id: "netrunner-sharingan-loop", name: "冰浴寫輪迴路", requiredTags: ["netrunner-icebath", "sharingan-prediction"], art: "./src/assets/generated/skill-lucy-moonwire-breach.png", text: "開場抽 1 張牌；第一張戰術牌使所有敵人虛弱 6 點並抽 1 張。", effects: { openingDraw: 1, firstTacticWeakAll: 6, firstTacticDraw: 1 } },
-    { id: "chrome-g-virus-frame", name: "重鉻G病毒骨架", requiredTags: ["chrome-tolerance", "g-virus-regeneration"], art: "./src/assets/generated/equipment-cyberskeleton-frame.png", text: "最大生命 +25；回合開始自創角色恢復 4 生命；所有攻擊牌傷害 +2。", effects: { maxHp: 25, turnHealOwner: 4, attackBonus: 2 } }
+    { id: "chrome-g-virus-frame", name: "重鉻G病毒骨架", requiredTags: ["chrome-tolerance", "g-virus-regeneration"], art: "./src/assets/generated/equipment-cyberskeleton-frame.png", text: "最大生命 +25。回合開始時全隊恢復 4 生命，所有攻擊牌傷害 +2。", effects: { maxHp: 25, turnHealOwner: 4, attackBonus: 2 } }
   );
 
   cards.push(
@@ -2138,12 +2138,12 @@
   customTags.push(
     { id: "living-weapon-spirit", name: "九十九武器契約", family: "守護靈", tier: "A", cost: 8600, art: "./src/assets/generated/skill-william-living-weapon.png", text: "第一回合能量 +1；所有攻擊牌傷害 +2；回合開始全隊壓力 +1。", effects: { openingEnergy: 1, attackBonus: 2, turnStressAll: 1 } },
     { id: "onmyo-talisman-craft", name: "陰陽符咒術", family: "陰陽術", tier: "B", cost: 3900, art: "./src/assets/generated/skill-fuku-onmyo-seal.png", text: "第一張戰術牌使所有敵人虛弱 4 點並抽 1 張牌。", effects: { firstTacticWeakAll: 4, firstTacticDraw: 1 } },
-    { id: "yokai-core-residue", name: "妖怪魂核殘滓", family: "妖怪", tier: "A", cost: 7900, art: "./src/assets/generated/enemy-nioh-yoki-brute.png", text: "攻擊牌傷害 +2；攻擊帶狀態敵人時傷害 +5。", effects: { attackBonus: 2, statusExploitBonus: 5 } }
+    { id: "yokai-core-residue", name: "妖怪魂核殘滓", family: "妖怪", tier: "A", cost: 7900, art: "./src/assets/generated/enemy-nioh-yoki-brute.png", text: "攻擊牌傷害 +2。單體攻擊命中帶狀態敵人時傷害 +5。", effects: { attackBonus: 2, statusExploitBonus: 5 } }
   );
   customMutations.push(
     { id: "living-weapon-super-soldier", name: "超兵九十九武器", requiredTags: ["living-weapon-spirit", "super-soldier-serum"], art: "./src/assets/generated/skill-william-living-weapon.png", text: "第一回合能量 +2；所有攻擊牌傷害 +4；回合開始全隊壓力 +1。", effects: { openingEnergy: 2, attackBonus: 4, turnStressAll: 1 } },
     { id: "onmyo-sharingan-barrier", name: "陰陽寫輪結界", requiredTags: ["onmyo-talisman-craft", "sharingan-prediction"], art: "./src/assets/generated/skill-fuku-onmyo-seal.png", text: "開場閃避 +1；第一張戰術牌使所有敵人虛弱 6 點並抽 1 張。", effects: { openingEvade: 1, firstTacticWeakAll: 6, firstTacticDraw: 1 } },
-    { id: "yokai-blackfire-core", name: "妖核黑炎", requiredTags: ["yokai-core-residue", "black-flame-seed"], art: "./src/assets/generated/enemy-nioh-kelley-alchemist.png", text: "攻擊同時附加燃燒與中毒；攻擊帶狀態敵人時傷害 +7。", effects: { attackBurn: 3, attackPoison: 3, statusExploitBonus: 7 } }
+    { id: "yokai-blackfire-core", name: "妖核黑炎", requiredTags: ["yokai-core-residue", "black-flame-seed"], art: "./src/assets/generated/enemy-nioh-kelley-alchemist.png", text: "攻擊同時附加燃燒與中毒。單體攻擊命中帶狀態敵人時傷害 +7。", effects: { attackBurn: 3, attackPoison: 3, statusExploitBonus: 7 } }
   );
 
   cards.push(

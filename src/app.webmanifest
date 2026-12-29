@@ -1,0 +1,16 @@
+{
+  "name": "無限恐怖｜主神空間",
+  "short_name": "無限恐怖",
+  "lang": "zh-Hant",
+  "description": "在主神空間組建小隊，踏入劇本遠征，用手牌決定生還的路線。",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "theme_color": "#080b11",
+  "background_color": "#080b11",
+  "icons": [
+    { "src": "./assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

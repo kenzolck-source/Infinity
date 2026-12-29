@@ -73,6 +73,22 @@ try {
         throw 'Unable to inspect the staged project changes.'
     }
 
+    # Validate the exact browser build before publishing a source version.
+    # Keep its converted images and Git objects on the configured work drive.
+    $siteDir = $env:INFINITY_MOBILE_DIR
+    $originUrl = (& git remote get-url origin).Trim()
+    $publishPages = $originUrl -match '^(https://github\.com/|git@github\.com:)kenzolck-source/Infinity(\.git)?$'
+    if ($publishPages) {
+        if ([string]::IsNullOrWhiteSpace($siteDir)) {
+            $siteDir = & git config --local --get infinity.pagesDirectory
+        }
+        if ([string]::IsNullOrWhiteSpace($siteDir)) {
+            $siteDir = Join-Path ([System.IO.Path]::GetTempPath()) 'infinity-pages/site'
+        }
+        & node scripts/publish-pages.mjs --prepare $siteDir
+        if ($LASTEXITCODE -ne 0) { throw 'Mobile build validation failed. Nothing was published.' }
+    }
+
     $datePrefix = Get-Date -Format 'MMdd'
     $pattern = '^' + [regex]::Escape($datePrefix) + ' Ver\.(\d+)$'
     $highestVersion = 0
@@ -127,6 +143,12 @@ try {
 
     $commitShort = (& git rev-parse --short HEAD).Trim()
     Write-Host "Published $versionName ($commitShort) to origin/$branch with tag $tagName."
+    if ($publishPages) {
+        & node scripts/publish-pages.mjs --publish $siteDir
+        if ($LASTEXITCODE -ne 0) {
+            throw "Source is published. Retry only the site with node scripts/publish-pages.mjs --publish `"$siteDir`"."
+        }
+    }
 }
 finally {
     Pop-Location

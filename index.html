@@ -5,8 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="主神空間劇本遠征卡牌遊戲，包含生化危機、異形、咒怨、地鳴終局、無限城決戰與無限輪迴。" />
     <meta name="theme-color" content="#080b11" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="無限恐怖" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <title>無限恐怖｜主神空間 · 劇本遠征</title>
-    <link rel="icon" href="./src/assets/main-god-space.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/app/favicon-32.png" />
+    <!-- MG_RELEASE -->
+    <!-- MG_CSS -->
     <link rel="stylesheet" href="./src/ui-redesign.css" />
     <link rel="stylesheet" href="./src/expedition.css" />
     <link rel="stylesheet" href="./src/battle.css" />
@@ -29,11 +35,20 @@
     <link rel="stylesheet" href="./src/boarding.css" />
     <link rel="stylesheet" href="./src/lobby-film.css" />
     <link rel="stylesheet" href="./src/journal.css" />
+    <link rel="stylesheet" href="./src/sortie.css" />
+    <link rel="stylesheet" href="./src/prelude.css" />
+    <link rel="stylesheet" href="./src/captain.css" />
+    <link rel="stylesheet" href="./src/fusion-atlas.css" />
+    <link rel="stylesheet" href="./src/invitation.css" />
+    <link rel="stylesheet" href="./src/save.css" />
+    <link rel="stylesheet" href="./src/install.css" />
+    <!-- /MG_CSS -->
   </head>
   <body>
     <div id="app"></div>
     <dialog id="journal" aria-labelledby="journal-title"></dialog>
     <div id="feedback" aria-live="polite" aria-atomic="true"></div>
+    <!-- MG_GAME -->
     <script src="./src/game-data.js"></script>
     <script src="./src/latest-battle-anime-data.js"></script>
     <script src="./src/more-battle-anime-data.js"></script>
@@ -48,6 +63,12 @@
     <script src="./src/system-encounter-deepening-pack.js"></script>
     <script src="./src/scenario-rest-scenes-pack.js"></script>
     <script src="./src/game-core.js"></script>
+    <script src="./src/game-fusion.js"></script>
+    <script src="./src/fusion-arc.js"></script>
+    <script src="./src/fusion-hunt.js"></script>
+    <script src="./src/fusion-echo.js"></script>
+    <script src="./src/game-captain.js"></script>
+    <script src="./src/fusion-atlas.js"></script>
     <script src="./src/scenario-stories.js"></script>
     <script src="./src/story-setting.js"></script>
     <script src="./src/audio-manifest.js"></script>
@@ -78,6 +99,12 @@
     <script src="./src/game-route.js"></script>
     <script src="./src/game-crossing.js"></script>
     <script src="./src/signature.js"></script>
+    <script src="./src/game-prelude.js"></script>
+    <script src="./src/game-invitation.js"></script>
+    <script src="./src/game-install.js"></script>
+    <script src="./src/game-save.js"></script>
     <script src="./src/game-ui.js"></script>
+    <!-- /MG_GAME -->
+    <!-- MG_BOOT -->
   </body>
 </html>

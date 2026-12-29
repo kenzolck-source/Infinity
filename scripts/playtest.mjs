@@ -42,6 +42,8 @@ try {
   await page.goto(new URL("../index.html", import.meta.url).href);
   assert.equal(await saved(),null);
   await click("main-god-invite");
+  for (let i = 0; i < 4; i++) await page.click('[data-comic="next"]');
+  await page.click('[data-comic="help"]');
   await page.fill("#player-name-input","星河");
   for (const action of ["player-name","player-gender","player-profession","player-personality","confirm-player","story-option"]) {
     await click(action);

@@ -161,19 +161,19 @@
 
   const customTags = [
     { id: "devil-hybrid-heart", name: "惡魔混血心臟", family: "惡魔契約", tier: "A", cost: 8600, art: "./src/assets/generated/skill-denji-chainsaw-ripcord.png", text: "第一回合能量 +1；攻擊牌傷害 +2；回合開始全隊壓力 +1。", effects: { openingEnergy: 1, attackBonus: 2, turnStressAll: 1 } },
-    { id: "bomb-devil-spark", name: "炸彈惡魔火花", family: "惡魔契約", tier: "A", cost: 8000, art: "./src/assets/generated/skill-reze-bomb-flower.png", text: "第一張攻擊牌燃燒 +8；攻擊燃燒敵人時傷害 +3。", effects: { firstAttackBurn: 8, statusExploitBonus: 3 } },
+    { id: "bomb-devil-spark", name: "炸彈惡魔火花", family: "惡魔契約", tier: "A", cost: 8000, art: "./src/assets/generated/skill-reze-bomb-flower.png", text: "每回合第一張攻擊牌燃燒 +8。單體攻擊命中帶狀態敵人時傷害 +3。", effects: { firstAttackBurn: 8, statusExploitBonus: 3 } },
     { id: "kaiju-core-adaptation", name: "怪獸核心適應", family: "怪獸化", tier: "A", cost: 8800, art: "./src/assets/generated/skill-kafka-kaiju-core-smash.png", text: "最大生命 +18；每回合第 5 張牌造成 6 穿甲群體傷害。", effects: { maxHp: 18, fifthCardDamageAll: 6 } },
     { id: "defense-force-suit", name: "防衛隊解放戰鬥服", family: "怪獸兵器", tier: "B", cost: 3800, art: "./src/assets/generated/skill-mina-heavy-cannon-line.png", text: "開場抽 1 張牌；第一張攻擊牌穿甲。", effects: { openingDraw: 1, firstAttackPierce: 1 } },
-    { id: "jinki-trash-soul", name: "人器·垃圾魂", family: "人器", tier: "A", cost: 7800, art: "./src/assets/generated/skill-rudo-jinki-trash-fury.png", text: "攻擊帶狀態敵人傷害 +6；每回合第 3 張牌抽 1 張。", effects: { statusExploitBonus: 6, thirdCardDraw: 1 } },
+    { id: "jinki-trash-soul", name: "人器·垃圾魂", family: "人器", tier: "A", cost: 7800, art: "./src/assets/generated/skill-rudo-jinki-trash-fury.png", text: "單體攻擊命中帶狀態敵人時傷害 +6。每回合第 3 張牌抽 1 張。", effects: { statusExploitBonus: 6, thirdCardDraw: 1 } },
     { id: "cleaner-giver-arts", name: "清道夫給予者技藝", family: "人器", tier: "B", cost: 3400, art: "./src/assets/generated/skill-enjin-umbrella-jinki.png", text: "回合開始全隊獲得 3 護甲；第一張防護牌使敵人虛弱 3 點。", effects: { turnBlockAll: 3, firstGuardWeakAll: 3 } },
     { id: "assassin-flow-state", name: "殺手流心", family: "暗殺術", tier: "A", cost: 7600, art: "./src/assets/generated/skill-sakamoto-shop-counter.png", text: "第一張攻擊牌穿甲；每回合第 2 張牌追加 6 穿甲傷害。", effects: { firstAttackPierce: 1, secondCardDamage: 6 } },
     { id: "esp-mind-read", name: "讀心預判", family: "超能力", tier: "B", cost: 3600, art: "./src/assets/generated/skill-shin-esp-counter.png", text: "開場抽 1 張牌；第一張戰術牌抽 1 張並使敵人虛弱 3 點。", effects: { openingDraw: 1, firstTacticDraw: 1, firstTacticWeakAll: 3 } }
   ];
 
   const customMutations = [
-    { id: "blackfire-devil-hybrid", name: "黑火惡魔混血", requiredTags: ["devil-hybrid-heart", "black-flame-seed"], art: "./src/assets/generated/skill-denji-chainsaw-ripcord.png", text: "第一回合能量 +1；第一張攻擊牌燃燒 +10；攻擊帶狀態敵人時傷害 +5。", effects: { openingEnergy: 1, firstAttackBurn: 10, statusExploitBonus: 5 } },
+    { id: "blackfire-devil-hybrid", name: "黑火惡魔混血", requiredTags: ["devil-hybrid-heart", "black-flame-seed"], art: "./src/assets/generated/skill-denji-chainsaw-ripcord.png", text: "第一回合能量 +1。第一張攻擊牌燃燒 +10。單體攻擊命中帶狀態敵人時傷害 +5。", effects: { openingEnergy: 1, firstAttackBurn: 10, statusExploitBonus: 5 } },
     { id: "kaiju-super-soldier-core", name: "超兵怪獸核心", requiredTags: ["kaiju-core-adaptation", "super-soldier-serum"], art: "./src/assets/generated/skill-kafka-kaiju-core-smash.png", text: "最大生命 +28；開場護甲 +12；攻擊牌傷害 +3。", effects: { maxHp: 28, openingBlockAll: 12, attackBonus: 3 } },
-    { id: "jinki-inner-qi-repair", name: "人器內息修復", requiredTags: ["jinki-trash-soul", "inner-qi-breath"], art: "./src/assets/generated/skill-rudo-jinki-trash-fury.png", text: "攻擊帶狀態敵人傷害 +7；回合開始全隊恢復 2 生命並獲得 3 護甲。", effects: { statusExploitBonus: 7, turnHealAll: 2, turnBlockAll: 3 } },
+    { id: "jinki-inner-qi-repair", name: "人器內息修復", requiredTags: ["jinki-trash-soul", "inner-qi-breath"], art: "./src/assets/generated/skill-rudo-jinki-trash-fury.png", text: "單體攻擊命中帶狀態敵人時傷害 +7。回合開始全隊恢復 2 生命並獲得 3 護甲。", effects: { statusExploitBonus: 7, turnHealAll: 2, turnBlockAll: 3 } },
     { id: "assassin-spider-read", name: "殺手蛛感預讀", requiredTags: ["assassin-flow-state", "spider-sense"], art: "./src/assets/generated/skill-sakamoto-shop-counter.png", text: "開場抽 2 張牌並獲得 1 次閃避；第 2 張牌追加 8 穿甲傷害。", effects: { openingDraw: 2, openingEvade: 1, secondCardDamage: 8 } }
   ];
 

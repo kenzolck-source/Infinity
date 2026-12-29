@@ -134,7 +134,7 @@ export async function verifyHallMotion(browser, url) {
       const play = HTMLMediaElement.prototype.play;
       window.linesPlayed = [];
       HTMLMediaElement.prototype.play = function (...args) {
-        if (this.src.endsWith("/voice-chu.wav")) window.linesPlayed.push(this);
+        if (/\/voice-[a-z]+\.wav$/.test(this.src)) window.linesPlayed.push(this);
         return play.apply(this, args);
       };
     });
@@ -205,7 +205,69 @@ export async function verifyHallMotion(browser, url) {
       await gesture.send("Input.dispatchTouchEvent",{type,touchPoints:x?[{x,y:165}]:[]});
     }
     await page.waitForSelector(".rift-home [data-lead=zhan-lan]");
-    assert.equal(await page.locator("[data-voice]").count(),0);
+    const speak = page.locator("[data-voice]");
+    assert.equal(await speak.getAttribute("data-voice"),"zhan-lan");
+    await speak.tap();
+    await page.waitForSelector(".has-line .rift-subtitle");
+    assert.equal(await page.locator(".rift-subtitle").innerText(),"求你陪我一起活下去吧……");
+    assert.equal(await count(),3,"Switching leads must preserve the muted voice channel");
+    assert.equal(await page.locator(".lobby-film").count(),0);
+    await page.click("[data-page=settings]");
+    await slider.press("End");
+    await page.click("#journal [data-close]");
+    await page.emulateMedia({reducedMotion:"no-preference"});
+
+    // Exercise the other plates through the same controls used by the player.
+    // The voice bus can reuse a sample, so count distinct live players.
+    async function playLine(id, name, line, duration = 4, hover = false) {
+      await ready();
+      assert.equal(await speak.getAttribute("data-voice"),id);
+      assert.equal(await page.locator(".orb-rim").count(),0);
+      const before = await count();
+      if (hover) await hero.hover();
+      else await speak.tap();
+      await page.waitForFunction(n => {
+        const sound = window.linesPlayed[n];
+        const reply = document.querySelector(".has-line .lobby-reply");
+        return reply && !reply.paused && sound && !sound.paused && sound.currentTime > .05;
+      },before);
+      const clip = name === "burst" ? "zheng-burst" : name + "-reply";
+      const result = await page.evaluate(() => {
+        const movie = document.querySelector(".lobby-reply");
+        const live = new Set(window.linesPlayed.filter(sound=>!sound.paused));
+        return [movie.src.split("/").pop(),movie.duration,movie.muted,window.linesPlayed.at(-1).src.split("/").pop(),live.size];
+      });
+      assert.deepEqual(result,[clip+".mp4",duration,true,"voice-"+name+".wav",1]);
+      assert.equal(await page.locator(".rift-subtitle").innerText(),line);
+      assert.equal(await count(),before + 1);
+    }
+    async function nextLead() {
+      await page.locator('[data-step="1"]').tap();
+      assert.ok(await page.evaluate(() => window.linesPlayed.every(sound=>sound.paused)));
+    }
+    await playLine("zhan-lan","zhan","求你陪我一起活下去吧……");
+    await nextLead();
+    await playLine("zheng-zha","zheng","無論如何，我們也一定要活下去！",4,true);
+    await page.mouse.move(0,0);
+    const duringReply = await count();
+    await speak.tap();
+    assert.equal(await count(),duringReply,"Tapping during a reply cannot start the burst early");
+    await page.waitForSelector(".rift-home:not(.is-replying)");
+    await playLine("zheng-zha","burst","爆炸！");
+    await page.click("[data-line]");
+    await playLine("zheng-zha","zheng","無論如何，我們也一定要活下去！");
+    await nextLead();
+    await playLine("zero","zero","我沒名字，你們還是叫我零點吧。");
+    await nextLead();
+    await playLine("zhang-heng","heng","二矢……爆裂箭！",5);
+    await nextLead();
+    await playLine("zhao-yingkong","ying","這段記憶……是你偽造的吧？",6);
+    const firstLine = await count();
+    await page.waitForFunction(() => document.querySelector(".has-line .rift-subtitle")?.textContent === "嗯，是我偽造的。");
+    assert.equal(await count(),firstLine,"Both exchanges share one soundtrack");
+    await page.locator("[data-scene-swap]").tap();
+    assert.equal(await page.locator(".lobby-film").count(),0);
+    assert.ok(await page.evaluate(() => window.linesPlayed.every(sound=>sound.paused)));
     assert.deepEqual(await page.evaluate(() => [
       localStorage.getItem("main-god-card-mvp"), localStorage.getItem("main-god-lobby-lead-1"), localStorage.getItem("main-god-lobby-scene-1")
     ]),[null,"zhan-lan","city"]);

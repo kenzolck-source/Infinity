@@ -1,0 +1,54 @@
+.cover-top .mg-share-game {display:flex;gap:.45em;align-items:center;justify-content:center;color:#fffaef;font:900 14px/1 var(--print);padding:0 10px;min-height:42px}
+.cover-top .mg-share-game svg {transform:skew(9deg);width:19px;height:19px}
+.threshold .cover-top .mg-share-game:hover {color:var(--spark)}
+.mg-install-entry [data-mg-install] {display:flex;align-items:center;gap:9px}
+dialog.mg-install-sheet {
+  width:min(92vw,570px);max-width:calc(100vw - 22px);max-height:92vh;max-height:92dvh;overflow:auto;
+  border:none;margin:auto;padding:0;isolation:isolate;text-align:left;background:#0b0e19;color:#fff8eb;
+  border-radius:0;outline:1px solid #f9f0d35e;box-shadow:6px 8px 0 #e81135,0 20px 100px #000d;
+  font-family:var(--print);overscroll-behavior:contain
+}
+dialog.mg-install-sheet::backdrop {background:#03040be8}
+.mg-install-sheet [hidden] {display:none!important}
+.mg-install-sheet * {box-sizing:border-box}
+.mg-install-head {display:flex;align-items:center;gap:16px;padding:18px 22px 25px;background:repeating-linear-gradient(-57deg,transparent 0 6px,#08040a12 6px 8px),linear-gradient(101deg,#a30321,#f6082d 74%,#170e19 74.2%);clip-path:polygon(0 0,100% 0,100% 92%,67% 89%,65% 97%,0 99%)}
+.mg-install-head img {border-radius:15px;box-shadow:3px 4px 0 #000a}
+.mg-install-head h2,.mg-install-head small {margin:0;color:white;line-height:1.2;text-shadow:1px 2px #0008}
+.mg-install-head small {font:800 italic 11px/1.8 system-ui;letter-spacing:.16em}
+.mg-install-head h2 {font:1000 italic clamp(21px,5vw,30px)/1.1 var(--print)}
+.mg-install-sheet button {border:none;border-radius:0;background:#e7133e;color:white;box-shadow:none;cursor:pointer;min-height:41px;font:900 15px/1.1 var(--print);padding:7px 14px;white-space:nowrap}
+.mg-install-head [data-cancel] {margin-left:auto;color:#fff9ef;background:transparent;padding:0;width:44px;font-size:32px}
+.mg-install-sheet button:is(:hover,:focus-visible) {background:#5ff7ee;color:#101123;outline-offset:1px}
+.mg-install-body {display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px;padding:16px 24px 18px}
+.mg-install-body strong {font-size:18px;font-weight:900}
+.mg-install-body i {color:#f7354d}
+.mg-install-body p {font:600 15px/1.6 var(--print);color:#eee;margin:9px 0;overflow-wrap:anywhere}
+.mg-install-body figure {margin:0;display:grid;gap:5px;justify-items:center;font:700 13px/1 var(--print);letter-spacing:.2em}
+.mg-install-body figure img {max-width:100%;height:auto;image-rendering:pixelated}
+.mg-install-body .mg-save-tip {padding:7px 0 7px 12px;border-left:3px solid #45ebdb;color:#d1d8dd;font-size:13px;margin:12px 0 0}
+.mg-install-link {display:flex;gap:6px;padding:0 24px}
+.mg-install-link input {min-width:0;flex:auto;border:0;padding:8px;font:600 13px/1 monospace;background:#1b1d2c;color:#ecebf6;box-shadow:none;border-radius:0;width:100%}
+.mg-install-feedback {min-height:31px;padding:5px 24px;font-size:13px;color:#65e4d3;text-align:right}
+@media (max-width:720px),(max-height:510px) {
+  .cover-top .mg-share-game span {display:none}
+  .cover-top .mg-share-game {width:36px;padding:0}
+}
+@media (max-width:515px) {
+  .mg-install-body {display:block;padding:12px 18px}
+  .mg-install-body figure {display:none}
+  .mg-install-head {padding:13px 14px 19px;gap:12px}
+  .mg-install-head img {height:45px;width:45px}
+  .mg-install-link {padding:0 16px}
+  .mg-install-link button {padding:7px 10px}
+}
+@media (max-height:470px) {
+  .mg-install-head {padding:6px 16px 12px}
+  .mg-install-head img {width:42px;height:42px}
+  .mg-install-head h2 {font-size:21px}
+  .mg-install-head small {display:none}
+  .mg-install-body {padding:6px 16px 8px;gap:12px}
+  .mg-install-body p {font-size:13px;line-height:1.5}
+  .mg-install-body figure img {width:123px}
+}
+html[data-motion=full] .mg-install-sheet[open] {animation:install-stamp .25s cubic-bezier(.15,.93,.15,1.1)}
+@keyframes install-stamp {from{clip-path:polygon(0 0,0 0,0 100%,0 100%);transform:translateX(32px) skew(-8deg)}to{clip-path:polygon(0 0,105% 0,100% 100%,0 100%);transform:none}}

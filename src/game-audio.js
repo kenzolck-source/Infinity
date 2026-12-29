@@ -65,20 +65,32 @@
     sound.volume = clamp(settings.volume * settings[bus] * gain);
     sound.preservesPitch = false;
     sound.playbackRate = 1 + (Math.random() * 2 - 1) * entry.rateJitter;
+    sound.loop = Boolean(payload.loop);
     sound.currentTime = payload.offset || 0;
     sound.play().catch(() => { if (sound.paused) release(sound); });
     if (entry.duck) {
       impact = Math.max(impact, entry.duck);
       animateMix();
     }
-    if (entry.speech) return () => {
+    if (entry.speech || payload.loop || payload.cancellable) return () => {
       sound.pause();
       release(sound);
     };
   }
 
+  // The cover starts muted by the browser. On a real gesture, pick up the
+  // downbeat at the same frame as the film instead of starting a second loop.
+  let openingClock = null;
+  function followOpening() {
+    const song = decks.get("music.opening")?.player;
+    if (!song || track !== "music.opening" || !openingClock || openingClock.paused || !song.readyState) return;
+    if (Math.abs(song.currentTime - openingClock.currentTime) > .22) song.currentTime = openingClock.currentTime;
+  }
   function syncMusic(screen, options = {}) {
-    const next = screen === "combat" ? (options.boss ? "music.boss" : "music.combat")
+    openingClock = options.clock || null;
+    const next = openingClock ? "music.opening"
+      : screen === "comic" ? "music.comic"
+      : screen === "combat" ? (options.boss ? "music.boss" : "music.combat")
       : ["story","map","scenario-intro","camp","event","event-result","reward","treasure","boss-reward","defeat"].includes(screen)
         ? "music.map" : "music.hub";
     track = next;
@@ -89,11 +101,13 @@
     if (!track || !unlocked || silent() || !settings.music) return;
     if (!decks.has(track)) {
       const player = new Audio(manifest.music[track].src);
+      if (track === "music.opening") player.addEventListener("playing", followOpening);
       player.loop = true;
       player.volume = 0;
       decks.set(track, { player, fade:0 });
     }
     const deck = decks.get(track);
+    followOpening();
     if (deck.player.paused) {
       deck.player.play().catch(error => {
         // A deep link may have opened before the first trusted gesture.
@@ -182,5 +196,5 @@
       if (event.isTrusted && (!unlocked || decks.get(track)?.player.paused)) unlock();
     }, { capture:true, passive:true });
   }
-  global.MainGodAudio = { manifest, getState, play, syncMusic, setFilmActive, setMuted, setVolume, unlock };
+  global.MainGodAudio = { manifest, getState, play, syncMusic, followOpening, setFilmActive, setMuted, setVolume, unlock };
 })(globalThis);

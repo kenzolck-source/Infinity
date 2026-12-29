@@ -84,7 +84,7 @@
   const scenarioBandsById = Object.fromEntries((scenarioProgression.bands || []).map((band) => [band.id, band]));
   const infiniteUnlockClearCount = Number(scenarioProgression.infiniteUnlockClearCount || 12);
   const characterQuoteLines = {
-    "player-avatar": ["第 7 人支援在線。我的強化不是站到最前面，而是讓所有人都能多撐一回合。", "血統、裝備、精神鏈路都接上了。這一次我會在後方把隊伍托住。"],
+    "player-avatar": ["隊長就位。前排交給你們，我來替大家爭取下一回合。", "血統、裝備、精神鏈路都接上了。這一次我會在後方把隊伍托住。"],
     "zheng-zha": ["想活下去就跟上我。恐懼可以有，但腳步不能停。", "基因鎖不是奇蹟，是在快死之前逼自己再往前一步。"],
     "zhang-jie": ["別急著相信主神，也別急著相信我。先學會在恐怖片裡活著。", "新人，聽清楚規則。活下去，比逞強更難。"],
     "zhan-lan": ["精神鏈接穩住了。你們往前走，我會把每一個人的位置看住。", "別把恐懼悶在心裡，我聽得到，也能幫你們壓下去。"],
@@ -795,6 +795,7 @@
     const next = clone(state);
     if (next.screen !== "onboarding" || next.onboarding?.stage !== "invite") return next;
     next.onboarding.stage = answer === "yes" ? "name" : "ordinary-ending";
+    next.prelude = answer === "yes" ? { page:"train", frame:0 } : null;
     next.onboarding.draft = next.onboarding.draft || {};
     next.log = appendLog(next.log, answer === "yes" ? "你按下了 Yes。" : "你按下了 No，螢幕恢復寂靜。");
     return next;
@@ -804,6 +805,7 @@
     const next = clone(state);
     if (next.screen !== "onboarding") return next;
     next.onboarding = { stage: "invite", completed: false, draft: {} };
+    next.prelude = null;
     next.log = appendLog(next.log, "那個視窗又一次彈了出來。");
     return next;
   }
@@ -1108,7 +1110,17 @@
       map: null
     };
     next.pending = null;
-    return startEncounter(next, "bio-lab");
+    const entry = startEncounter(next, "bio-lab");
+    // Grant one opening bonus after turn setup so a reload can never stack it.
+    if (entry.prelude?.choice === "run") {
+      entry.energy += 1;
+      entry.maxEnergy += 1;
+      entry.log = appendLog(entry.log, "你緊跟馬修衝下樓梯，搶得先機。首回合能量 +1。");
+    } else if (entry.prelude?.choice === "help") {
+      affectAliveActive(entry, member => ({ ...member, block:member.block + 12 }));
+      entry.log = appendLog(entry.log, "你拉起詹嵐。她及時提醒你避開伏擊。出戰隊員格擋 +12。");
+    }
+    return entry;
   }
 
   function isSuperHardScenario(scenario) {
@@ -1590,7 +1602,7 @@
       analyst ? { speaker: analyst.name, line: briefing?.analyst || `${scenario.intro} 先把路線當成 ${runLength} 層壓力測試，菁英與 Boss 前保留手牌循環。` } : null,
       activeMutation && support ? { speaker: support.name, line: scenario.id === "alien"
         ? `我留在後面，用${activeMutation.name}掩護大家。`
-        : `第 7 人支援接入：${activeMutation.name}會在後方穩住血統側效果。` } : supportGear[0] && support ? { speaker: support.name, line: `支援裝備已掛載：${supportGear.map((row) => row.name).join("、")}。` } : null,
+        : `隊長已啟動「${activeMutation.name}」。這場由我來支援。` } : supportGear[0] && support ? { speaker: support.name, line: `支援裝備已掛載：${supportGear.map((row) => row.name).join("、")}。` } : null,
       bonds[0] ? { speaker: "主神", line: `羈絆同步：${bonds.slice(0, 2).map((bond) => bond.name).join("、")}已進入本次遠征判定。` } : null,
       dynamicDifficulty?.mode === "normal" ? { speaker: "主神", line: `動態難度 ${formatMultiplier(dynamicDifficulty.multiplier)}x：通關進度與連勝正在提高敵方壓力，失敗補償會自動抵扣。` } : null,
       dynamicDifficulty?.mode === "super-hard" ? { speaker: "主神", line: `${scenario.name}屬於超困難劇本，普通進度壓力不套用。` } : null
@@ -1957,6 +1969,7 @@
       null
     ));
     state.drawPile = shuffleWithState(state, [...permanent, ...signatures]);
+    global.MainGodCaptain?.prepare(state);
     state.party = state.party.map((member) => ({ ...member, block: 0, evade: 0 }));
     state.log = appendLog(state.log, `${encounter.name}：敵人出現。`);
     if (approach) state.log = appendLog(state.log, `${approach.name}：${approach.text}。`);
@@ -2075,7 +2088,12 @@
     const reactiveIntent = getLivingEnemies(state).some((enemy) => ["guard", "stress"].includes(getEnemyIntent(enemy).kind));
     if (hasPassive(state, "intent-draw") && reactiveIntent) handSize += 1;
     drawCards(state, handSize);
+    if (state.combatFlags.fusion) global.MainGodFusion?.phase(state,"start");
     resolveStressBreaks(state);
+    if (state.combatFlags.fusion) {
+      finishPlayerAction(state);
+      if (state.screen !== "combat") return state;
+    }
     if (!getAliveActiveParty(state).length) return loseCombat(state);
     state.log = appendLog(state.log, `第 ${state.turn} 回合，存活隊員提供 ${state.maxEnergy} 能量。`);
     appendBanter(state, buildCrisisBanter(state));
@@ -2135,6 +2153,7 @@
     if (cost > next.energy) return next;
     const target = getLivingEnemy(next, targetEnemyUid || next.selectedTargetId) || getLivingEnemies(next)[0];
     if (card.damage && !target) return next;
+    const fusionBefore = global.MainGodFusion?.snapshot(next,card,target);
     const usesCustomFreePlay = next.turn === 1 && getCardCostBeforeCustomFree(next, instance) > 0 && Number(next.turnStats.customFreePlaysUsed || 0) < customOpeningFreePlays(next);
     if (usesCustomFreePlay) next.turnStats.customFreePlaysUsed += 1;
     next.energy -= cost;
@@ -2143,7 +2162,11 @@
     next.combatFlags.resonance = (next.combatFlags.resonance || 0) + resonanceGain(next, card.type);
     next.turnStats.lastCardType = card.type;
     appendBanter(next, buildCardBanter(next, instance, card, target));
-    if (card.category === "signature" && instance.ownerId) appendBanter(next, buildSignatureBanter(next, instance.ownerId, card));
+    if (card.category === "signature" && instance.ownerId) {
+      appendBanter(next, buildSignatureBanter(next, instance.ownerId, card));
+      // A paid signature can end combat early through the Wise Men bond.
+      global.MainGodCaptain?.learn(next, instance, card, appendLog);
+    }
 
     let damage = Number(card.damage || 0);
     let damageAll = Number(card.damageAll || 0);
@@ -2248,6 +2271,10 @@
     if (card.type === "tactic" && hasPassive(next, "first-tactic-discount") && !next.turnStats.firstTacticUsed) next.turnStats.firstTacticUsed = true;
     if (damage > 0 && target) damageEnemy(next, target.uid, damage, card.name, { pierce: piercingAttack });
     if (damageAll > 0) getLivingEnemies(next).forEach((enemy) => damageEnemy(next, enemy.uid, damageAll, card.name, { pierce: piercingAttack }));
+    // Captain follow-ups are independent hits. Never multiply the squad's
+    // attack buffs or critical bonuses a second time on a fused skill.
+    if (card.captainStrike && target?.hp > 0) damageEnemy(next, target.uid, card.captainStrike, card.name, { pierce: true });
+    if (card.captainVolley) getLivingEnemies(next).forEach(enemy => damageEnemy(next, enemy.uid, card.captainVolley, card.name));
     if (executeApplies && card.executeDamage && target) damageEnemy(next, target.uid, card.executeDamage, `${card.name}的處決`, { pierce: true });
     if (equipmentBurn > 0) {
       if (card.damageAll) getLivingEnemies(next).forEach((enemy) => addEnemyStatus(next, enemy.uid, "burn", equipmentBurn));
@@ -2300,6 +2327,8 @@
     next.turnStats.cardsPlayed += 1;
     if (card.exhaust) next.exhaustedPile.push(instance);
     else next.discardPile.push(instance);
+    global.MainGodCaptain?.afterPlay(next, instance, card, appendLog);
+    if (fusionBefore) global.MainGodFusion.afterPlay(next,instance,card,cost,fusionBefore);
     resolveStressBreaks(next);
     return finishPlayerAction(next);
   }
@@ -2307,9 +2336,26 @@
   function endPlayerTurn(state) {
     const next = clone(state);
     if (next.screen !== "combat") return next;
-    next.discardPile.push(...next.hand);
-    next.hand = [];
+    const fusion = next.combatFlags.fusion;
+    if (fusion) {
+      global.MainGodFusion?.phase(next,"end");
+      resolveStressBreaks(next);
+      finishPlayerAction(next);
+      if (next.screen!=="combat") return next;
+    }
+    // A charged personality card is retained until the player can pay its
+    // new cost. It still has its original UID, deck entry and upgrade.
+    const keep = t => t.captain?.legend || fusion?.keep.includes(t.uid);
+    next.discardPile.push(...next.hand.filter(t=>!keep(t)));
+    next.hand = next.hand.filter(keep);
+    if (fusion) fusion.keep = [];
     resolveEnemyTurn(next);
+    if (fusion) {
+      global.MainGodFusion?.phase(next,"afterEnemy");
+      resolveStressBreaks(next);
+      finishPlayerAction(next);
+      if (next.screen!=="combat") return next;
+    }
     if (getLivingEnemies(next).length === 0) return completeCombat(next);
     if (getAliveActiveParty(next).length === 0) return loseCombat(next);
     return startPlayerTurn(next);
@@ -2370,6 +2416,7 @@
       return state;
     }
     recordExpedition(state, true);
+    if (!state.campaign.tutorialComplete) state.prelude = { choice:state.prelude?.choice, page:"return", frame:0 };
     state.campaign.tutorialComplete = true;
     state.campaign.unlockedScenarios = ["alien"];
     state.party = state.party.filter((member) => member.id !== "zhang-jie");
@@ -2607,7 +2654,7 @@
         stage1Title: `接回${character.name}的重傷坐標`,
         stage1Text: `${character.name}沒有死亡，但傷勢被${scenario.name}的劇本規則卡住，需要重進一次節點才能穩定。`,
         stage2Title: "固定治療窗口",
-        stage2Text: "第 7 人支援把主神治療與劇本殘留傷口對齊，避免重傷變成長期離隊。",
+        stage2Text: "隊長向主神申請修復隊員的舊傷，避免重傷拖成長期離隊。",
         finalTitle: `讓${character.name}重新站上整備區`,
         finalText: "隊伍把治療窗口搶回來，重傷不再只是等待倒數，而是一次可主動完成的復健線。",
         outcomeTitle: `${character.name}復健完成`,
@@ -3789,7 +3836,7 @@
     next.playerGrowth.stats[statId] = Number(next.playerGrowth.stats[statId] || 0) + count;
     syncCustomMutations(next);
     applyPlayerGrowthToParty(next);
-    next.log = appendLog(next.log, `自創強化：${customStats.find((stat) => stat.id === statId)?.name || statId} +${count}。`);
+    next.log = appendLog(next.log, `隊長強化：${customStats.find((stat) => stat.id === statId)?.name || statId} +${count}。`);
     return next;
   }
 
@@ -4474,6 +4521,7 @@
     enemy.hp = Math.max(0, enemy.hp - damage);
     state.log = appendLog(state.log, `${source}對${enemy.name}造成 ${damage} 傷害${options.pierce ? "（穿甲）" : ""}。`);
     triggerEnemyPhase(state, enemy);
+    return loss;
   }
 
   function healEnemy(state, enemy, amount, source) {
@@ -4595,6 +4643,8 @@
       else effects.push(`${label} ${key === "addStress" ? "+" : ""}${card[key]}`);
     }
     if (card.pierce) effects.unshift("穿甲");
+    if (card.captainStrike) effects.push(`追擊穿甲 ${card.captainStrike}`);
+    if (card.captainVolley) effects.push(`追擊全體 ${card.captainVolley}`);
     if (card.ownerStressDamageRatio) effects.push(`壓力追加最多 ${card.ownerStressDamageCap} 傷害`);
     if (card.exhaust) effects.push("耗盡");
     return effects.length ? effects.join("，") + "。" : card.text;
@@ -4603,6 +4653,10 @@
   const upgradedCards = new Map();
 
   function effectiveCard(instance) {
+    if (instance.captain && global.MainGodCaptain) {
+      const original = effectiveCard({cardId:instance.cardId,upgraded:instance.upgraded});
+      return global.MainGodCaptain.evolve(original, instance.captain);
+    }
     const base = cardsById[instance.cardId];
     if (!base || (!instance.upgraded && !base.counterDamage)) return base;
     const patch = instance.upgraded && base.upgrade;
@@ -4627,6 +4681,7 @@
     let cost = card.cost;
     if (card.type === "tactic" && hasPassive(state, "first-tactic-discount") && !state.turnStats.firstTacticUsed) cost -= 1;
     if (card.type === "tactic" && !state.turnStats.firstBondTacticUsed) cost -= bondEffectTotal(state, "firstTacticCostReduction");
+    if (state.combatFlags?.fusion) cost = global.MainGodFusion?.cost(state,instance,card,cost) ?? cost;
     return Math.max(0, cost);
   }
 
@@ -4855,6 +4910,7 @@
   }
 
   global.MainGodCore = {
+    fusionRuntime: Object.freeze({ appendLog, damageEnemy, drawCards, recordHit }),
     createInitialState,
     createPracticeState,
     offerPracticeRecruits,

@@ -1,5 +1,4 @@
-/* Both filmed plates follow the orb, including the glint and the tablet light.
-   The moving layer lives under the existing ink slash and every hit target. */
+/* Each film sits behind the menu and hit targets. Chu alone has a lit tablet. */
 .rift-home .rift-world:has(.lobby-film) {container-type:size}
 .lobby-film {
   pointer-events:none;position:absolute;width:max(100cqw,177.7778cqh);aspect-ratio:16/9;
@@ -13,14 +12,14 @@
 .rift-home.film-ready .rift-lead {visibility:hidden}
 .lobby-film .lobby-reply {opacity:0;transition:opacity .13s linear}
 .rift-home.is-replying .lobby-reply {opacity:1;transition-duration:.09s}
-.lobby-film::before,.lobby-film::after {content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:1}
-.lobby-film::before {
+.lobby-film[data-actor=chu]::before,.lobby-film[data-actor=chu]::after {content:"";position:absolute;border-radius:50%;pointer-events:none;z-index:1}
+.lobby-film[data-actor=chu]::before {
   left:17.35%;top:3.5%;width:32.8%;aspect-ratio:1;
   box-shadow:0 0 2.6vw .5vw #ffeebc70,0 0 7.1vw .2vw #d4ffff47;
   background:conic-gradient(from 20deg,transparent 57%,#ffeac869 62%,transparent 69%,#a7ffff52 81%,transparent 87%);
   mask-image:linear-gradient(112deg,#000 10%,#000 32%,transparent 45%);animation:orb-tide 3s ease-in-out alternate infinite;
 }
-.lobby-film::after {
+.lobby-film[data-actor=chu]::after {
   left:21%;top:74%;width:23%;height:15%;rotate:5deg;
   background:radial-gradient(ellipse,#35f2ff80,transparent 71%);animation:console-pulse 2.75s ease-in-out infinite;
 }
@@ -45,13 +44,17 @@ html[data-motion=full] .rift-home.film-ready:has(.rift-inspect:active) .rift-wor
 }
 .rift-home .rift-voice svg {width:22px;overflow:visible}
 .rift-home .rift-voice:is(:hover,:focus-visible,[aria-busy]) {background:var(--spark);color:var(--pitch)}
-.rift-home .rift-voice-row:has([data-voice]) .rift-quote {display:grid;align-items:center}
+.rift-home .rift-voice-row:has([data-voice]) .rift-quote {display:grid;align-items:center;min-width:0;transition:none}
 .rift-voice-row .rift-quote span {grid-area:1/1}
-.rift-subtitle {visibility:hidden;letter-spacing:.12em}
+.rift-subtitle {visibility:hidden;letter-spacing:.04em;text-wrap:pretty}
 .has-line .rift-subtitle {visibility:visible}
-.has-line .rift-quote span:first-child {visibility:hidden}
-.rift-home.has-line .rift-quote {background:var(--paper);color:var(--pitch);box-shadow:-5px 0 var(--signal);font-weight:900}
-.rift-home.has-line .rift-quote::after {border-bottom-color:var(--paper)}
+.rift-home:is(.has-line,.line-pause) .rift-quote span:first-child {visibility:hidden}
+.rift-home:is(.has-line,.line-pause) .rift-quote {background:var(--paper);color:var(--pitch);box-shadow:-5px 0 var(--signal);font-weight:900}
+.rift-home:is(.has-line,.line-pause) .rift-quote::after {border-bottom-color:var(--paper)}
+.rift-home.line-pause .rift-quote::before {
+  content:"";grid-area:1/1;width:4px;height:4px;border-radius:50%;background:currentColor;
+  box-shadow:8px 0 currentColor,16px 0 currentColor;
+}
 html[data-motion=full] .rift-voice[aria-busy] path {transform-origin:center;animation:talk-bars .34s ease-in-out alternate infinite}
 html[data-motion=full] .rift-voice[aria-busy] path:nth-child(2n) {animation-delay:-.21s}
 html[data-motion=full] .rift-voice[aria-busy] path:nth-child(3n) {animation-delay:-.12s}
@@ -65,8 +68,23 @@ html[data-motion=full] .rift-voice[aria-busy] path:nth-child(3n) {animation-dela
     top:6%;left:52%;width:max(121cqw,141cqh);
     mask-image:linear-gradient(transparent 0,#000 6% 76%,transparent 100%);
   }
-  .rift-home .rift-voice {margin-top:3px;min-width:36px;min-height:33px}
+  /* The lunge dips below the nameplate in a tall crop. */
+  .lobby-film[data-take=burst] {transition:transform .38s ease-in-out}
+  .rift-home.is-replying .lobby-film[data-take=burst] {transform:translateY(-10%)}
+  .rift-home .rift-voice {margin-top:3px;min-width:42px;min-height:40px}
   .rift-home .rift-voice svg {width:19px}
+  /* Give the portrait stack its own column when the waveform is present. */
+  .rift-home .sortie~.rift-signature:has([data-voice]) {
+    --offset:calc(8vw + min(20vw,14dvh));
+    left:var(--offset);width:calc(96% - var(--offset));
+  }
+  .rift-home .sortie[data-density=full]~.rift-signature:has([data-voice]) {--offset:calc(8vw + min(26.4vw,18.5dvh))}
+  .rift-home .rift-signature:has([data-voice]) .rift-name {font-size:min(7.4dvh,calc(47vw / var(--name-length)))}
+}
+@media (orientation:portrait) and (max-height:755px) {
+  .lobby-film {top:2%;width:max(115cqw,135cqh)}
+  .rift-home .rift-signature:has([data-voice]) {gap:2px;top:55.5%}
+  .rift-home .rift-signature:has([data-voice]) .rift-name {font-size:min(6.9dvh,calc(45vw / var(--name-length)))}
 }
 @media (orientation:landscape) and (max-height:599px) {
   .rift-home .rift-voice {margin-top:3px;min-width:30px}

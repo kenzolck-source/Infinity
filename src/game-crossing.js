@@ -97,7 +97,7 @@
       const d=button.dataset;
       if (d.action==="lobby-panel") return cut(d.destination,hero());
       if (d.action==="practice") return cut("home",lobby.background());
-      if (d.action==="main-god-invite" && d.answer==="yes") return cut("choice",app.querySelector(".cover-star img")?.src || hero());
+      if (d.action==="main-god-invite" && d.answer==="yes") return cut("choice","./src/assets/lobby/carriage.webp");
       if (d.action==="confirm-player") return cut("onboard","./src/assets/lobby/carriage.webp");
       if (d.action==="practice-draw") return cut("draw",lobby.face("zheng-zha"),true);
       if (d.action==="hub-tab" && button.getAttribute("aria-selected")!=="true") return cut(d.tabId,hero(),true);
