@@ -5,12 +5,12 @@
   const profiles = {
     alien: {
       axis: "深空獵殺",
-      place: "諾斯特羅莫殘骸",
+      place: "商船的隔離艙",
       hidden: "鄭吒",
       threat: "皇后巢穴",
       core: "酸血樣本",
       boon: "深空求生本能",
-      world: "異形巢穴的獵殺節奏被中洲隊提前拆開。",
+      world: "中洲隊在商船圖上圈出幾處被酸液蝕穿的艙壁。下次經過，記得抬頭。",
       power: { id: "alien-fate-pressure-map", effect: "openingBlock", amount: 10 }
     },
     juon: {

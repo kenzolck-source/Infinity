@@ -1049,9 +1049,11 @@
     { id: "fma-father-final-eclipse", name: "國土鍊成陣·瓶中小人", tier: "boss", enemies: ["fma-father-eclipse"], rewardPoints: 23000 }
   ];
 
+  const tutorialWatch = { countdown: "03:07:00", target: "馬修·艾迪森" };
+  const alienWatch = { countdown: null, objective: "消滅異形" };
   const scenarios = [
-    { id: "tutorial", name: "生化危機", subtitle: "蜂巢新手關", intro: "冰冷車廂駛向蜂巢。張杰只給你一句忠告：活下去。", recruitmentPool: [], tutorialEncounters: ["bio-lab", "bio-stairs", "bio-crawler"] },
-    { id: "alien", name: "異形", subtitle: "深空獵殺", intro: "寂靜飛船沒有回應，生命探測器卻正逐個亮起。", recruitmentPool: ["zheng-zha", "zhan-lan", "zero", "li-xiaoyi", "mou-gang", "li-shuaixi"], normal: ["alien-eggs", "alien-ducts"], elite: ["alien-warriors"], miniboss: "alien-praetorian", boss: "alien-queen" },
+    { id: "tutorial", name: "生化危機", subtitle: "蜂巢新手關", watch: tutorialWatch, intro: `車廂裡有七名輪迴者。張杰抬起左手，示意你看黑色金屬錶的左上角。那裡寫著一個名字，${tutorialWatch.target}。`, recruitmentPool: [], tutorialEncounters: ["bio-lab", "bio-stairs", "bio-crawler"] },
+    { id: "alien", name: "異形", subtitle: "深空獵殺", watch: alienWatch, intro: "消滅商船上的異形。手錶沒有倒數，等下去也回不了主神空間。", recruitmentPool: ["zheng-zha", "zhan-lan", "zero", "li-xiaoyi", "mou-gang", "li-shuaixi"], normal: ["alien-eggs", "alien-ducts"], elite: ["alien-warriors"], miniboss: "alien-praetorian", boss: "alien-queen" },
     { id: "juon", name: "咒怨", subtitle: "怨念宅邸", intro: "踏入宅邸的瞬間，每個人都知道門後不再是原本的世界。", recruitmentPool: ["chu-xuan", "zhao-yingkong", "ba-wang", "xiao-honglu", "qi-tengyi", "zhang-heng", "ming-yanwei", "cheng-xiao", "wang-xia", "luo-gandao", "liu-yu", "lin-juntian", "imhotep"], normal: ["juon-house", "juon-attic"], elite: ["juon-corridor"], miniboss: "juon-matriarch", boss: "juon-kayako", eventTitle: "宅邸深處的低語", eventText: "黑暗中傳來熟悉的聲音，代價與生路同時擺在眼前。" },
     { id: "mummy-curse", name: "神鬼傳奇", subtitle: "亡者都城", intro: "黃沙掩埋的亡者之城重新開啟，復活真經與亡靈詛咒同時等待中洲隊。", recruitmentPool: ["qi-tengyi", "cheng-xiao", "imhotep", "zhang-heng", "ming-yanwei", "wang-xia", "liu-yu", "lin-juntian", "luo-gandao", "xiao-honglu"], normal: ["mummy-hamunaptra", "mummy-catacombs"], elite: ["mummy-ritual"], miniboss: "mummy-anubis", boss: "mummy-imhotep", eventTitle: "亡者黑經與太陽金經", eventText: "兩本古書在祭壇兩端同時翻開，一邊是復活的希望，一邊是詛咒的代價。", scenarioPowerName: "復活真經殘頁", scenarioPowerText: "本次遠征第一回合全隊額外獲得 6 護甲。", scenarioPower: { id: "book-of-amun-ra", effect: "openingBlock", amount: 6 } },
     { id: "jurassic-island", name: "侏羅紀公園", subtitle: "失控樂園", intro: "電網熄滅，雨夜裡傳來沉重腳步聲。這座樂園從來不是為人類準備的。", recruitmentPool: ["zhao-yingkong", "ba-wang", "mou-gang", "li-xiaoyi", "li-shuaixi", "zhan-lan", "zero", "chu-xuan", "zhang-heng", "cheng-xiao"], normal: ["jurassic-visitor-center", "jurassic-raptor-pen"], elite: ["jurassic-jungle"], miniboss: "jurassic-triceratops", boss: "jurassic-rex", eventTitle: "高壓電網控制室", eventText: "控制台不斷閃爍，重啟電網能爭取生路，也會把所有恐龍驚醒。", scenarioPowerName: "高壓電網重啟", scenarioPowerText: "本次遠征每回合全隊額外獲得 2 護甲。", scenarioPower: { id: "electric-fence", effect: "turnBlock", amount: 2 } },
@@ -1085,14 +1087,38 @@
 
   const scenarioOpenings = {
     alien: {
-      title: "深空獵殺開始",
-      premise: "白光散去時，腳下已是冰冷艦艙。主神的文字浮在眾人視野邊緣：確認失聯船員死因，重啟撤離訊號，任何寄生個體不得帶離飛船。",
+      title: "消失的倒數",
+      premise: "狹小的鋼鐵艙室裡，陌生的儀器嗡嗡作響。四名老手站了起來，腳邊還躺著十一個新人。張杰數了第二遍，臉色變了。",
       dialogue: [
-        { speaker: "主神", line: "存活至撤離訊號恢復。額外獎勵：取得完整生物樣本。" },
-        { speaker: "鄭吒", line: "艙門是從裡面被撕開的……所有人退後，別碰那些卵。" },
-        { speaker: "詹嵐", line: "不是一個生命反應，是很多個。它們在牆後面移動，很快。" },
-        { speaker: "楚軒", line: "關閉通風管，優先找火焰噴射器。這裡的空間越窄，牠們越佔優勢。" }
+        { speaker: "主神", line: `任務目標已寫入手錶。${alienWatch.objective}。` },
+        { speaker: "張杰", line: "上回進蜂巢才七個人。這次……十五個？" },
+        { speaker: "鄭吒", line: "你們的錶也一樣嗎？時間那一欄，整個不見了。" },
+        { speaker: "詹嵐", line: "等等，這行字裡有說過，船上只有一隻嗎？" }
       ],
+      briefing: {
+        leader: "先叫醒地上的人。誰還記得電影裡有沒有這個場景？",
+        analyst: "主神把十五個人塞進這麼小的空間。兩人一組往外走，我殿後。",
+        scene: [
+          "別敲了。這頭碰一下鋼板，那頭連回音都聽得一清二楚。",
+          "這幾台儀器我都沒見過。手收回來，先別碰開關。",
+          "抬頭。連頂上也是鋼板，剛才那一聲就是從上面傳來的。"
+        ],
+        story: [
+          "在蜂巢，錶上還寫著馬修的名字。這次連該跟誰走都沒說。",
+          "這個故事我記得。可我記得的那艘船上，沒這麼多人。",
+          "先別管故事裡誰能活到最後。誰知道現在船上還有多少人？"
+        ],
+        enemy: [
+          "敵人流出來的血能蝕穿鋼板。靠得太近，打中牠也得受傷。",
+          "看好頭頂。敵人要是沿著天花板過來，地上連影子也未必看得見。",
+          "遇敵先看退路。誰也別讓牠把我們堵在這種小房間裡。"
+        ],
+        reply: [
+          "主神只用了幾個字，就要我們把整艘船搜一遍。",
+          "我居然開始懷念蜂巢那塊錶了。至少那時還知道要撐多久。",
+          "你們有沒有聽見？剛才我們一停下來，外面的腳步聲也停了。"
+        ]
+      },
       panels: [
         { enemyId: "facehugger", title: "休眠卵室", text: "燈光一排排熄滅，透明卵囊裡的陰影隨著腳步聲收縮。" },
         { enemyId: "alien-warrior", title: "通風管回聲", text: "金屬牆後傳來刮擦聲，酸味從縫隙滲出。" },

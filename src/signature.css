@@ -1,0 +1,167 @@
+/* The same 4:5 foil print is reused at three sizes. Keep names and controls outside the image. */
+.foil-card {
+  --facet:#2679ff; --beam:#8cf8ff; --deep:#09237e;
+  --metal:linear-gradient(122deg,#fffbcf 4%,#af6427 8%,#fff0a4 12%,#fffbde 21%,#b77742 36%,#8ef4ff 46%,#ffc9e9 53%,#ffeb96 64%,#cd7930 76%,#ffe8a2 86%,#fff9f1 95%);
+  display:block; position:relative; isolation:isolate; width:100%; aspect-ratio:4/5;
+  filter:drop-shadow(0 0 1px #fff2ae) drop-shadow(0 5px 8px #000b);
+  container-type:inline-size;
+}
+.foil-attack {--facet:#e51449; --beam:#ffb558; --deep:#700428}
+.foil-support {--facet:#00a992; --beam:#9fffef; --deep:#034c5d}
+.foil-guard {--facet:#9155eb; --beam:#eac8ff; --deep:#341981}
+.foil-edge,.foil-art,.foil-detail,.foil-flash {display:block; position:absolute; inset:0; width:100%; height:100%}
+.foil-edge {
+  overflow:hidden; background:var(--metal);
+  clip-path:polygon(7% 0,94% 0,100% 5%,100% 94%,93% 100%,6% 100%,0 95%,0 5%);
+}
+.foil-edge::before {content:""; position:absolute; inset:1% 1.3%; background:#10101b; clip-path:inherit}
+.foil-art {inset:2.6% 3.2%; width:93.6%; height:94.8%; object-fit:cover; object-position:center; clip-path:polygon(0 0,97% 0,100% 3%,100% 100%,3% 100%,0 97%)}
+.foil-flash {transform:translateX(-100%); background:linear-gradient(114deg,transparent 29%,#80fffa22 40%,#fffff8c7 50%,#f6adff38 55%,transparent 69%); mix-blend-mode:screen}
+.foil-gem {
+  --cut:polygon(50% 0,89% 14%,100% 46%,83% 81%,50% 100%,17% 81%,0 46%,11% 14%);
+  position:absolute; isolation:isolate; display:grid; place-items:center; left:-7%; top:-5%;
+  width:26%; aspect-ratio:1; clip-path:var(--cut); background:var(--metal); color:white;
+}
+.foil-gem::before,.foil-gem::after {content:""; position:absolute; inset:7%; z-index:-1; clip-path:var(--cut)}
+.foil-gem::before {background:conic-gradient(from 20deg,var(--beam),var(--facet) 12%,var(--deep) 16% 26%,var(--facet) 28%,var(--beam) 43%,var(--deep) 45% 61%,var(--facet) 65% 80%,white 83%,var(--facet))}
+.foil-gem::after {inset:17%; background:linear-gradient(150deg,var(--beam) -40%,var(--facet) 35%,var(--deep) 77%,var(--facet))}
+.foil-gem span {font:normal 16cqi/1 var(--stamp); -webkit-text-stroke:.11em #050611; paint-order:stroke; text-shadow:0 2px 2px black; transform:skew(-6deg)}
+.foil-grade {
+  position:absolute; right:-6%; bottom:-4%; padding:2% 5%; background:var(--metal); color:#301b31;
+  clip-path:polygon(0 5%,16% 12%,14% 0,100% 2%,92% 90%,72% 84%,75% 98%,4% 100%,11% 73%,3% 83%);
+  transform:skew(-9deg) rotate(-6deg); font:normal 13cqi/1 var(--stamp);
+}
+.foil-grade i {font-style:normal; text-shadow:1px 1px 0 #fff8da}
+
+/* Dossier */
+.member-file {grid-template-columns:minmax(0,1fr)}
+.file-id>div:first-child {min-width:0}
+.file-id b,.ability-main strong {text-wrap:balance; overflow-wrap:anywhere}
+.file-id b.multi {font-size:clamp(17px,1.65vw,34px)}
+.file-power {flex:none}
+.signature-limited {font-weight:750; color:var(--spark)}
+.member-file .file-ability {
+  position:relative; display:grid; grid-template-columns:minmax(0,37%) minmax(0,1fr); align-items:center;
+  gap:6%; padding:13px 2% 13px 4%; isolation:isolate; min-width:0; container-type:inline-size;
+}
+.file-ability::before {
+  content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(108deg,#1a2238,#10121f 65%,#07080a);
+  clip-path:polygon(1% 8%,98% 0,100% 66%,99% 63%,100% 96%,4% 100%,0 80%,2% 79%);
+}
+.file-ability::after {
+  content:""; position:absolute; z-index:-1; inset:0; opacity:.7;
+  clip-path:polygon(32% 7%,95% 0,70% 4%,74% 4%,42% 10%,100% 95%,88% 97%,94% 96%,34% 100%,43% 97%,39% 98%,20% 95%,38% 15%);
+  background:linear-gradient(173deg,#ffdfad 1%,transparent 9% 84%,#f3374d 100%);
+}
+.signature-view {background:transparent; border:0; display:grid; gap:7px; padding:0; color:var(--paper); min-width:0; cursor:zoom-in; justify-items:center}
+.signature-view .foil-card {transform:rotate(-4deg); transition:transform .27s var(--ease),filter .25s}
+.signature-view:hover .foil-card,.signature-view:focus-visible .foil-card {transform:translateY(-3%) rotate(0) scale(1.05); filter:drop-shadow(0 0 8px #ffdb8966)}
+.signature-zoom {display:flex; align-items:center; gap:4px; font-size:clamp(11px,2.7cqi,16px); font-weight:750; line-height:1.35; color:var(--paper)}
+.signature-view:is(:hover,:focus-visible) .signature-zoom {color:var(--spark)}
+.ability-main {display:grid; justify-items:start; gap:clamp(5px,1.5cqi,10px); font-size:clamp(14px,3.55cqi,21px); line-height:1.5; min-width:0}
+.ability-kind {display:flex; align-items:center; gap:.55em; font-weight:850; font-size:clamp(12px,3cqi,18px); color:#ffe2a0}
+.ability-kind b {padding:0 .5em; background:#ee163d; color:white; transform:skew(-9deg)}
+.ability-kind i {color:var(--spark); font-style:normal}
+.ability-main strong {font:1000 clamp(20px,6.3cqi,43px)/1.2 var(--print); transform:skew(-8deg); text-shadow:.07em .05em #020207}
+.ability-main strong.multi {font-size:clamp(17px,4.9cqi,34px)}
+.ability-main p {margin:0; color:#f4f4fa; overflow-wrap:anywhere; text-wrap:pretty}
+.ability-main small {display:flex; align-items:flex-start; gap:.16em; font-weight:700; font-size:.93em; color:var(--spark); text-wrap:balance}
+.ability-main small .sigil {width:.95em; height:1.5em; fill:currentColor}
+.signature-play {
+  display:inline-flex; gap:.45em; align-items:center; justify-content:center; background:var(--paper); color:var(--pitch);
+  border:none; padding:.45em .95em; min-height:34px; border-radius:0; font:850 clamp(12px,3.1cqi,18px)/1.3 var(--print);
+  transform:skew(-8deg); box-shadow:3px 3px var(--signal); margin:2px 0;
+}
+.signature-play .sigil {color:var(--signal); stroke-width:2}
+.signature-play:is(:hover,:focus-visible):enabled {background:var(--spark); box-shadow:3px 3px var(--signal); transform:skew(-8deg) translateY(-1px)}
+
+/* Native dialog keeps keyboard navigation and the film player in their own focus scopes. */
+body:has(.signature-gallery[open]) {overflow:hidden}
+.signature-gallery {
+  position:fixed; inset:0; max-width:none; max-height:none; width:100%; height:100%; margin:0; padding:18px; border:0;
+  background:transparent; color:var(--paper); font-family:var(--print); overflow:auto;
+}
+.signature-gallery::backdrop {background:radial-gradient(ellipse at 40% 45%,#1c2136dd,#02030af8); backdrop-filter:blur(9px)}
+.signature-gallery[open] {display:flex}
+.signature-gallery>article {
+  position:relative; margin:auto; width:min(94vw,1080px); display:grid;
+  grid-template-columns:minmax(0,1.03fr) minmax(0,1fr); gap:clamp(28px,5vw,80px); align-items:center;
+}
+.signature-gallery button {cursor:pointer}
+.signature-close {
+  z-index:5; position:fixed; right:max(16px,env(safe-area-inset-right)); top:max(14px,env(safe-area-inset-top));
+  display:grid; place-items:center; width:44px; height:44px; border:0; background:var(--paper); color:var(--pitch);
+  box-shadow:3px 3px var(--signal); border-radius:0; transform:skew(-8deg);
+}
+.signature-close .sigil {stroke-width:3}
+.signature-close:enabled:is(:hover,:focus-visible) {background:var(--spark); box-shadow:3px 3px var(--signal)}
+.signature-gallery [data-art-view] {display:grid; gap:20px; justify-items:center; justify-self:center; padding:0; width:100%; min-width:0; border:0; color:var(--paper); background:transparent; cursor:zoom-in}
+[data-art-view]>.foil-card {width:min(95%,53svh,500px); transform:rotate(-3deg)}
+[data-art-view]>span:last-child {font-size:15px; display:flex; align-items:center; gap:7px; color:#e4eaf5}
+.signature-gallery [data-art-view]:hover {box-shadow:none}
+.signature-gallery [data-art-view]:hover>span:last-child {color:var(--spark)}
+.signature-read {padding:25px 0; max-width:100%}
+.signature-owner {display:inline-block; padding:3px 12px; background:var(--paper); color:var(--pitch); transform:skew(-10deg); box-shadow:3px 3px var(--signal); font-weight:900}
+.signature-read h2 {margin:15px 0 24px; font:1000 clamp(29px,3.75vw,57px)/1.17 var(--print); text-wrap:balance; overflow-wrap:anywhere; transform:skew(-8deg); text-shadow:.07em .05em #ca1235}
+.signature-level {margin:10px 0; padding:14px 20px; border-left:4px solid #8591ac; background:#151926; color:#d6dcea}
+.signature-level.selected {border-color:var(--spark); background:#1c2634; color:var(--paper)}
+.signature-level h3 {font:850 clamp(17px,1.5vw,24px)/1.4 var(--print); display:flex; align-items:center; gap:8px; margin:0; color:inherit}
+.signature-level h3 span {margin-left:auto; font-size:15px}
+.signature-level b {color:var(--spark); font-size:13px}
+.signature-level p {margin:.35em 0 0; font-size:clamp(15px,1.25vw,20px); line-height:1.6; color:inherit; overflow-wrap:anywhere}
+.signature-read dl {margin:18px 0; display:flex; gap:.45em 1.2em; flex-wrap:wrap}
+.signature-read dl div,.signature-read dd {margin:0; display:flex; align-items:center; gap:.45em; font:750 clamp(14px,1.2vw,20px)/1.4 var(--print)}
+.signature-read dt {color:#e2e4ec}
+.signature-read dd b,.signature-read dd .sigil {color:var(--spark)}
+.signature-read .signature-play {margin-top:5px; min-height:43px; font-size:17px}
+.signature-gallery.art-only>article {grid-template-columns:1fr; width:100%}
+.signature-gallery.art-only :is(.signature-read,.foil-detail,.foil-gem,.foil-grade,.foil-flash) {display:none}
+.signature-gallery.art-only [data-art-view] {cursor:zoom-out; gap:10px}
+.signature-gallery.art-only .foil-card {width:100%; height:calc(100svh - 83px); aspect-ratio:auto; transform:none; filter:none}
+.signature-gallery.art-only .foil-edge {background:none; clip-path:none}
+.signature-gallery.art-only .foil-edge::before {content:none}
+.signature-gallery.art-only .foil-art {object-fit:contain; width:100%; height:100%; inset:0; clip-path:none}
+
+/* The upgrade keeps its existing expense summary, sound and return timing. */
+.showpiece.signature-reveal figure {padding:0; overflow:visible; background:none; border:none; box-shadow:none; width:min(78vw,44svh,352px)}
+.showpiece.signature-reveal figure::after {content:none}
+.signature-reveal figcaption {margin:12px -14% 0; padding:8px 12px; gap:2px; background:#080911ef; border-bottom:4px solid var(--signal)}
+.signature-reveal figcaption small {margin:0; padding:1px 8px; font:bold clamp(12px,1.8svh,16px)/1.4 var(--print); color:var(--pitch); background:var(--paper); border:0; transform:skew(-10deg)}
+.signature-reveal figcaption strong {font:950 clamp(19px,3svh,32px)/1.25 var(--print); text-wrap:balance; overflow-wrap:anywhere; transform:skew(-7deg); color:white}
+.signature-reveal figcaption em {color:var(--spark); font:700 14px/1.35 var(--print)}
+@media(min-width:786px) and (max-height:810px) {
+  .squad-sheet:has(.file-ability),.lead-profile .squad-sheet {gap:10px; padding-block:9px}
+  .member-file:has(.file-ability) {gap:8px}
+  .member-file .file-ability {grid-template-columns:min(34%,max(108px,20svh)) minmax(0,1fr); gap:6%; padding-block:9px}
+  .file-ability .ability-main {font-size:clamp(13px,2svh,16px); gap:5px}
+  .ability-main strong {font-size:clamp(20px,3.6svh,30px)}
+  .ability-main strong.multi {font-size:clamp(17px,2.75svh,24px)}
+}
+@media(max-width:785px) {
+  .lead-profile .squad-sheet::before {inset:0 -2% 0; clip-path:none}
+  .signature-gallery>article {grid-template-columns:minmax(0,1fr); gap:15px; width:min(100%,560px); padding-top:20px}
+  [data-art-view]>.foil-card {width:min(63vw,39svh,310px)}
+  .signature-read {padding:0 0 10px}
+  .signature-read h2 {margin:10px 0 16px}
+  .signature-level {padding:11px 14px}
+  .signature-gallery.art-only>article {padding:0}
+}
+@media(max-width:359px) {
+  .ability-main {font-size:13px}
+  .ability-main strong {font-size:18px}
+  .ability-main strong.multi {font-size:16px}
+  .signature-level p {font-size:14px}
+}
+@media(max-height:460px) {
+  .showpiece.signature-reveal figure {width:min(93vw,680px); display:grid; grid-template-columns:34% 1fr; gap:19px; align-items:center}
+  .signature-reveal figcaption {margin:0}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html[data-motion=full] .signature-view:is(:hover,:focus-visible) .foil-flash,
+  html[data-motion=full] .signature-reveal .foil-flash {animation:file-sheen .8s var(--ease)}
+  html[data-motion=full] .signature-gallery:not(.art-only) [data-art-view]>.foil-card {animation:signatureDraw .3s ease-out}
+}
+html[data-motion=reduced] .signature-reveal,
+html[data-motion=reduced] .signature-reveal * {animation:none!important}
+html[data-motion=reduced] .signature-reveal .forge-halo {display:none}
+@keyframes signatureDraw {from {opacity:.1; transform:translateX(-10%) rotate(-9deg)}}

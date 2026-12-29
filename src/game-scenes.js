@@ -18,7 +18,7 @@
     dialog.innerHTML=`<div class="arrival-stage"></div>
       <footer class="arrival-controls">
         ${members.length>1 ? `<div class="arrival-cast" aria-label="同行隊員">${cast}</div>` : ""}
-        <button class="arrival-skip" autofocus>${manual ? "關閉" : "跳過"} ${icon("next")}</button>
+        <button class="arrival-skip" autofocus aria-label="${manual ? "關閉" : "跳過"}">${icon(manual ? "close" : "next")}</button>
       </footer>`;
     document.body.append(dialog);
     const stage=dialog.querySelector(".arrival-stage");
@@ -61,7 +61,9 @@
       if (!star && !preview) return dialog.close();
       clearTimeout(timer);
       dialog.classList.remove("timed");
-      dialog.querySelector(".arrival-skip").firstChild.textContent="關閉 ";
+      const closeButton=dialog.querySelector(".arrival-skip");
+      closeButton.setAttribute("aria-label","關閉");
+      closeButton.innerHTML=icon("close");
       if (preview) {
         sound?.unlock?.();
         global.MainGodMovies.replay(preview.dataset.watchSkill);

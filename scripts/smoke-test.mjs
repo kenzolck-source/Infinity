@@ -18,6 +18,7 @@ import "../src/game-scenes.js";
 import "../src/game-cinematics.js";
 import { verifyExpedition } from "./expedition-test.mjs";
 import { verifyStory } from "./story-test.mjs";
+import { verifyStorySetting } from "./story-check.mjs";
 import "../src/audio-manifest.js";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -229,16 +230,20 @@ const requiredAudioEvents = [
   "combat.defeat",
   "music.hub",
   "music.map",
-  "music.combat"
+  "music.combat",
+  "music.boss",
+  "card.pick","card.turn","card.sweep","energy.full","energy.charge","combat.parry",
+  "skill.blade","skill.tide","skill.wind","skill.burst","skill.spell","skill.pierce","skill.gun",
+  "lobby.chu","ui.menu","hub.equip","hub.growth","hub.buy","queen.hurt","queen.vanish"
 ];
 const availableAudioEvents = { ...audioManifest.events, ...audioManifest.music };
 assert(requiredAudioEvents.every((eventName) => availableAudioEvents[eventName]?.src), "Audio manifest should define every required SFX and BGM event.");
-requiredAudioEvents.forEach((eventName) => assertAudioAsset(availableAudioEvents[eventName].src.split("/").pop()));
-Object.values(audioManifest.music).forEach((entry) => {
-  const playlist = Array.isArray(entry.playlist) ? entry.playlist : [];
-  assert(playlist.length === 6, "Every BGM event should use the six-track shared playlist.");
-  playlist.forEach((src) => assertAudioAsset(String(src).split("/").pop()));
-});
+for (const entry of Object.values(availableAudioEvents)) {
+  assertAudioAsset(entry.src.split("/").pop());
+  assert(entry.volume > 0 && entry.volume <= 1, "Every audio event needs a valid mix level.");
+}
+assert(new Set(Object.values(audioManifest.music).map(cue=>cue.src)).size === 4,
+  "The lobby, map, battle and boss each need their own score.");
 assert(state.version === 8 && state.screen === "onboarding" && state.onboarding.stage === "invite", "New saves must start at the Windows 98 invitation popup.");
 assert(state.campaign.dynamicDifficulty.failureRelief === 0 && Array.isArray(state.campaign.dynamicDifficulty.randomHistory), "New saves should initialize transparent dynamic difficulty state.");
 const noInviteState = core.answerMainGodInvite(state, "no");
@@ -2299,7 +2304,9 @@ combatUiState.playerGrowth.supportEquipmentIds = ["ui-combat-support-battery"];
 globalThis.localStorage = { getItem: () => JSON.stringify(combatUiState), setItem: () => undefined };
 renderedHtml = "";
 await import("../src/combat-hud.js");
+await import("../src/fan-hand.js");
 await import("../src/game-ui.js?combat-frame");
+assert(!renderedHtml.includes("fan-rail"), "The formation hand comparison should leave campaign hands unchanged.");
 assert(renderedHtml.includes("energy-dial") && renderedHtml.includes("power-cell"), "Combat displays the segmented energy dial.");
 assert(renderedHtml.includes("hand-zone") && renderedHtml.includes("card-frame") && renderedHtml.includes("rarity-sr"), "Combat hand cards should output the shared rarity frame class.");
 assert(renderedHtml.indexOf("hand-zone") < renderedHtml.indexOf("command-rail"), "Combat hand should render before the command rail so cards stay close to the battlefield.");
@@ -2310,6 +2317,18 @@ assert(renderedHtml.includes("modifier-chip-row") && renderedHtml.includes("血�
 assert(renderedHtml.includes('class="game-tooltip"') && renderedHtml.includes("data-tooltip=") && renderedHtml.includes("持有人：鄭吒") && renderedHtml.includes("效果：首張攻擊 +7"), "Combat modifier chips should expose hover tooltips with equipment holder and effect text.");
 assert(renderedHtml.includes("command-rail") && renderedHtml.includes("指揮短欄") && renderedHtml.includes("選中敵人") && renderedHtml.includes("戰場通訊") && renderedHtml.includes("完整戰鬥資料"), "Combat should render a compact command rail with selected target and latest comms before the collapsible details.");
 assert(renderedHtml.includes("戰鬥加成來源") && renderedHtml.includes("高斯手槍") && renderedHtml.includes("戰術能量電池"), "Combat should keep loadout and seventh-support rows inside the collapsible effect matrix.");
+
+const originalLocation = globalThis.location;
+try {
+  globalThis.location = {hash:"#formation"};
+  await import("../src/game-ui.js?formation-hand");
+  assert(renderedHtml.includes("fan-rail") && renderedHtml.includes("切換至並排手牌"), "Four-person practice should open with a switchable fan.");
+  assert((renderedHtml.match(/class="skill-card fan-slot /g) || []).length === 5, "Five playable slots should be dealt in the formation trial.");
+  assert(renderedHtml.includes("楚軒推演") && renderedHtml.includes('data-pile="drawPile"') && renderedHtml.includes('data-pile="discardPile"'), "The hand keeps its signature cards and both piles.");
+} finally {
+  if (originalLocation === undefined) delete globalThis.location;
+  else globalThis.location = originalLocation;
+}
 
 const rewardUiState = core.createInitialState();
 rewardUiState.screen = "reward";
@@ -2347,5 +2366,6 @@ await import("../src/game-ui.js?event-result");
 assert(renderedHtml.includes("奇遇結局") && renderedHtml.includes("獎勵") && renderedHtml.includes("代價") && renderedHtml.includes("劇情影響") && renderedHtml.includes("確認後果，返回路線圖"), "The event result screen should render rewards, costs, story impact, and a return action.");
 
 verifyStory({ core, data, launchEventForScenario, launchOpeningFateEvent });
+verifyStorySetting(core);
 verifyExpedition({ core, data, createCreatedPlayerState, createCompletedTutorialState, finishScenario, winCombat, addCharacter });
 console.log("Campaign, factions, rival mechanics, bloodlines, combat statuses, equipment, hub tabs, migration, direct HTML, expedition contracts, resonance, art and recovery tests passed.");

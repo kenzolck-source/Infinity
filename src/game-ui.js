@@ -5,6 +5,7 @@
   const app = document.querySelector("#app");
   const fx = global.MainGodEffects;
   const hud = global.CombatHud;
+  const fan = global.FanHand;
   const journal = global.MainGodJournal;
   const actors = global.MainGodActors;
   const cast = global.BattleCast;
@@ -22,8 +23,16 @@
   let practiceOrigin = null;
   let storyTrial = null;
   let signatureLobby = null;
+  const lobby = global.MainGodLobby?.create({
+    art, escapeHtml, readSetting, getSlot:()=>slot, getState:()=>state, refresh:render, soundButton, toolButton
+  });
+  let hubView = lobby ? "home" : "panel";
+  let routeOrigin = null;
+  let rosterFocus = "";
   let previewUid = "";
   let handObserver;
+  // A layout comparison in four-person practice. Never write it into the run.
+  let spreadHand = true;
   const storeView = { page:"team", search:"", affordable:false, index:0, deckType:"all" };
   let rosterView = "members";
   const growthView = { page:"stats", stat:"" };
@@ -32,7 +41,13 @@
   const motionQuery = global.matchMedia?.("(prefers-reduced-motion: reduce)");
   motionQuery?.addEventListener?.("change", setMotion);
   setMotion();
+  global.MainGodCrossing?.bind(app,lobby);
   render();
+  if (lobby && ["#chu","#lobby","#routes"].includes(global.location?.hash)) {
+    enterPractice(true,global.location.hash === "#chu");
+    if (global.location.hash === "#routes") launchRouteTrial(true);
+    try { global.history.replaceState(null,"",global.location.href.split("#")[0]); } catch {}
+  }
   if (actors && global.location?.hash === "#queen") actors.open();
   if (global.location?.hash === "#cast") global.CastGallery?.open(art);
   if (["#formation","#brood","#guard"].includes(global.location?.hash)) {
@@ -55,9 +70,11 @@
   function setMotion() {
     const reduced = userMotion === "reduced" || (userMotion === "system" && Boolean(motionQuery?.matches));
     if (document.documentElement) document.documentElement.dataset.motion = reduced ? "reduced" : "full";
+    if (reduced) global.MainGodCrossing?.clear();
     fx?.setReduced(reduced);
     actors?.setReduced(reduced);
     cast?.setReduced(reduced);
+    lobby?.syncFilm(app);
   }
 
   function readSetting(key) {
@@ -84,6 +101,13 @@
     const previous = state;
     const before = fx?.capture(app, previous, meta);
     state = nextState;
+    if (routeOrigin && state.screen === "hub") {
+      state = routeOrigin;
+      routeOrigin = null;
+      hubView = "panel";
+    } else if (lobby && state.screen === "hub" && previous.screen !== "hub") {
+      hubView = state.practice && ["story-lobby","practice-hub","practice-accept"].includes(meta.action) ? "panel" : "home";
+    }
     if (storyTrial && meta.action === "continue-scenario-intro" && state.screen === "event") storyTrial.checkpoint = state;
     previewUid = "";
     if (!saveWarning && !practiceOrigin && !state.practice) {
@@ -144,17 +168,24 @@
       ? Array.from(app.querySelectorAll("details")).map((elem) => elem.open && !elem.dataset.autoOpen) : null;
     render();
     if (meta.gift) cast?.celebrate();
+    if (lobby && state.screen==="hub" && hubView==="home" && previous.screen!=="hub" && meta.action!=="practice") {
+      global.MainGodCrossing?.cut("home",lobby.background());
+    }
+    if (!meta.direct && ["begin-scenario","route-trial"].includes(meta.action) && state.screen!=="hub") {
+      global.MainGodCrossing?.departure(core.scenariosById[state.pending?.scenarioId || state.run?.scenarioId]);
+    }
     if (meta.oldShape) app.querySelector(".radar-fill")?.setAttribute("data-before",meta.oldShape);
     if (openDetails) app.querySelectorAll("details").forEach((elem, index) => {
       if (!elem.dataset.autoOpen) elem.open = openDetails[index] ?? elem.open;
     });
     const newRail = app.querySelector?.(".hand-card-grid");
-    if (newRail && sameScreen && previous.turn === state.turn) newRail.scrollLeft = railOffset;
+    if (newRail && sameScreen && previous.turn === state.turn && meta.action !== "formation-trial") newRail.scrollLeft = railOffset;
     handleAudioTransition(previous, state, meta);
     fx?.play(app, before, previous, state, meta);
     if (meta.action==="recruit" && state.screen==="scenario-intro" || meta.action==="event" && state.screen==="event-result") {
       showArrivals();
     }
+    if (meta.action === "practice-accept") showArrivals(meta.characterId);
   }
 
   function showArrivals(characterId,manual=false) {
@@ -168,13 +199,25 @@
     return ids?.length ? `<button class="replay-entrance" data-action="arrival">${icon("records")} 重播登場</button>` : "";
   }
 
+  function currentMapNode(runState) {
+    return runState.run?.map?.layers?.flat().find(n => n.id === runState.run.currentNodeId);
+  }
+
+  function isBossEncounter(runState, node = currentMapNode(runState)) {
+    const tier = node?.type || core.encountersById[runState.activeEncounterId]?.tier;
+    return ["boss", "miniboss"].includes(tier) || runState.activeEncounterId === "alien-queen";
+  }
+
   function render() {
+    lobby?.release();
+    fan?.clear();
     const screen = atTitle ? "onboarding" : state.screen;
     const screenKey = atTitle ? "title" : screen === "onboarding" ? state.onboarding?.stage :
-      screen === "event" ? "event-" + state.pending?.stage : screen;
+      screen === "event" ? "event-" + state.pending?.stage :
+      screen === "hub" ? "hub-" + (hubView === "panel" ? state.hubTab : hubView) : screen;
     const screenChanged = lastRenderedScreen !== screenKey;
     const shouldMoveScreenFocus = screenChanged && lastRenderedScreen !== null;
-    const header = screen === "onboarding" ? "" : renderHeader();
+    const header = screen === "onboarding" || screen === "hub" && hubView === "home" ? "" : renderHeader();
     app.innerHTML = `<a class="skip-link" href="#game-main">跳至主要內容</a><main id="game-main" class="shell screen-${screen}" tabindex="-1"${screenChanged ? " data-arrival" : ""}>${header}${saveWarning ? `<p class="save-warning" role="alert">${saveWarning}</p>` : ""}${atTitle ? renderMainGodInvite() : renderScreen()}</main><div id="game-tooltip" class="game-tooltip" role="tooltip" hidden></div>`;
     bindActions();
     bindTooltips();
@@ -182,7 +225,7 @@
     actors?.scene(app);
     cast?.scene(app,state);
     scenes?.bindDialogue(app);
-    audio?.syncMusic(atTitle ? "onboarding" : state.screen);
+    audio?.syncMusic(screen, { boss:screen === "combat" && isBossEncounter(state) });
     if (screenChanged) {
       const defer = global.requestAnimationFrame || ((callback) => setTimeout(callback, 0));
       defer(() => {
@@ -200,6 +243,7 @@
 
   function icon(name) {
     const paths = {
+      landscape: "M2 4h20v16H2zM3 17l5-6 4 4 3-3 6 6M15 8a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0",
       volume: "M11 4 5 9H2v6h3l6 5ZM15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14",
       mute: "M11 4 5 9H2v6h3l6 5ZM16 9l6 6m0-6-6 6",
       guide: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14",
@@ -246,10 +290,11 @@
     const active = core.getActiveParty(state);
     const scenario = state.run ? core.scenariosById[state.run.scenarioId] : null;
     const duel = state.practice && core.practiceBattles.find(d=>d.id===state.activeEncounterId);
-    const leave = state.practice ? "離開演練" : "返回標題";
+    const back = lobby && state.screen === "hub";
+    const leave = back ? "返回大廳" : routeOrigin ? "返回演練" : state.practice ? "離開演練" : "返回標題";
     return `<header class="topbar ${state.practice?"training":""}">
-      <div class="brand"><button class="brand-home" data-action="title" aria-label="${leave}" title="${leave}">${crest()}</button>
-        <div><h1>${state.practice?"演練場":"主神空間"}</h1><p>${state.practice?.formation ? "四人實戰 · 不存檔" : state.practice?.signatures ? "三人實戰 · 不存檔" : state.practice?.story ? "異形短篇 · 不存檔" : state.practice ? duel?.goal || "獨立試用 · 不存檔" : scenario ? scenario.name : state.campaign.tutorialComplete ? `${escapeHtml(state.teamName)}整備區` : "生化危機 · 序章"}</p></div>
+      <div class="brand"><button class="brand-home" data-action="${back?"lobby-home":routeOrigin?"route-exit":"title"}" aria-label="${leave}" title="${leave}">${back ? icon("next")+"<span>大廳</span>" : crest()}</button>
+        <div><h1>${state.practice || routeOrigin?"演練場":"主神空間"}</h1><p>${routeOrigin ? "路線探索 · 不存檔" : state.practice?.formation ? "四人實戰 · 不存檔" : state.practice?.signatures ? "三人實戰 · 不存檔" : state.practice?.story ? "七號隔離艙 · 不存檔" : state.practice ? duel?.goal || "獨立試用 · 不存檔" : scenario ? scenario.name : state.campaign.tutorialComplete ? `${escapeHtml(state.teamName)}整備區` : "生化危機 · 序章"}</p></div>
       </div>
       ${state.screen==="combat" && state.practice?.formation ? formationSwitcher() : ""}
       <div class="resource-strip">
@@ -260,7 +305,7 @@
         ${state.campaign.infiniteUnlocked ? `<span>輪迴階級 <strong>${state.campaign.infiniteTier}</strong></span>` : ""}
       </div>
       <nav class="top-tools" aria-label="遊戲選單">
-        ${toolButton("deck", "牌組")}${state.practice?.signatures || state.practice?.formation ? `<button class="nav-tool trial-exit" data-action="practice-hub">返回演練</button>` : state.practice?.story ? `<button class="nav-tool trial-exit" data-action="story-lobby">退出短篇</button>` : state.practice?`<button class="nav-tool trial-exit" data-action="practice-exit">離開演練</button>`:toolButton("records", "戰紀")}${soundButton()}${toolButton("settings", "選單", "settings", true)}
+        ${toolButton("deck", "牌組")}${routeOrigin ? `<button class="nav-tool trial-exit" data-action="route-exit">退出探索</button>` : state.practice?.signatures || state.practice?.formation ? `<button class="nav-tool trial-exit" data-action="practice-hub">返回演練</button>` : state.practice?.story ? `<button class="nav-tool trial-exit" data-action="story-lobby">退出短篇</button>` : state.practice?`<button class="nav-tool trial-exit" data-action="practice-exit">離開演練</button>`:toolButton("records", "戰紀")}${soundButton()}${toolButton("settings", "選單", "settings", true)}
       </nav>
     </header>`;
   }
@@ -295,35 +340,38 @@
   }
 
   function renderMainGodInvite() {
-    const motes = Array.from({ length: 38 }, (_, i) =>
-      `<i style="left:${(37 * i + 11) % 97}%;top:${(i * 43 + 19) % 99}%;--drift:${9 + (i % 9)}s;animation-delay:-${i % 14}s"></i>`).join("");
-    return `<section class="title-scene" aria-label="主神的邀請">
-      <div class="nexus-art" aria-hidden="true"><div class="nexus-light"></div></div>
-      <div class="stardust" aria-hidden="true">${motes}</div>
-      <header class="title-top"><div>${crest()}主神空間</div><nav class="top-tools" aria-label="聲音與設定">
-        ${soundButton()}${toolButton("settings", "遊戲設定", "settings", true)}</nav></header>
-      <section class="title-copy">
-        <div class="title-rule"><i></i>劇本遠征卡牌遊戲<i></i></div>
+    const hero = lobby?.pinned();
+    const poster = hero && core.charactersById[hero] ? hero : "zheng-zha";
+    return `<section class="title-scene threshold" aria-label="主神的邀請">
+      <div class="rift-world" aria-hidden="true"></div>
+      ${lobby?.portrait(poster,"cover-star") || ""}
+      <header class="cover-top">
+        <div>${lobby?.mark() || crest()}主神空間</div>
+        <nav class="top-tools" aria-label="聲音與設定">${soundButton()}${toolButton("settings","遊戲設定","settings",true)}</nav>
+      </header>
+      <section class="cover-copy">
+        <div class="cover-label">劇本遠征　／　卡牌生存</div>
         <h1 aria-label="無限恐怖"><span>無限</span><span>恐怖</span></h1>
+        <strong class="cover-imprint">INFINITE HORROR</strong>
         <p>${atTitle ? `${escapeHtml(state.playerProfile?.name || state.onboarding?.draft?.name || "輪迴者")}，你的故事還未結束。` : "想知道生存的意義嗎？<br>想要真正地活著嗎？"}</p>
-        <div class="invitation-actions">
-          ${atTitle ? `<button class="accept" data-action="resume">繼續遊戲 ${icon("next")}</button>` :
-            `<button class="accept" data-action="main-god-invite" data-answer="yes"><small>YES</small> 接受邀請 ${icon("next")}</button>
-            <button class="decline" data-action="main-god-invite" data-answer="no"><small>NO</small> 拒絕</button>`}
+        <div class="cover-actions">
+          ${atTitle ? `<button class="ink-cta" data-action="resume">繼續遊戲 ${icon("next")}</button>` :
+            `<button class="ink-cta" data-action="main-god-invite" data-answer="yes"><small>YES</small>接受邀請 ${icon("next")}</button>
+            <button class="refuse" data-action="main-god-invite" data-answer="no"><small>NO</small>拒絕</button>`}
         </div>
+        <button class="cover-lobby" data-action="practice">${icon("elite")} 進入角色大廳 <small>試玩 · 不存檔</small>${icon("next")}</button>
       </section>
-      <footer class="title-foot">
-        <button class="nav-tool try-practice" data-action="practice">${icon("battle")}演練場</button>
+      <footer class="cover-foot">
         <button class="nav-tool" data-action="show-cast">${icon("records")}角色動作</button>
-        ${toolButton("films", "技能影片")}${toolButton("guide", "遊戲指南")}${toolButton("atlas", "劇本圖鑑")}${toolButton("saves", "切換存檔")}
-        <span class="footer-line"></span><span class="slot-caption">存檔 0${slot}</span>
+        ${toolButton("films","技能影片")}${toolButton("guide","遊戲指南")}${toolButton("atlas","劇本圖鑑")}${toolButton("saves","切換存檔")}
+        <span>存檔 0${slot}</span>
       </footer>
     </section>`;
   }
 
   function creatorStep(index, label) {
     return `<div class="creator-step"><div class="creation-path" aria-label="第 ${index} 步，共 5 步">${["姓名","性別","職業","性格","確認"].map((step,i) =>
-      `<span class="${i + 1 === index ? "now" : i + 1 < index ? "past" : ""}"><b>0${i + 1}</b>${step}</span>`).join("")}</div><strong>${label}</strong></div>`;
+      `<span class="${i + 1 === index ? "now" : i + 1 < index ? "past" : ""}"${i + 1 === index ? ' aria-current="step"' : ''}><b>0${i + 1}</b>${step}</span>`).join("")}</div><strong>${label}</strong></div>`;
   }
 
   function renderOrdinaryEnding() {
@@ -342,17 +390,17 @@
   function renderOnboardingName() {
     const draftName = escapeHtml(state.onboarding?.draft?.name || "");
     return `
-      <section class="onboarding-screen creator-screen">
+      <section class="onboarding-screen creator-screen boarding-creator boarding-name">
         <div class="creator-window compact">
           ${creatorStep(1, "輸入名字")}
-          <h2>白光之前，你叫什麼？</h2>
+          <h2>白光之前，<br><em>你叫什麼？</em></h2>
           <label class="creator-field">
-            <span>姓名</span>
+            <span>姓名 <small>最多 12 字</small></span>
             <input id="player-name-input" type="text" maxlength="12" value="${draftName}" placeholder="無名者" autocomplete="off" />
           </label>
           <div class="creator-actions">
             <button class="secondary-action" data-action="restart-onboarding">返回標題</button>
-            <button class="primary-action" data-action="player-name">下一步</button>
+            <button class="primary-action" data-action="player-name">下一步 ${icon("next")}</button>
           </div>
         </div>
       </section>
@@ -360,16 +408,19 @@
   }
 
   function renderOnboardingGender() {
+    const profession = state.onboarding?.draft?.professionId || data.playerProfessions[0].id;
     return `
-      <section class="onboarding-screen creator-screen">
+      <section class="onboarding-screen creator-screen boarding-creator boarding-gender">
         <div class="creator-window compact">
           ${creatorStep(2, "選擇性別")}
           <h2>${escapeHtml(playerDraftName())}</h2>
           <div class="gender-choice-grid">
-            <button class="choice-card" data-action="player-gender" data-gender="male"><strong>男</strong></button>
-            <button class="choice-card" data-action="player-gender" data-gender="female"><strong>女</strong></button>
+            ${["male", "female"].map(gender => `<button class="choice-card" data-action="player-gender" data-gender="${gender}">
+              ${image(professionArt(profession, gender), "", "gender-portrait")}
+              <strong>${gender === "male" ? "男" : "女"} ${icon("next")}</strong>
+            </button>`).join("")}
           </div>
-          <div class="creator-actions"><button class="secondary-action" data-action="onboarding-back" data-stage="name">返回</button></div>
+          <div class="creator-actions"><button class="secondary-action" data-action="onboarding-back" data-stage="name">返回</button><small>肖像會隨職業改變</small></div>
         </div>
       </section>
     `;
@@ -378,10 +429,10 @@
   function renderOnboardingProfession() {
     const gender = state.onboarding?.draft?.gender || "male";
     return `
-      <section class="onboarding-screen creator-screen">
+      <section class="onboarding-screen creator-screen boarding-creator boarding-select">
         <div class="creator-window wide">
           ${creatorStep(3, "選擇起始牌組")}
-          <div class="screen-title"><h2>主神正在翻閱你的人生。</h2></div>
+          <div class="screen-title"><h2>你曾靠什麼維生？</h2><p>選一份職業，帶上三張起始牌。</p></div>
           <div class="profession-grid">
             ${data.playerProfessions.map((profession) => renderProfessionChoice(profession, gender)).join("")}
           </div>
@@ -406,10 +457,10 @@
 
   function renderOnboardingPersonality() {
     return `
-      <section class="onboarding-screen creator-screen">
+      <section class="onboarding-screen creator-screen boarding-creator boarding-select">
         <div class="creator-window wide">
           ${creatorStep(4, "選擇性格")}
-          <div class="screen-title"><h2>恐懼逼近時，你會變成什麼樣子？</h2></div>
+          <div class="screen-title"><h2>恐懼逼近時，你會怎樣做？</h2><p>選一種性格，加入一張專屬技能牌。</p></div>
           <div class="personality-grid">
             ${data.playerPersonalities.map((personality) => {
               const card = core.cardsById[personality.cardId];
@@ -435,7 +486,7 @@
     const gender = draft.gender || "male";
     const cardIds = [...profession.cardIds, personality.cardId];
     return `
-      <section class="onboarding-screen creator-screen">
+      <section class="onboarding-screen creator-screen boarding-creator boarding-confirm">
         <div class="creator-window wide confirm-window">
           ${creatorStep(5, "確認投放資料")}
           <div class="confirm-layout">
@@ -453,7 +504,7 @@
           </div>
           <div class="creator-actions">
             <button class="secondary-action" data-action="onboarding-back" data-stage="personality">返回</button>
-            <button class="primary-action" data-action="confirm-player">確認，進入生化危機</button>
+            <button class="primary-action" data-action="confirm-player">確認，進入生化危機 ${icon("next")}</button>
           </div>
         </div>
       </section>
@@ -462,7 +513,7 @@
 
   function renderOnboardingCardPreview(cardId) {
     const card = core.cardsById[cardId];
-    return `<article class="skill-card onboarding-skill-card ${card.type}">${renderCardArtFrame(card)}<strong>${escapeHtml(card.name)}</strong><p>${escapeHtml(card.text)}</p></article>`;
+    return `<article class="onboarding-skill-card ${card.type}">${renderCardArtFrame(card)}<div><strong>${escapeHtml(card.name)}</strong><span>${card.cost} 能量</span></div><p>${escapeHtml(card.text)}</p></article>`;
   }
 
   function playerDraftName() {
@@ -484,16 +535,29 @@
         { id: "rest", title: "短暫休息", art: "./src/assets/generated/system-rest-generic-starship.png", text: "出戰角色恢復 25% 生命並降低 12 壓力。" }
       ]);
     }
+    const { watch, intro } = core.scenariosById.tutorial;
     return `
-      <section class="story-screen tutorial-hero">
-        <div class="story-backdrop"></div>
+      <section class="story-screen tutorial-hero boarding-train">
+        <div class="story-backdrop" aria-hidden="true"></div>
         <div class="story-copy">
-          <span class="eyebrow">新手劇本 · 生化危機</span>
-          <h2>活下去，然後再問問題。</h2>
-          <p>冰冷車廂駛向蜂巢。${playerName}身邊只有強得不可思議的引導者張杰。三場戰鬥之後，真正的輪迴才會開始。</p>
-          <button class="primary-action" data-action="story-option" data-option-id="start">進入蜂巢</button>
+          <span class="eyebrow">序章　／　生化危機</span>
+          <h2><em>活下去，</em><br>然後再問問題。</h2>
+          <p>${playerName}被車輪的震動驚醒。大腿下的地板冰得刺骨，列車正全速駛向蜂巢。</p>
+          <p>${escapeHtml(intro)}</p>
         </div>
-        <div class="tutorial-duo">${state.party.map(renderPortraitCard).join("")}</div>
+        <aside class="first-watch" aria-label="左腕的黑色金屬錶">
+          <div class="watch-glass">
+            <span>${escapeHtml(watch.target)} <small>任務倒數</small></span>
+            <b>${escapeHtml(watch.countdown)}</b>
+            <div>保持距離 <strong>100 米以內</strong></div>
+          </div>
+        </aside>
+        <div class="tutorial-duo">${state.party.map(member => `<article>
+          ${image(characterArt(member.id), "", "train-portrait")}
+          <div><small>${member.id === "player-avatar" ? "新人" : "資深者"}</small>
+          <strong>${escapeHtml(member.name)}</strong></div>
+        </article>`).join("")}</div>
+        <button class="primary-action" data-action="story-option" data-option-id="start">與張杰進入蜂巢 ${icon("next")}</button>
       </section>
     `;
   }
@@ -537,20 +601,24 @@
   }
 
   function renderRecruit() {
+    const draw = state.pending.kind === "practice-recruit";
     const scenario = core.scenariosById[state.pending.scenarioId];
     return `
-      <section class="choice-screen">
-        <div class="screen-title"><span class="eyebrow">${scenario.name} · ${state.pending.emergency ? "緊急集結" : "投放前集結"}</span>${state.practice?.story ? `<h2>誰先接聽求救訊號？</h2><p>你選的人會走在最前。其餘兩人跟上，一起進入七號隔離艙。短篇採用獨立小隊，不影響正式進度。</p>` : `<h2>邀請一名隊員</h2><p>被選中的角色會永久加入${escapeHtml(state.teamName || "中洲隊")}。${state.pending.emergency ? "主神會從候選人中補足三人，原有救援任務繼續保留。" : scenario.id === "alien" && state.campaign.firstAlienRecruitBonus ? "首次投放時，其餘候選人會隨隊補足三名出戰者。" : ""}</p>`}</div>
+      <section class="choice-screen recruit-deck">
+        <div class="screen-title"><span class="eyebrow">${draw ? "獨立演練 · 限本次使用" : scenario.name + " · " + (state.pending.emergency ? "緊急集結" : "投放前集結")}</span>${draw ? "<h2>選一名隊員加入演練</h2><p>離開演練後，名單會重置。</p>" : state.practice?.story ? `<h2>誰先接聽求救訊號？</h2><p>你選的人會走在最前。其餘兩人跟上，一起進入七號隔離艙。短篇採用獨立小隊，不影響正式進度。</p>` : `<h2>邀請一名隊員</h2><p>${routeOrigin ? "被選中的角色會加入本次探索小隊。" : "被選中的角色會永久加入"+escapeHtml(state.teamName || "中洲隊")+"。"}${state.pending.emergency ? "主神會從候選人中補足三人，原有救援任務繼續保留。" : scenario.id === "alien" && state.campaign.firstAlienRecruitBonus ? "首次投放時，其餘候選人會隨隊補足三名出戰者。" : ""}</p>`}</div>
+        ${draw ? `<button class="abandon-pick" data-action="practice-cancel">${icon("close")} 放棄這次抽選</button>` : ""}
         <div class="recruit-grid">
           ${state.pending.candidates.map((id,index) => {
             const member = core.charactersById[id];
-            return `<button class="recruit-card faction-${member.factionId || "main"}" style="--draw-index:${index}" data-action="recruit" data-character-id="${id}">
-              ${image(characterArt(id), `${escapeHtml(member.name)}插畫`, "recruit-art")}
+            return `<button class="recruit-card faction-${member.factionId || "main"}" style="--draw-index:${index}" data-action="${draw?"practice-accept":"recruit"}" data-character-id="${id}">
+              ${image(lobby?.face(id) || characterArt(id), `${escapeHtml(member.name)}插畫`, "recruit-art")}
+              <span class="banner-number" aria-hidden="true">0${index+1}</span>
               <span class="faction-badge">${escapeHtml(memberFactionName(member))}</span>
               <span class="energy-badge">${formatEnergy(member.energyContribution)} 能量</span>
-              <h3>${escapeHtml(member.name)}</h3><p>${escapeHtml(member.role)}</p>
+              <h3 style="--letters:${Math.max(4,member.name.length)}">${escapeHtml(member.name)}</h3><p>${escapeHtml(member.role)}</p>
               <span class="recruit-signature">${icon("pierce")} ${escapeHtml(core.cardsById[member.signatureCardId]?.name)}</span>
               <p class="trait">${escapeHtml(member.passiveText)}</p>
+              <strong class="offer-join">${state.practice?.story ? "接聽訊號" : "邀請入隊"} ${icon("next")}</strong>
             </button>`;
           }).join("")}
         </div>
@@ -560,43 +628,54 @@
 
   function renderScenarioIntro() {
     const scenario = core.scenariosById[state.run.scenarioId];
-    const opening = scenario.opening || {
+    const short = Boolean(state.practice?.story);
+    const lead = short && core.getActiveParty(state)[0];
+    const opening = short ? {
+      title: "門後的敲擊聲",
+      premise: "鄭吒的求救訊號停在七號隔離艙。你敲了三下，門後也傳來三下。片刻後，頭頂的管道又響了三下。",
+      dialogue: [
+        { speaker: lead?.name || "前哨", id: lead?.id, line: "收到訊號了。鄭吒，聽到就回答。先別開門！" },
+        { speaker: "鄭吒", line: "我聽到了……可是剛才敲門的不是我。" }
+      ],
+      panels: []
+    } : scenario.opening || {
       title: scenario.name,
       premise: scenario.intro,
       dialogue: [],
       panels: []
     };
     const firstLayer = state.run.map.layers[0] || [];
+    const title = short ? opening.title : scenario.name;
     return `
-      <section class="scenario-intro-layout">
+      <section class="scenario-intro-layout boarding-brief${short ? " boarding-short" : ""}">
         <div class="scenario-intro-hero">
           ${renderOpeningHeroArt(opening, state.run.scenarioId)}
           <div class="scenario-intro-copy">
-            <span class="eyebrow">${state.run.sourceScenarioId === "infinite" ? `無限輪迴 · 階級 ${state.campaign.infiniteTier}` : "主神投放"}</span>
-            <h2>${scenario.name}</h2>
-            <strong>${opening.title || scenario.subtitle}</strong>
-            <p>${opening.premise || scenario.intro}</p>
+            <span class="eyebrow">${short ? "七號隔離艙 · 原創短篇" : state.run.sourceScenarioId === "infinite" ? `無限輪迴 · 階級 ${state.campaign.infiniteTier}` : "主神投放"}</span>
+            <h2 class="${title.length > 8 ? "long-title" : ""}">${escapeHtml(title)}</h2>
+            ${short ? "" : `<strong>${escapeHtml(opening.title || scenario.subtitle)}</strong>`}
+            <p>${escapeHtml(opening.premise || scenario.intro)}</p>
           </div>
           ${openingTransmission(opening)}
         </div>
         ${state.practice?.story ? renderBreachParty() : renderContracts()}
         <div class="briefing-actions">${replayButton(state.run.arrivals)}
           <button class="primary-action intro-action" data-action="continue-scenario-intro">${state.practice?.story?"接通七號隔離艙":"確認投放，選擇路線"} ${icon("next")}</button></div>
-        <details class="briefing"><summary>閱讀隊內通訊、任務目標與敵情</summary>
+        <details class="briefing"><summary>${short ? "閱讀求救通訊及任務目標" : "閱讀隊內通訊、任務目標與敵情"}</summary>
         <div class="scenario-opening-grid">
           <section class="opening-dialogue">
-            <span class="eyebrow">白光散去後</span>
+            <span class="eyebrow">${short ? "隔離艙外" : "白光散去後"}</span>
             <h3>隊內通訊</h3>
             <div class="dialogue-stack">
-              ${(opening.dialogue || []).map((line) => `<article><strong>${line.speaker}</strong><p>${line.line}</p></article>`).join("")}
-              ${(state.run.openingDiscussion || []).map((line) => `<article class="generated-discussion"><strong>${escapeHtml(line.speaker)}</strong><p>${escapeHtml(line.line)}</p></article>`).join("")}
+              ${(opening.dialogue || []).map((line) => `<article><strong>${escapeHtml(line.speaker)}</strong><p>${escapeHtml(line.line)}</p></article>`).join("")}
+              ${(short ? [] : state.run.openingDiscussion || []).map((line) => `<article class="generated-discussion"><strong>${escapeHtml(line.speaker)}</strong><p>${escapeHtml(line.line)}</p></article>`).join("")}
             </div>
           </section>
           <section class="opening-brief">
             <span class="eyebrow">主神題要</span>
             <h3>生存目標</h3>
-            <p>${scenario.intro}</p>
-            ${renderDynamicDifficultyPanel()}
+            <p>${short ? "回應求救訊號，決定如何通過隔離艙，再帶隊擊敗異形皇后。演練結束後不會寫入正式進度。" : escapeHtml(scenario.intro)}</p>
+            ${short ? "" : renderDynamicDifficultyPanel()}
             <div class="route-preview">
               ${firstLayer.map((node, index) => {
                 const encounter = core.encountersById[node.encounterId];
@@ -632,18 +711,8 @@
     const scenario = core.scenariosById[run.scenarioId];
     const contract = core.contracts.find(c => c.id === run.contractId);
     const layers = run.map.layers;
-    const next = run.currentLayer + 1;
     return `<section class="route-board">
-      <div class="map-head">${image(scenarioArt(scenario.id), "", "map-cover")}
-        <div><span class="eyebrow">${run.sourceScenarioId === "infinite" ? `無限輪迴 · 階級 ${state.campaign.infiniteTier}` : "劇本遠征"}</span>
-        <h2>${scenario.name}</h2><p>${scenario.subtitle}</p></div>
-        <div class="layer-counter">第 <b>${String(next).padStart(2,"0")}</b> / ${layers.length} 層</div>
-      </div>
-      <div class="route-progress" aria-label="遠征進度">${layers.map((nodes,i) => `<span class="${i < run.currentLayer ? "done" : i === run.currentLayer ? "here" : ""}">${i < run.currentLayer ? icon("check") : i + 1}</span>`).join("")}</div>
-      <section class="fork">
-        <div class="fork-caption"><h3>選擇前進路線</h3><p>${run.currentLane === null ? "首層可自由選擇" : `上層走${["左","中","右"][run.currentLane]}線，可直行或移往相鄰路線`}</p></div>
-        <div class="fork-choices">${layers[run.currentLayer].map(renderRouteChoice).join("")}</div>
-      </section>
+      ${global.MainGodRoute?.render(state, {art,escapeHtml,nodeTypeLabel,scenarioRestScene}) || ""}
       ${run.lastStory ? renderStoryEcho(scenario,run.lastStory) : ""}
       <div class="run-power-strip">
         ${contract ? `<span>${contract.name} · ${contract.boon} / ${contract.risk}</span>` : ""}
@@ -656,25 +725,6 @@
     </section>`;
   }
 
-  function renderRouteChoice(node) {
-    const access = core.isNodeAvailable(state, node);
-    const approach = core.routeApproach(state.run, node);
-    const encounter = core.encountersById[node.encounterId];
-    const scenario = core.scenariosById[state.run.scenarioId];
-    const art = encounter ? enemyArt(encounter.enemies[0]) :
-      node.type === "treasure" ? "./src/assets/generated/reward-salvage-cache.png" :
-      node.type === "camp" ? `./src/assets/generated/${scenarioRestScene(scenario).fileName}` : scenarioArt(scenario.id);
-    const hint = encounter ? encounter.enemies.map(id => core.enemiesById[id].name).join(" · ") :
-      node.type === "camp" ? "休息、強化卡牌或裝備" : node.type === "event" ? stories.episodes[scenario.id]?.beats[0] || "你聽見微弱的求救訊號" : "挑選一件裝備或回收獎勵";
-    return `<button class="route-choice type-${node.type}" data-action="map-node" data-node-id="${node.id}" ${access ? "" : "disabled"}>
-      ${image(art,"","route-art")}<span class="route-lane">${["左線","中線","右線"][node.lane]}</span>
-      <div>${icon(node.type)}<span>${nodeTypeLabel(node.type)}</span>
-      <strong>${escapeHtml(encounter?.name || ({ camp: "戰術整頓", event: scenario.eventTitle || "未知訊號", treasure: "物資回收" })[node.type])}</strong>
-      <p>${access ? escapeHtml(hint) : "距離過遠，無法抵達"}</p>
-      ${access && approach ? `<small class="route-approach">${approach.name} · ${approach.text}</small>` : ""}</div>
-    </button>`;
-  }
-
   function renderMapLayer(nodes) {
     const layer = nodes[0].layer;
     const visible = layer <= state.run.currentLayer + 1;
@@ -684,16 +734,18 @@
   }
 
   function renderCombat() {
+    const trialHand=state.practice?.formation && fan;
+    const spread=trialHand && spreadHand;
     const encounter = core.encountersById[state.activeEncounterId];
     const party = core.getActiveParty(state);
     const enemies = state.activeEnemies;
-    const node = state.run?.map?.layers?.flat().find(n => n.id === state.run.currentNodeId);
-    const boss = ["boss","miniboss"].includes(node?.type || encounter.tier);
+    const node = currentMapNode(state);
+    const boss = isBossEncounter(state, node);
     const selected = enemies.find(e => e.uid === state.selectedTargetId);
     const tutorial = state.run?.scenarioId === "tutorial";
     const queen = enemies.length === 1 && enemies[0].enemyId === "alien-queen";
     const backdrop = state.run?.scenarioId && !tutorial ? scenarioArt(state.run.scenarioId) : null;
-    return `<section class="combat-layout formation ${boss ? "boss-fight" : ""} ${queen ? "hive-throne" : ""}">
+    return `<section class="combat-layout formation ${boss ? "boss-fight" : ""} ${queen ? "hive-throne" : ""}${spread?" fan-table":""}">
       <div class="combat-status-bar">
         <div class="combat-status-title">
           <span class="eyebrow">${tutorial ? `序章 ${Number(state.run.tutorialStage || 0)+1} / 3` : `${node ? `第 ${node.layer} 層 · ${nodeTypeLabel(node.type)}` : "戰鬥"}`}</span>
@@ -730,9 +782,11 @@
               <button data-slide="1" aria-label="向右瀏覽手牌">${icon("next")}</button>
             </span>
             <button class="nav-tool" data-action="journal" data-page="hand">${icon("deck")}手牌 ${state.hand.length}</button>
+            ${trialHand?fan.switcher(spread):""}
           </div>
         </div>
-        <div class="hand-card-grid">${state.hand.map((card,index) => renderHandCard(card,index)).join("") || `<p class="empty-hand">手牌已用完，結束回合後重新抽牌。</p>`}</div>
+        <div class="hand-card-grid${spread?" fan-rail":""}">${state.hand.map((card,index) => renderHandCard(card,index)).join("") || `<p class="empty-hand">手牌已用完，結束回合後重新抽牌。</p>`}</div>
+        ${spread?fan.piles(state):""}
       </section>
       ${renderCombatCommandRail(selected)}
       <details class="combat-detail-drawer">
@@ -768,6 +822,9 @@
     const hasCard = state.hand.some(instance => !getCardDisabledReason(instance, core.effectiveCard(instance), core.getCardCost(state, instance)));
     if (state.combatFlags.resonance >= core.resonanceLimit) return counter + "共鳴已滿，可發動一次指令，也可留到下回合。";
     if (!hasCard) return counter + "已無可用手牌，請結束回合。";
+    if (state.practice?.formation && spreadHand && state.turn===1 && !state.turnStats.cardsPlayed) {
+      return global.matchMedia?.("(pointer: coarse)")?.matches ? "長按看牌，左右滑動，向上拖牌瞄準。" : "移到牌上看效果，點牌使用或拖向敵人。";
+    }
     if (state.practice && state.turn===1 && !state.turnStats.cardsPlayed) return "向上拖牌瞄準敵人，或先點敵人再點牌。";
     return counter + `鎖定 ${escapeHtml(selected?.name || "敵方")} · 點牌使用，或拖曳到目標`;
   }
@@ -880,6 +937,10 @@
     const size = Array.from(card.name).reduce((w,s)=>w+(s.charCodeAt(0)<128?.55:1),0);
     const film = movies?.match(instance.ownerId, card.id);
     const action = inspect ? "" : `aria-label="${escapeHtml(card.name)}，${cost} 能量。${escapeHtml(card.text)}" data-action="play-card" data-card-uid="${instance.uid}" ${disabledReason ? "disabled" : ""}`;
+    if (!inspect && state.practice?.formation && spreadHand && fan) {
+      return fan.card({action,card,owner,cost,brief,size,index,film,charges,disabledReason,art,
+        rarity:cardRarityLabel(card),type:cardTypeLabel(card),escapeHtml});
+    }
     return `<${tag} class="skill-card ${card.type} ${card.rarity} rarity-${cardRarityTier(card)}" ${action}>
         ${renderCardArtFrame(card)}${film ? '<span class="card-film" title="有專屬影片" aria-label="有專屬影片"></span>' : ""}<span class="cost">${card.unplayable ? "!" : cost}</span>
         <strong class="${size>10.5?"long-name":size>8?"compact-name":""}"><span>${escapeHtml(card.name).replace(/([·・])/g,"$1<wbr>")}</span></strong>
@@ -1437,9 +1498,8 @@
     </section>`;
   }
 
-  function companion(tab) {
-    const lead=tab==="growth" ? state.party.find(p=>p.id==="player-avatar") : core.getActiveParty(state)[0];
-    const actor=lead || state.party[0];
+  function companion(member) {
+    const actor = member || core.getActiveParty(state)[0] || state.party[0];
     if(!actor)return "";
     return `<button class="hub-companion" data-action="show-cast" data-character-id="${actor.id}" title="查看角色動作">
       <span class="cast-preview" data-actor="${actor.id}" aria-hidden="true"></span>
@@ -1448,28 +1508,59 @@
     </button>`;
   }
 
+  function openLobby() {
+    if (atTitle || state.screen !== "hub" || !lobby) return;
+    fx?.clear();
+    hubView = "home";
+    if (lobby.pinned() && !practiceOrigin?.chuPreview) lobby.reset();
+    global.MainGodCrossing?.cut("home",lobby.background());
+    audio?.play("ui.menu");
+    render();
+  }
+
+  function openPanel(destination) {
+    if (atTitle || state.screen !== "hub") return;
+    if (destination === "summon" || destination === "profile") {
+      hubView = destination;
+      audio?.play("story.decision");
+      return render();
+    }
+    const tabId = destination === "gear" ? "roster" : destination;
+    if (!["deployment","roster","growth","shop"].includes(tabId)) return;
+    if (tabId === "roster") {
+      rosterView = destination === "gear" ? "gear" : "members";
+      if (state.party.some(m=>m.id===lobby.selected())) rosterFocus = lobby.selected();
+    }
+    hubView = "panel";
+    dispatch(core.setHubTab(state,tabId),{action:"hub-tab",tabId});
+  }
+
+  function renderSummon() {
+    const available = data.characters.filter(c=>!c.tutorialOnly && !c.playerOnly && !state.party.some(m=>m.id===c.id));
+    const trial = state.practice;
+    return `<section class="summon-stage">
+      <div class="summon-plate" aria-hidden="true">${["zero","zheng-zha","zhan-lan"].map((id,i)=>`<div class="summon-cut" style="--i:${i}">${image(lobby.face(id),"","summon-print",false)}</div>`).join("")}</div>
+      <div class="summon-copy">
+        <span class="ink-caption">RECRUIT　/　${trial ? "獨立演練" : "遠征集結"}</span><h2>輪迴<b>招募</b></h2>
+        ${trial ? `<p>抽出最多三名未入隊的輪迴者，挑選一人加入演練小隊。已有三人出戰時，新人先進入候補。</p>
+          <p>免費試抽，離開演練後重置。</p>
+          <button class="ink-cta" data-action="practice-draw" ${available.length?"":"disabled"}>${available.length ? "抽取候選角色" : "已全員集結"}${icon("next")}</button>` :
+          `<p>投放前，主神會從劇本名單抽出最多三名候選隊員。選中一人，永久加入${escapeHtml(state.teamName || "中洲隊")}。</p>
+          <p>沒有合適人選時會直接進入劇本。</p>
+          <button class="ink-cta" data-action="lobby-panel" data-destination="deployment">選擇出戰劇本 ${icon("next")}</button>`}
+        <button class="summon-roster" data-action="lobby-panel" data-destination="roster">查看隊員　·　${combatMembers().length} 人 ${icon("next")}</button>
+      </div>
+    </section>`;
+  }
+
   function renderHub() {
+    if (hubView === "home") return lobby.home();
+    if (hubView === "summon") return renderSummon();
+    if (hubView === "profile") return renderLeadProfile();
     const tab = state.hubTab || "deployment";
     const teamName = escapeHtml(state.teamName || "中洲隊");
     return `
       <section class="hub-layout ${state.practice?"training":""}" data-hub="${tab}">
-        <section class="hub-command">
-          <div class="hub-command-copy">
-            <span class="eyebrow">輪迴者整備中樞</span>
-            <h2>${teamName}</h2>
-            <details class="rename"><summary>更改隊名</summary><div class="team-rename">
-              <input id="team-name-input" type="text" maxlength="16" value="${teamName}" aria-label="隊伍名稱" />
-              <button data-action="rename-team">改名</button>
-            </div></details>
-          </div>
-          ${companion(tab)}
-          <div class="hub-command-metrics">
-            <div><span>出戰隊員</span><strong>${core.getActiveParty(state).length}<small>/6</small></strong></div>
-            <div><span>回合能量</span><strong>${core.calculateEnergy(state)}</strong></div>
-            <div><span>已招募</span><strong>${state.party.length}<small>/${data.characters.filter((member) => !member.tutorialOnly).length}</small></strong></div>
-            <div><span>永久牌組</span><strong>${state.deck.length}</strong></div>
-          </div>
-        </section>
         <nav class="hub-tabs" role="tablist" aria-label="主神空間功能">
           ${renderHubTab("deployment", state.practice?"演練挑戰":"出戰部署", state.practice?"選擇對手":"選劇本與編隊", tab)}
           ${renderHubTab("roster", "角色整備", "人物、生命與裝備", tab)}
@@ -1477,6 +1568,16 @@
           ${renderHubTab("shop", "強化商店", "永久強化與兌換", tab)}
         </nav>
         <section id="hub-workspace" class="hub-workspace" role="tabpanel" aria-labelledby="hub-tab-${tab}" tabindex="0">${tab === "roster" ? renderRosterHub() : tab === "growth" ? renderGrowthHub() : tab === "shop" ? renderShopHub() : state.practice ? renderPracticeHub() : renderDeploymentHub()}</section>
+        ${!state.practice ? `<footer class="squad-ledger">
+          <strong>${teamName}</strong>
+          <details class="rename"><summary>更改隊名</summary><div class="team-rename">
+            <input id="team-name-input" type="text" maxlength="16" value="${teamName}" aria-label="隊伍名稱">
+            <button data-action="rename-team">確認改名</button>
+          </div></details>
+          <span>已招募　${combatMembers().length} / ${data.characters.filter(m=>!m.tutorialOnly && !m.playerOnly).length}</span>
+          <span>永久牌組　${state.deck.length}</span>
+          ${tab==="deployment" ? companion() : ""}
+        </footer>` : ""}
         <details class="hub-detail-drawer">
           <summary>作戰中樞與加成來源</summary>
           ${renderEffectMatrix("hub")}
@@ -1487,7 +1588,8 @@
 
   function renderHubTab(id, title, subtitle, activeTab) {
     const active = activeTab === id;
-    return `<button id="hub-tab-${id}" class="hub-tab ${active ? "active" : ""}" role="tab" aria-selected="${active}" aria-controls="hub-workspace" tabindex="${active ? "0" : "-1"}" data-action="hub-tab" data-tab-id="${id}"><strong>${title}</strong><span>${subtitle}</span></button>`;
+    const symbol = {deployment:"atlas",roster:"records",growth:"surge",shop:"deck"}[id];
+    return `<button id="hub-tab-${id}" class="hub-tab ${active ? "active" : ""}" role="tab" aria-selected="${active}" aria-controls="hub-workspace" tabindex="${active ? "0" : "-1"}" data-action="hub-tab" data-tab-id="${id}" title="${subtitle}">${icon(symbol)}<strong>${title}</strong><span>${subtitle}</span></button>`;
   }
 
   function renderGrowthHub() {
@@ -1507,11 +1609,15 @@
     const branchName = activeMutation?.name || activeTags.at(-1)?.name || (purchasedTags.length ? "未啟用血統" : "未植入血統");
     return `
       <section class="growth-console">
+        <nav class="market-nav" aria-label="自創強化分類">
+          ${[["stats","六維強化"],["tags","血統植入"],["support","支援配置"]].map(([id,label])=>`<button data-growth-page="${id}" aria-pressed="${id===growthView.page}">${label}</button>`).join("")}
+        </nav>
         <aside class="growth-identity-panel">
           ${image(state.playerProfile ? professionArt(state.playerProfile.professionId,state.playerProfile.gender) : customGrowthArt(), player?.name || "自創輪迴者", "growth-portrait")}
+          <div class="awakening-index" aria-hidden="true"><b>07</b><span>SUPPORT</span></div>
           ${growth.art ? `<div class="blood-seal">${image(growth.art,branchName,"growth-blood-art")}</div>` : ""}
           <div class="growth-identity-copy">
-            <span class="eyebrow">自創輪迴者　／　第 7 人</span>
+            <span class="eyebrow">第七人　／　支援位</span>
             <h2>${escapeHtml(player?.name || state.playerProfile?.name || "無名者")}</h2>
             <p>${escapeHtml(player?.role || "自創輪迴者")} · ${escapeHtml(branchName)}</p>
           </div>
@@ -1523,30 +1629,31 @@
           </div>
         </aside>
         <section class="growth-main-stack">
-          <nav class="market-nav" aria-label="自創強化分類">
-            ${[["stats","六維強化"],["tags","血統植入"],["support","支援配置"]].map(([id,label])=>`<button data-growth-page="${id}" aria-pressed="${id===growthView.page}">${label}</button>`).join("")}
-          </nav>
-          <section class="growth-stat-panel" data-growth="stats" ${growthView.page==="stats"?"":"hidden"}>
+          <section class="growth-stat-panel" aria-label="RPG 六維強化" data-growth="stats" ${growthView.page==="stats"?"":"hidden"}>
             <div class="radar-surface">
-              <span class="eyebrow">RPG 六維</span>
               ${renderGrowthRadar(growth.stats)}
             </div>
             ${data.customStats.map(renderGrowthStat).join("")}
+            <details class="main-god-file">
+              <summary>${icon("guide")} 主神檔案 <span>身體素質</span></summary>
+              <p>鄭吒在主神空間查到六項身體素質，分別是智力、精神力、細胞活力、神經反應速度、肌肉組織強度與免疫力強度。</p>
+              <p>本隊的六維強化採用卡牌戰鬥屬性。每累積 100 點即可提升一階，被動效果會套用到整隊。</p>
+            </details>
           </section>
           <div data-growth="support" ${growthView.page==="support"?"":"hidden"}>${renderGrowthSupportPanel(purchasedTags, mutations)}</div>
           <div data-growth="tags" ${growthView.page==="tags"?"":"hidden"}>
-          <section class="panel growth-offer-panel">
-            <div class="section-heading"><div><span class="eyebrow">主神候選池</span><h2>本輪標籤</h2></div><p>${state.rewardPoints} 獎勵點 · ${state.sideStories} 支線 · ${data.customTags.length} 個標籤，${data.customMutations.length} 條變異配方</p></div>
+          <section class="panel growth-offer-panel" aria-label="主神候選池">
+            <div class="press-title"><h2>本輪血統 <em>IMPLANT</em></h2><p><b>${data.customTags.length}</b> 個標籤<i>/</i><b>${data.customMutations.length}</b> 條變異配方</p></div>
             <div class="growth-tag-grid">${offers.map((tag) => renderCustomTagCard(tag, "offer")).join("") || "<p class=\"empty-state\">所有標籤都已植入。</p>"}</div>
             <button class="secondary-action growth-reroll" data-action="reroll-custom-tags" ${state.rewardPoints < Number(data.economy?.customTagRefreshCost || 300) ? "disabled" : ""}>刷新候選 · ${data.economy?.customTagRefreshCost || 300} 點</button>
           </section>
           <section class="growth-library-row">
             <section class="panel">
-              <div class="section-heading"><div><span class="eyebrow">已植入</span><h2>標籤矩陣</h2></div></div>
+              <div class="press-title"><h3>標籤矩陣 <em>${purchasedTags.length}</em></h3><p>已植入</p></div>
               <div class="growth-owned-list">${purchasedTags.map((tag) => renderCustomTagCard(tag, "owned")).join("") || "<p class=\"empty-state\">尚未購買任何標籤。</p>"}</div>
             </section>
             <section class="panel">
-              <div class="section-heading"><div><span class="eyebrow">自動變異</span><h2>組合效果</h2></div></div>
+              <div class="press-title"><h3>解鎖變異 <em>${mutations.length}</em></h3></div>
               <div class="growth-mutation-list">${mutations.map(renderCustomMutation).join("") || "<p class=\"empty-state\">湊齊指定標籤後，變異會自動啟動。</p>"}</div>
             </section>
           </section>
@@ -1580,14 +1687,13 @@
     return `<div class="stat-radar" role="group" aria-label="選擇要強化的屬性">
       <svg viewBox="0 0 400 400" fill="none" aria-hidden="true">
         <defs>
-          <radialGradient id="stat-field"><stop offset="0" stop-color="#77ffe4" stop-opacity=".54"/><stop offset="1" stop-color="#24868e" stop-opacity=".3"/></radialGradient>
-          <linearGradient id="arc-gold"><stop stop-color="#a7793e"/><stop offset=".46" stop-color="#ffe2ab"/><stop offset="1" stop-color="#997042"/></linearGradient>
+          <radialGradient id="stat-field"><stop stop-color="#76fbf6" stop-opacity=".12"/><stop offset="1" stop-color="#76fbf6" stop-opacity=".62"/></radialGradient>
         </defs>
-        <g stroke="url(#arc-gold)">
+        <g stroke="currentColor">
           <circle cx="200" cy="200" r="171" opacity=".36"/>
-          <circle cx="200" cy="200" r="144" stroke-dasharray="1 6.54" stroke-width="5" opacity=".55" class="chart-dial"/>
-          <circle cx="200" cy="200" r="136" opacity=".62"/>
-          <polygon points="${ring(129)}" opacity=".78"/>
+          <circle cx="200" cy="200" r="144" stroke-dasharray="2 5.54" stroke-width="7" opacity=".7" class="chart-dial"/>
+          <circle cx="200" cy="200" r="158" stroke-dasharray="108 58" stroke-width="4" opacity=".9"/>
+          <polygon points="${ring(129)}" stroke-width="1.5" opacity=".85"/>
         </g>
         <g stroke="#a3cfda" stroke-opacity=".28">
           ${[.25,.50,.75].map(f=>`<polygon points="${ring(f*129)}"/>`).join("")}
@@ -1596,8 +1702,8 @@
         <polygon points="${current.join(" ")}" class="radar-fill"/>
         <polygon class="radar-forecast"/>
         ${current.map(([x,y],i)=>`<g data-vertex="${data.customStats[i].id}" class="${data.customStats[i].id===growthView.stat?"pointed":""}">
-          <circle cx="${x}" cy="${y}" r="4" fill="#a3fff1"/>
-          <circle cx="${x}" cy="${y}" r="10" stroke="#ffd996" stroke-width="2"/>
+          <circle cx="${x}" cy="${y}" r="5" fill="#fffaf0"/>
+          <circle cx="${x}" cy="${y}" r="10" stroke="#fffaf0" stroke-width="2"/>
         </g>`).join("")}
       </svg>
       ${crest()}
@@ -1620,7 +1726,7 @@
     return `<article id="tune-${stat.id}" data-altar="${stat.id}" class="stat-altar ${attuned?"attuned":""}" ${attuned?"":"hidden"}>
       <div class="altar-art">${image(statArt(stat.id),stat.name,"stat-art")}<span>第 ${tier} 階</span></div>
       <div class="altar-copy">
-        <h2>${stat.name} <b class="stat-value">${value}</b><em class="future"></em></h2>
+        <h2>${stat.name} <b class="stat-value">${value}</b><em class="future" aria-live="polite"></em></h2>
         <div class="growth-stat-track"><span style="width:${progress}%"></span><i style="left:${progress}%"></i></div>
         <p>${escapeHtml(stat.text)}</p>
         <small>距離第 ${tier+1} 階還差 ${needed} 點${state.rewardPoints<pointCost?` · 尚欠 ${pointCost-state.rewardPoints} 獎勵點`:""}</small>
@@ -1635,6 +1741,27 @@
   function bindGrowth() {
     const zone = app.querySelector?.(".growth-console");
     if (!zone) return;
+    // The action commits and rebuilds the hub before its click bubbles here.
+    // Draw the effect on the new portrait, only for a confirmed change.
+    const previous = state;
+    zone.addEventListener("click",event=>{
+      if (state===previous) return;
+      const control = event.target.closest("[data-action]");
+      if (!control) return;
+      const {action,statId} = control.dataset;
+      if (!event.detail) {
+        const target = control.closest(".support-picker-panel") ? '[data-support-slot][aria-pressed="true"]' :
+          statId ? '[data-attribute][aria-pressed="true"]' : '[data-growth-page][aria-pressed="true"]';
+        app.querySelector(target)?.focus();
+      }
+      if (document.documentElement.dataset.motion!=="full") return;
+      const before = previous.playerGrowth, after = state.playerGrowth;
+      if (action==="buy-custom-tag" && after.purchasedTags.length>before.purchasedTags.length) {
+        animateGrowthPulse(true);
+      } else if (action==="buy-custom-stat" && after.stats[statId]>before.stats[statId]) {
+        animateGrowthPulse(core.customStatTier(state,statId)>core.customStatTier(previous,statId));
+      }
+    });
     const forecast = zone.querySelector(".radar-forecast");
     function preview(button) {
       const id = button?.dataset.statId;
@@ -1654,7 +1781,7 @@
         growthView.page = button.dataset.growthPage;
         zone.querySelectorAll("[data-growth-page]").forEach(el=>el.setAttribute("aria-pressed",String(el===button)));
         zone.querySelectorAll("[data-growth]").forEach(el=>{el.hidden=el.dataset.growth!==growthView.page;});
-        audio?.play("card.draw",{gain:.3});
+        audio?.play("card.turn",{gain:.74});
         fx?.deal(zone.querySelector("[data-growth]:not([hidden])"));
       };
     });
@@ -1670,7 +1797,17 @@
           el.hidden = el.dataset.altar!==id;
           el.classList.toggle("attuned",!el.hidden);
         });
-        audio?.play("card.draw",{gain:.24});
+        audio?.play("card.turn",{gain:.74});
+      };
+    });
+    zone.querySelectorAll("[data-support-slot]").forEach(button=>{
+      button.onclick = () => {
+        if (button.getAttribute("aria-pressed")==="true") return;
+        growthView.slot = Number(button.dataset.supportSlot);
+        zone.querySelectorAll("[data-support-slot]").forEach(el=>el.setAttribute("aria-pressed",String(el===button)));
+        zone.querySelectorAll(".support-picker-panel").forEach((panel,i)=>{panel.hidden=i!==growthView.slot;});
+        audio?.play("card.turn",{gain:.74});
+        fx?.deal(zone.querySelector(".support-picker-panel:not([hidden])"));
       };
     });
     zone.querySelectorAll('[data-action="buy-custom-stat"]:enabled').forEach(button=>{
@@ -1680,26 +1817,46 @@
     });
   }
 
+  function animateGrowthPulse(awakening) {
+    const portrait = app.querySelector(".growth-identity-panel");
+    if (!portrait) return;
+    const pulse = document.createElement("div");
+    pulse.className = awakening ? "growth-motes awakening" : "growth-motes";
+    pulse.setAttribute("aria-hidden","true");
+    const count = awakening ? 32 : 12;
+    for (let i=0;i<count;i++) {
+      const spark = document.createElement("i");
+      spark.style.left = `${6+(i*31)%86}%`;
+      spark.style.top = awakening ? `${(i*47)%95}%` : "0";
+      spark.style.animationDelay = `${(i*97)%430}ms`;
+      pulse.append(spark);
+    }
+    portrait.append(pulse);
+    global.setTimeout(()=>pulse.remove(),1450);
+  }
+
   function renderGrowthSupportPanel(purchasedTags, mutations) {
     const growth = state.playerGrowth || {};
     const activeTagIds = Array.isArray(growth.activeTagIds) ? growth.activeTagIds : [];
     const activeTags = [0, 1].map((index) => core.customTagsById[activeTagIds[index]] || null);
     const supportEquipmentIds = Array.isArray(growth.supportEquipmentIds) ? [0, 1].map((index) => growth.supportEquipmentIds[index] || "") : ["", ""];
     const activeMutation = core.customMutationsById[growth.activeMutationId] || null;
+    const slot = growthView.slot ?? (mutations.length ? 0 : purchasedTags.length ? 1 : 3);
+    const picker = index=>`class="support-picker-panel" id="picker-${index}" ${slot===index?"":"hidden"}`;
     return `
-      <section class="panel growth-support-panel">
-        <div class="section-heading"><div><span class="eyebrow">第 7 人支援</span><h2>血統與裝備槽</h2></div><p>每場戰鬥只啟用 1 個變異、2 個一般血統與 2 件支援裝備。</p></div>
-        ${renderGrowthActiveLoadout(activeMutation, activeTags, supportEquipmentIds)}
+      <section class="panel growth-support-panel" aria-label="第 7 人支援">
+        <div class="press-title"><h2>血統與裝備槽 <em>SUPPORT</em></h2><p>選擇槽位，再指定血統或裝備</p></div>
+        ${renderGrowthActiveLoadout(activeMutation, activeTags, supportEquipmentIds, slot)}
         <div class="growth-support-grid support-picker-grid">
-          <article class="support-picker-panel">
+          <article ${picker(0)}>
             <div class="support-picker-head"><strong>變異血統</strong><span>${activeMutation?"已啟用":"空槽"}</span></div>
             ${renderMutationPicker(mutations, growth.activeMutationId)}
           </article>
-          ${[0, 1].map((index) => `<article class="support-picker-panel">
+          ${[0, 1].map((index) => `<article ${picker(1+index)}>
             <div class="support-picker-head"><strong>一般血統 ${index + 1}</strong><span>${activeTagIds[index] ? "已啟用" : "空槽"}</span></div>
             ${renderTagSlotPicker(purchasedTags, index, activeTagIds)}
           </article>`).join("")}
-          ${[0, 1].map((index) => `<article class="support-picker-panel">
+          ${[0, 1].map((index) => `<article ${picker(3+index)}>
             <div class="support-picker-head"><strong>支援裝備 ${index + 1}</strong><span>${supportEquipmentIds[index] ? "已裝備" : "空槽"}</span></div>
             ${renderSupportEquipmentPicker(index, supportEquipmentIds)}
           </article>`).join("")}
@@ -1708,12 +1865,12 @@
     `;
   }
 
-  function renderGrowthActiveLoadout(activeMutation, activeTags, supportEquipmentIds) {
+  function renderGrowthActiveLoadout(activeMutation, activeTags, supportEquipmentIds, selectedSlot) {
     const slots = [
       {
         type: "變異血統",
         title: activeMutation?.name || "未配置",
-        text: activeMutation?.text || "尚未啟動變異血統；第 7 人維持基礎支援形態。",
+        text: activeMutation?.text || "湊齊標籤可解鎖變異。",
         art: activeMutation?.art || customGrowthArt()
       },
       ...[0, 1].map((index) => {
@@ -1721,7 +1878,7 @@
         return {
           type: `一般血統 ${index + 1}`,
           title: tag?.name || "未配置",
-          text: tag?.text || "選擇已植入血統，讓隊伍得到更明確的成長方向。",
+          text: tag?.text || "可配置已植入的血統。",
           art: tag?.art || "./src/assets/generated/source-cover-main-god.png"
         };
       }),
@@ -1731,27 +1888,27 @@
         return {
           type: `支援裝備 ${index + 1}`,
           title: item ? `${item.name}${entry.upgraded ? "+" : ""}` : "未配置",
-          text: item ? equipmentEffectLabel(item, entry) : "支援裝備會掛在自創角色身上，提供隊伍效果但不佔前排。",
+          text: item ? equipmentEffectLabel(item, entry) : "加成全隊，不佔前排。",
           art: item ? equipmentArt(item.id) : "./src/assets/generated/reward-salvage-cache.png"
         };
       })
     ];
-    return `<div class="growth-active-loadout">
-      ${slots.map((slot) => `<article class="support-slot-card ${slot.title === "未配置" ? "empty" : ""}">
-        ${image(slot.art, `${escapeHtml(slot.type)}插畫`, "support-slot-art")}
-        <div><span>${escapeHtml(slot.type)}</span><strong>${escapeHtml(slot.title)}</strong><p>${escapeHtml(slot.text)}</p></div>
-      </article>`).join("")}
+    return `<div class="growth-active-loadout" role="group" aria-label="切換支援槽位">
+      ${slots.map((slot,i) => `<button type="button" class="support-slot-card ${slot.title === "未配置" ? "empty" : ""}" aria-pressed="${selectedSlot===i}" aria-controls="picker-${i}" data-support-slot="${i}">
+        ${image(slot.art, "", "support-slot-art")}
+        <span>${escapeHtml(slot.type)}</span><strong>${escapeHtml(slot.title)}</strong><small>${escapeHtml(slot.text)}</small>
+      </button>`).join("")}
     </div>`;
   }
 
   function renderMutationPicker(mutations, activeMutationId) {
     return `<div class="support-pick-list">
-      <button class="support-pick-card empty ${activeMutationId ? "" : "selected"}" data-action="set-custom-mutation" data-mutation-id="">
+      <button class="support-pick-card empty ${activeMutationId ? "" : "selected"}" aria-pressed="${!activeMutationId}" data-action="set-custom-mutation" data-mutation-id="">
         <span class="support-pick-art placeholder">空</span><strong>未配置變異血統</strong><p>保留目前形態。</p>
       </button>
       ${mutations.map((mutation) => {
         const selected = mutation.id === activeMutationId;
-        return `<button class="support-pick-card ${selected ? "selected" : ""}" data-action="set-custom-mutation" data-mutation-id="${selected ? "" : escapeHtml(mutation.id)}">
+        return `<button class="support-pick-card ${selected ? "selected" : ""}" aria-pressed="${selected}" data-action="set-custom-mutation" data-mutation-id="${selected ? "" : escapeHtml(mutation.id)}">
           ${image(mutation.art || customGrowthArt(), `${escapeHtml(mutation.name)}插畫`, "support-pick-art")}
           <strong>${escapeHtml(mutation.name)}</strong><p>${escapeHtml(mutation.text)}</p>
         </button>`;
@@ -1762,13 +1919,13 @@
   function renderTagSlotPicker(purchasedTags, slotIndex, activeTagIds) {
     const activeTagId = activeTagIds[slotIndex] || "";
     return `<div class="support-pick-list">
-      <button class="support-pick-card empty ${activeTagId ? "" : "selected"}" data-action="set-custom-tag-slot" data-slot-index="${slotIndex}" data-tag-id="">
+      <button class="support-pick-card empty ${activeTagId ? "" : "selected"}" aria-pressed="${!activeTagId}" data-action="set-custom-tag-slot" data-slot-index="${slotIndex}" data-tag-id="">
         <span class="support-pick-art placeholder">空</span><strong>未配置一般血統</strong><p>留一個槽位等待下一輪成長。</p>
       </button>
       ${purchasedTags.map((tag) => {
         const selected = tag.id === activeTagId;
         const duplicate = activeTagIds.includes(tag.id) && !selected;
-        return `<button class="support-pick-card ${selected ? "selected" : ""}" data-action="set-custom-tag-slot" data-slot-index="${slotIndex}" data-tag-id="${selected ? "" : escapeHtml(tag.id)}" ${duplicate ? "disabled" : ""}>
+        return `<button class="support-pick-card ${selected ? "selected" : ""}" aria-pressed="${selected}" data-action="set-custom-tag-slot" data-slot-index="${slotIndex}" data-tag-id="${selected ? "" : escapeHtml(tag.id)}" ${duplicate ? "disabled" : ""}>
           ${image(tag.art || "./src/assets/generated/source-cover-main-god.png", `${escapeHtml(tag.name)}插畫`, "support-pick-art")}
           <strong>${escapeHtml(tag.name)}</strong><p>${escapeHtml(tag.text)}</p>
           <span>${duplicate ? "已在另一槽" : `${escapeHtml(tag.family)} · ${escapeHtml(tag.tier || "B")}級`}</span>
@@ -1780,7 +1937,7 @@
   function renderSupportEquipmentPicker(slotIndex, supportEquipmentIds) {
     const activeInstanceId = supportEquipmentIds[slotIndex] || "";
     return `<div class="support-pick-list">
-      <button class="support-pick-card empty ${activeInstanceId ? "" : "selected"}" data-action="set-custom-support-equipment" data-slot-index="${slotIndex}" data-equipment-instance-id="">
+      <button class="support-pick-card empty ${activeInstanceId ? "" : "selected"}" aria-pressed="${!activeInstanceId}" data-action="set-custom-support-equipment" data-slot-index="${slotIndex}" data-equipment-instance-id="">
         <span class="support-pick-art placeholder">空</span><strong>未配置支援裝備</strong><p>不掛載額外裝備。</p>
       </button>
       ${sortEquipmentEntriesForVisibility(state.equipmentInventory, activeInstanceId).map((entry) => {
@@ -1790,7 +1947,7 @@
         const holder = getEquipmentHolder(entry.instanceId);
         const supportSlot = getSupportEquipmentSlot(entry.instanceId);
         const stateText = holder ? `${holder.name}持有中` : duplicate ? `已在支援槽 ${supportSlot + 1}` : equipmentEffectLabel(item, entry);
-        return `<button class="support-pick-card ${selected ? "selected" : ""}" data-action="set-custom-support-equipment" data-slot-index="${slotIndex}" data-equipment-instance-id="${selected ? "" : escapeHtml(entry.instanceId)}" ${duplicate ? "disabled" : ""}>
+        return `<button class="support-pick-card ${selected ? "selected" : ""}" aria-pressed="${selected}" data-action="set-custom-support-equipment" data-slot-index="${slotIndex}" data-equipment-instance-id="${selected ? "" : escapeHtml(entry.instanceId)}" ${duplicate ? "disabled" : ""}>
           ${image(equipmentArt(item.id), `${escapeHtml(item.name)}插畫`, "support-pick-art")}
           <strong>${escapeHtml(item.name)}${entry.upgraded ? "+" : ""}</strong><p>${escapeHtml(item.text)}</p>
           <span>${escapeHtml(stateText)}</span>
@@ -1855,22 +2012,27 @@
         </div>
       </div>
       <section class="panel" data-store="team">
-        <div class="section-heading"><div><span class="eyebrow">支線劇情</span><h2>永久強化</h2></div><p>${state.sideStories} 支線 · ${state.upgradeTokens} 強化券</p></div>
+        <div class="press-title"><h2>全隊刻印 <em>IMPRINT</em></h2><p>已啟用 <b>${state.permanentUpgrades.team.length}</b> / ${data.permanentUpgrades.length}<i>／</i><b>${state.upgradeTokens}</b> 張強化券</p></div>
         <div class="upgrade-grid">${data.permanentUpgrades.map(renderPermanentUpgrade).join("")}</div>
       </section>
       <section class="panel" data-store="card" hidden>
-        <div class="section-heading"><div><span class="eyebrow">主神兌換</span><h2>共用攻擊卡牌</h2></div><p>${state.rewardPoints} 獎勵點 · 按分類展開${shopDiscountText}</p></div>
+        <div class="press-title"><h2>技能卡牌 <em>SKILL CARDS</em></h2><p>按來源展開${shopDiscountText}</p></div>
         ${renderCardShopSections(cardEntries)}
       </section>
       <section class="panel" data-store="equipment" hidden>
-        <div class="section-heading"><div><span class="eyebrow">主神兌換</span><h2>裝備與神器</h2></div><p>${equipmentEntries.length} 件唯一裝備 · 按分類展開${shopDiscountText}</p></div>
+        <div class="press-title"><h2>裝備與神器 <em>GEAR</em></h2><p><b>${equipmentEntries.length}</b> 件唯一裝備${shopDiscountText}</p></div>
         <div class="shop-source-list">${renderEquipmentShopSections(equipmentEntries)}</div>
       </section>
+      <div class="exchange-empty" hidden><p>試試另一個名稱或來源，或取消「可購買」篩選。</p><button data-reset-store>顯示全部</button></div>
       <section class="panel" data-store="deck" hidden>
-        <div class="section-heading"><div><span class="eyebrow">永久牌組</span><h2>一般牌與詛咒</h2></div><p>${state.deck.length} 張</p></div>
+        <div class="press-title"><h2>永久牌組 <em>DECK</em></h2><p>共 <b>${state.deck.length}</b> 張</p></div>
         ${renderDeckFilters()}
         <div class="deck-list">${state.deck.map(renderDeckEntry).join("")}</div>
       </section>
+      <details class="main-god-file"><summary>${icon("guide")} 主神檔案 <span>兌換分類</span></summary>
+        <p>鄭吒第一次查詢兌換時，主神把物品分為科技類、魔法傳說類、輔助類和娛樂類。</p>
+        <p>這裡按戰鬥用途陳列。永久強化會為全隊留下刻印，技能卡牌會加入牌組，裝備則要在兵器庫指定持有人。</p>
+      </details>
       <details class="briefing"><summary>兌換日誌</summary>${renderLog()}</details>
       </div>
     `;
@@ -1899,7 +2061,7 @@
           row.hidden = storeView.deckType!=="all" && row.dataset.deckType!==storeView.deckType;
         });
         fx?.deal(list);
-        audio?.play("card.draw",{gain:.28});
+        audio?.play("card.turn",{gain:.74});
       };
     }
     for (const button of list.querySelectorAll("[data-extract]:enabled")) {
@@ -1911,7 +2073,7 @@
         row.querySelector(".deck-face").inert = true;
         row.querySelector(".deck-back").hidden = false;
         row.querySelector("[data-keep]").focus({preventScroll:true});
-        audio?.play("card.draw",{gain:.32});
+        audio?.play("card.turn",{gain:.74});
       };
       row.querySelector("[data-keep]").onclick = ()=>closeRemoval(true);
     }
@@ -1921,17 +2083,41 @@
     const market = app.querySelector?.(".market");
     if (!market) return;
     bindDeck(market);
+    market.addEventListener("click",event=>{
+      if (event.detail || market.isConnected) return;
+      const purchase = event.target.closest("[data-upgrade-id],[data-shop-id]");
+      if (purchase) {
+        const key = purchase.dataset.shopId ? "shopId" : "upgradeId";
+        const next = Array.from(app.querySelectorAll(".market [data-upgrade-id],.market [data-shop-id]"))
+          .find(item=>item.dataset[key]===purchase.dataset[key]);
+        const flip = next?.closest("article")?.querySelector("[data-flip]");
+        (flip?.getClientRects().length ? flip : app.querySelector(".market input[type=search]"))?.focus();
+      } else if (event.target.closest(".deck-back [data-action]")) {
+        app.querySelector('.market [data-deck-filter][aria-pressed="true"]')?.focus();
+      }
+    });
     market.querySelectorAll("[data-flip]").forEach(button => {
       button.onclick = () => {
-        button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
-        audio?.play("card.draw",{gain:.38});
+        const flipped = button.getAttribute("aria-pressed") !== "true";
+        button.setAttribute("aria-pressed", String(flipped));
+        if (flipped) button.setAttribute("aria-description",button.querySelector(".flip-back").textContent);
+        else button.removeAttribute("aria-description");
+        audio?.play("card.turn",{gain:.74});
       };
     });
+    market.querySelector("[data-reset-store]").onclick = () => {
+      Object.assign(storeView,{index:0,search:"",affordable:false});
+      const input = market.querySelector("input[type=search]");
+      input.value = "";
+      market.querySelector("input[type=checkbox]").checked = false;
+      updateShop();
+      input.focus();
+    };
     market.querySelectorAll("[data-store-page]").forEach(button => {
       button.onclick = () => {
         closeRemoval();
         storeView.page = button.dataset.storePage;
-        audio?.play("card.draw",{gain:.28});
+        audio?.play("card.turn",{gain:.74});
         storeView.index = 0;
         storeView.search = "";
         market.querySelector("input[type=search]").value = "";
@@ -1953,6 +2139,8 @@
       button.onclick = () => {
         storeView.index += Number(button.dataset.step);
         updateShop();
+        audio?.play("card.turn",{gain:.65});
+        fx?.deal(market.querySelector("[data-store]:not([hidden])"));
       };
     });
     updateShop();
@@ -1966,6 +2154,8 @@
     market.querySelectorAll("[data-store-page]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.storePage === page)));
     market.querySelectorAll("[data-store]").forEach(panel => { panel.hidden = panel.dataset.store !== page; });
     tools.hidden = !["card","equipment"].includes(page);
+    const empty = market.querySelector(".exchange-empty");
+    empty.hidden = true;
     if (tools.hidden) return;
 
     const needle = search.trim().toLowerCase();
@@ -1988,6 +2178,7 @@
         delete group.dataset.autoOpen;
       }
     }
+    empty.hidden = !!matches;
     const pages = Math.ceil(groups.length / size);
     storeView.index = Math.max(0, Math.min(storeView.index, pages - 1));
     groups.forEach((group,i) => {
@@ -2045,10 +2236,15 @@
 
   function renderEquipmentShopSection(source, entries) {
     if (!entries.length) return "";
+    const held = entries.filter(e=>state.equipmentInventory.some(item=>item.equipmentId===e.itemId)).length;
     return `
-      <details class="shop-source-section equipment-source-section">
-        <summary><span><strong>${source.name}</strong><small>${source.description || ""}</small></span><em>${entries.length} 件</em></summary>
-        <div class="shop-grid shop-section-grid">${entries.map(renderShopItem).join("")}</div>
+      <details class="shop-source-section shop-cover-section equipment-source-section">
+        <summary class="source-cover-card">
+          ${image(equipmentArt(entries[0].itemId),"","source-cover-art")}
+          <span class="source-cover-shade"></span>
+          <span class="source-cover-copy"><strong>${escapeHtml(source.name)}</strong><small>${escapeHtml(source.description)}</small><em>${entries.length} 件 · 已有 ${held}</em></span>
+        </summary>
+        <div class="shop-drawer"><div class="shop-grid shop-section-grid">${entries.map(renderShopItem).join("")}</div></div>
       </details>
     `;
   }
@@ -2071,7 +2267,14 @@
       fate?.lastRouteType ? fate.lastRouteType : "",
       fate?.completedRouteCount ? `路線 ${fate.completedRouteCount}` : ""
     ].filter(Boolean);
-    return `<button class="scenario-card scenario-band-${escapeHtml(band)} ${superHard ? "super-hard" : ""}" data-action="begin-scenario" data-scenario-id="${id}">${artSrc ? image(artSrc, "", "scenario-art") : ""}<span class="eyebrow">${escapeHtml(label)}</span><strong>${escapeHtml(scenario.name)}</strong><p>${escapeHtml(scenario.subtitle)}</p>${fateChips.length ? `<div class="fate-chip-row">${fateChips.map((chip) => `<span>${escapeHtml(chip)}</span>`).join("")}</div>` : ""}</button>`;
+    return `<button class="dispatch-entry side-entry scenario-band-${escapeHtml(band)} ${superHard ? "super-hard" : ""}" data-action="begin-scenario" data-scenario-id="${id}">
+      ${artSrc ? image(artSrc, "", "dispatch-scene",false) : ""}
+      <span class="dispatch-label">${escapeHtml(label)}</span>
+      <strong>${escapeHtml(scenario.name)}</strong>
+      <span>${escapeHtml(scenario.subtitle)}</span>
+      ${fateChips.length ? `<span class="dispatch-fate">${fateChips.map((chip) => `<small>${escapeHtml(chip)}</small>`).join("")}</span>` : ""}
+      ${icon("next")}
+    </button>`;
   }
 
   function renderRandomScenarioButton() {
@@ -2081,17 +2284,20 @@
     const nextFixed = progression.nextFixedId ? core.scenariosById[progression.nextFixedId] : null;
     const recentNames = (preview.recent || []).map((id) => core.scenariosById[id]?.name).filter(Boolean);
     const sample = pool.slice(0, 4).map((scenario) => scenario.name).join(" / ");
+    const featured = nextFixed ? (nextFixed.id === "alien" ? "chu-xuan" : "zheng-zha") : "";
     return `
-      <button class="scenario-card random-normal ${nextFixed ? "opening-track" : ""}" data-action="begin-scenario" data-scenario-id="random-normal" ${pool.length ? "" : "disabled"}>
-        ${image(nextFixed ? scenarioArt(nextFixed.id) : "./src/assets/generated/ui-main-god-nexus.png", "", "scenario-art")}
-        <span class="eyebrow">${nextFixed ? "原劇情 · 下一場固定劇本" : "普通劇本 · 主神亂序抽取"}</span>
-        <strong>${nextFixed ? escapeHtml(nextFixed.name) : "下一場隨機劇本"}</strong>
-        <p>${nextFixed ? escapeHtml(nextFixed.subtitle) : pool.length ? `抽選池 ${pool.length} 場${sample ? ` · ${escapeHtml(sample)}` : ""}` : "尚未開放普通劇本"}</p>
-        <span class="deploy-cta">出發集結 ${icon("next")}</span>
-        <div class="scenario-meta-grid">
+      <button class="dispatch-entry random-normal ${nextFixed ? "opening-track" : ""}" data-action="begin-scenario" data-scenario-id="random-normal" ${pool.length ? "" : "disabled"}>
+        ${image(nextFixed ? scenarioArt(nextFixed.id) : "./src/assets/generated/story-fate-dark-return.png", "", "dispatch-scene",false)}
+        ${featured ? image(`./src/assets/lobby/${featured}.webp`,"","dispatch-lead",false) : ""}
+        <span class="dispatch-label">${nextFixed ? "原劇情 · 下一場固定劇本" : "普通劇本 · 主神亂序抽取"}</span>
+        <strong class="dispatch-title">${nextFixed ? escapeHtml(nextFixed.name) : "下一場隨機劇本"}</strong>
+        <span class="dispatch-subtitle">${nextFixed ? escapeHtml(nextFixed.subtitle) : pool.length ? `抽選池 ${pool.length} 場` : "尚未開放普通劇本"}</span>
+        <span class="dispatch-summary">${escapeHtml(nextFixed ? nextFixed.intro : sample)}</span>
+        <span class="dispatch-launch">出發集結 ${icon("next")}</span>
+        <span class="dispatch-meta">
           <span>預估 ${formatMultiplier(preview.multiplier)}x</span>
           <span>${nextFixed ? `原劇情進度 ${progression.fixedOpening.filter((item) => item.complete).length}/${progression.fixedOpening.length}` : recentNames.length ? `避開 ${escapeHtml(recentNames.join("、"))}` : "無最近排除"}</span>
-        </div>
+        </span>
       </button>
     `;
   }
@@ -2133,16 +2339,19 @@
     return `<span class="scenario-chip ${complete ? "complete" : ""}">${escapeHtml(scenario?.name || id)}</span>`;
   }
 
-  function enterPractice(quiet=false) {
+  function enterPractice(quiet=false,chuPreview=false) {
     if (practiceOrigin) return;
-    practiceOrigin = {state,atTitle,rosterView,storeView:{...storeView},growthView:{...growthView}};
+    if (chuPreview) lobby.previewChu(true);
+    practiceOrigin = {state,atTitle,rosterView,hubView,rosterFocus,chuPreview,storeView:{...storeView},growthView:{...growthView}};
     atTitle = false;
+    rosterFocus = "";
+    hubView = lobby ? "home" : "panel";
     rosterView = "members";
     Object.assign(storeView,{page:"team",search:"",affordable:false,index:0,deckType:"all"});
     Object.assign(growthView,{page:"stats",stat:""});
     fx?.clear();
     dispatch(core.createPracticeState(),{action:"practice"});
-    if (!quiet) audio?.play("card.draw",{gain:.55});
+    if (!quiet) audio?.play("story.arrival",{gain:.7});
   }
 
   function launchSignatureTrial() {
@@ -2162,6 +2371,21 @@
     dispatch(core.startFormationPractice(signatureLobby,id),{action:"formation-trial"});
   }
 
+  // Run the ordinary campaign rules on an isolated copy. The workshop and
+  // original slot both survive even if the player exits halfway through a run.
+  function launchRouteTrial(direct = false) {
+    if (!practiceOrigin || !state.practice || state.screen !== "hub" || routeOrigin) return;
+    const source = direct ? {...state, randomSeed:13} : state;
+    let next = core.beginScenario({...source, practice:null}, "alien");
+    if (next.screen === "hub") return;
+    routeOrigin = core.setHubTab(state,"deployment");
+    if (direct) {
+      if (next.screen === "recruit") next = core.chooseRecruit(next,next.pending.candidates[0]);
+      if (next.screen === "scenario-intro") next = core.continueScenarioIntro(next);
+    }
+    dispatch(next,{action:"route-trial",direct});
+  }
+
   function launchStoryTrial() {
     if (!state.practice) return;
     if (!storyTrial) storyTrial = { lobby:state };
@@ -2171,7 +2395,9 @@
   function leavePractice() {
     if (!practiceOrigin) return;
     fx?.clear();
-    ({state,atTitle,rosterView} = practiceOrigin);
+    if (practiceOrigin.chuPreview) lobby.previewChu(false);
+    ({state,atTitle,rosterView,hubView,rosterFocus} = practiceOrigin);
+    routeOrigin = null;
     Object.assign(storeView,practiceOrigin.storeView);
     Object.assign(growthView,practiceOrigin.growthView);
     practiceOrigin = null;
@@ -2188,36 +2414,53 @@
 
   function renderPracticeHub() {
     const trials = core.practiceBattles;
-    return `<section class="practice-room">
-      <div class="trial-intro"><div><span class="eyebrow">自由演練　／　獨立試用</span><h2>選擇一場挑戰</h2></div>
-      <p>可先買牌、換裝或強化。每戰全員回復，離開後清空演練進度。</p></div>
-      <div class="trial-deck">
-      ${trials.map((duel,i)=>{
-        const best = state.practice.best[duel.id];
-        const encounter = core.encountersById[duel.id];
-        return `<button class="trial-card" data-action="practice-battle" data-id="${duel.id}">
-          ${image(enemyArt(encounter.enemies[0]),"","trial-art",false)}
-          <span class="trial-number">0${i+1}　${duel.label}</span>
-          <span class="trial-copy">
-            ${rankMarks(best?.stars||0)}
-            <strong>${encounter.name}</strong>
-            <span>${icon(duel.type)} ${duel.goal}</span>
-            <em>${best?`最佳 ${best.turns} 回合 · 再挑戰`:"進入戰鬥"} ${icon("next")}</em>
-          </span></button>`;
-      }).join("")}
+    const score = trials.reduce((sum, trial) => sum + (state.practice.best[trial.id]?.stars || 0), 0);
+    return `<section class="dispatch-room">
+      <header class="dispatch-head">
+        <h2>演練挑戰</h2>
+        <p>每戰回復全隊，離開演練後進度清空。</p>
+        <strong class="dispatch-score" aria-label="演練共獲得 ${score} 星，上限 ${trials.length*3} 星"><i aria-hidden="true"></i>${score}<small>/ ${trials.length*3}</small></strong>
+      </header>
+      <div class="dispatch-practice">
+        <div class="trial-feature">
+          <button class="dispatch-entry dispatch-route" data-action="route-trial">
+            ${image(scenarioArt("alien"),"","dispatch-scene",false)}
+            ${image("./src/assets/lobby/zero.webp","","dispatch-lead",false)}
+            <span class="dispatch-label">${icon("atlas")} 異形 · 完整遠征</span>
+            <strong class="dispatch-title">路線探索</strong>
+            <span class="dispatch-summary">調查商船，追蹤異形皇后。</span>
+            <span class="dispatch-launch">開始遠征 ${icon("next")}</span>
+          </button>
+          <button class="dispatch-story" data-action="story-trial">
+            ${image("./src/assets/lobby/steel-room.webp","","dispatch-scene",false)}
+            <span>原創短篇</span><strong>七號隔離艙</strong>
+            <small>招募隊員，決定誰能活著迎戰皇后。</small>${icon("next")}
+          </button>
+          <button class="dispatch-tool" data-action="observe-queen">${icon("boss")} 觀察皇后</button>
+          <button class="dispatch-tool" data-action="journal" data-page="films">${icon("films")} 技能影片</button>
+        </div>
+        <div class="dispatch-duels">
+          ${trials.map((duel,i)=>{
+            const best = state.practice.best[duel.id];
+            const encounter = core.encountersById[duel.id];
+            return `<button class="dispatch-entry dispatch-duel" data-action="practice-battle" data-id="${duel.id}">
+              ${image(enemyArt(encounter.enemies[0]),"","dispatch-scene",false)}
+              <span class="duel-index"><b>0${i+1}</b>${duel.label}</span>
+              ${rankMarks(best?.stars||0)}
+              <strong>${encounter.name}</strong>
+              <span class="duel-goal">${icon(duel.type)} ${duel.goal}</span>
+              <span class="duel-enter">${best?`最佳 ${best.turns} 回合 · 再挑戰`:"進入戰鬥"} ${icon("next")}</span>
+            </button>`;
+          }).join("")}
+        </div>
+        <div class="trial-squad">
+          <button class="dispatch-tool" data-action="show-cast">${icon("records")} 角色動作</button>
+          <button class="dispatch-tool" data-action="formation-trial">${icon("battle")} 四人實戰</button>
+          <div class="dispatch-crew">${core.getActiveParty(state).map(member=>`<span>${image(lobby?.face(member.id)||characterArt(member.id),"","trial-face",false)}${escapeHtml(member.name)}</span>`).join("")}
+            <small>取勝、全員存活、完成挑戰各得一星。</small>
+          </div>
+        </div>
       </div>
-      <div class="trial-feature">
-        <button class="try-story" data-action="story-trial">
-          ${image(scenarioArt("alien"),"","trial-still",false)}
-          <span class="eyebrow">異形短篇</span><strong>七號隔離艙</strong>
-          <span>招募隊員，親自決定誰能活著迎戰皇后。</span>
-          <em>試玩故事 ${icon("next")}</em>
-        </button>
-        <button class="observe-queen" data-action="observe-queen">${icon("boss")} 觀察皇后</button>
-        <button class="observe-queen" data-action="journal" data-page="films">${icon("films")} 技能影片</button>
-      </div>
-      <div class="trial-squad"><button class="trial-four" data-action="show-cast">${icon("records")} 角色動作</button><button class="trial-four" data-action="formation-trial">${icon("battle")} 四人實戰</button>${core.getActiveParty(state).map(member=>`<span>${image(characterArt(member.id),"","trial-face")}${escapeHtml(member.name)}</span>`).join("")}
-      <small>取勝、全員存活、完成挑戰各得一星。</small></div>
     </section>`;
   }
 
@@ -2254,7 +2497,7 @@
         <div class="chapter-text"><span class="eyebrow">${victory?"撤離成功":"訊號中斷"}</span><h2>${title}</h2><p>${text}</p></div>
         ${scenes.dialogue([victory && saved?.hp>0 ?
           {id:saved.id,speaker:saved.name,line:"別關。還沒點到我呢。"} :
-          {speaker:"主神",line:victory?"撤離確認。最後一批生命訊號已離開母艦。":"已找到先前的通訊紀錄。你可以在門打開之前，改下另一道命令。"}],state.party,art)}
+          {speaker:"主神",line:victory?"撤離確認。最後一批生命訊號已離開商船。":"已找到先前的通訊紀錄。你可以在門打開之前，改下另一道命令。"}],state.party,art)}
       </div>
       <div class="decisions ending-ledger">
         <div class="act-heading"><span>${icon(victory?"aegis":"boss")}</span><h3>${escapeHtml(trail?.title)}</h3></div>
@@ -2302,21 +2545,36 @@
     const progression = core.scenarioProgressionStatus(state);
     const superHardScenarios = state.campaign.unlockedScenarios.filter((id) => core.isSuperHardScenario?.(core.scenariosById[id]));
     return `
-      <section class="scenario-panel deployment-scenarios">
-        <div class="section-heading"><div><span class="eyebrow">劇本出擊</span><h2>${core.needsReinforcements(state) ? "緊急集結，出發時補足三人" : !active.length && state.campaign.firstAlienRecruitBonus ? "首次出擊，先招募隊員" : "選擇下一場遠征"}</h2></div>${toolButton("atlas","劇本圖鑑")}</div>
-        <div class="scenario-grid">
+      <section class="dispatch-room">
+        <header class="dispatch-head">
+          <h2>劇本出擊</h2>
+          <p>${core.needsReinforcements(state) ? "緊急集結，出發時補足三人" : !active.length && state.campaign.firstAlienRecruitBonus ? "首次出擊，先招募隊員" : "選擇下一場遠征"}</p>
+          ${toolButton("atlas","劇本圖鑑")}
+        </header>
+        <div class="dispatch-grid">
           ${renderRandomScenarioButton()}
           ${superHardScenarios.map((id) => renderScenarioButton(id)).join("")}
-          ${state.campaign.infiniteUnlocked ? `<button class="scenario-card infinite" data-action="begin-scenario" data-scenario-id="infinite"><span class="eyebrow">無限模式 · 第 ${state.campaign.infiniteTier} 層</span><strong>無限恐怖</strong><p>連續推進隨機劇本，獎勵與壓力同步提高。</p></button>` : ""}
+          ${state.campaign.infiniteUnlocked ? `<button class="dispatch-entry side-entry infinite" data-action="begin-scenario" data-scenario-id="infinite">
+            ${image("./src/assets/generated/story-fate-pressure-boss.png","","dispatch-scene",false)}
+            <span class="dispatch-label">無限模式 · 第 ${state.campaign.infiniteTier} 層</span>
+            <strong>無限恐怖</strong><span>連續挑戰，獎勵與壓力同步提高。</span>${icon("next")}
+          </button>` : ""}
         </div>
+        <ol class="dispatch-track" aria-label="原劇情進度">
+          ${progression.fixedOpening.map((item,i)=>`<li class="${item.complete?"done":item.current?"now":""}" ${item.current?'aria-current="step"':""}>
+            ${item.complete?icon("check"):`<b>0${i+1}</b>`}${escapeHtml(item.name)}
+          </li>`).join("")}
+          <li class="${progression.nextFixedId?"":"now"}">${icon("atlas")}亂序投放</li>
+        </ol>
         <details class="briefing"><summary>劇本進度 · 原劇情後亂序投放</summary>
           ${renderScenarioProgressionOverview(progression)}${renderScenarioPoolGroups(progression)}
         </details>
       </section>
-      <section class="main-god-console deployment-console">
+      <section class="main-god-console deployment-console dispatch-team">
         <section class="panel squad-column">
           <div class="section-heading"><div><span class="eyebrow">出戰隊伍</span><h2>${active.length}/6 已部署</h2></div><p>最低 3 人，最多 6 人。能量 ${core.calculateEnergy(state)}。</p></div>
-          <div class="squad-slot-list">${active.map(renderSquadSlot).join("")}</div>
+          ${active.length ? `<div class="squad-slot-list">${active.map(renderSquadSlot).join("")}</div>` :
+            `<p class="dispatch-empty">${state.campaign.firstAlienRecruitBonus || core.needsReinforcements(state) ? "選好劇本，按「出發集結」招募隊員。" : "從候補名單挑選三名隊員加入出戰。"}</p>`}
         </section>
         <section class="panel browser-column">
           <div class="section-heading"><div><span class="eyebrow">候補名單</span><h2>按隊伍分組挑人</h2></div><p>${reserve.length} 名候補，可展開查看能力後加入。</p></div>
@@ -2330,6 +2588,67 @@
     `;
   }
 
+  function renderLeadProfile() {
+    const id = lobby.selected();
+    const base = core.charactersById[id];
+    const owned = state.party.find(m=>m.id===id);
+    const member = owned || {...base,hp:base.maxHp};
+    const destination = base.tutorialOnly ? null : id==="player-avatar" ? "growth" : owned ? "roster" : "summon";
+    return `<section class="lead-profile">
+      <section class="profile-poster">
+        ${lobby.portrait(id,"dossier-star")}
+        ${lobby.identity(id)}
+        ${companion(member)}
+      </section>
+      <section class="squad-sheet">
+        <div class="profile-meta"><b>角色檔案</b><span>${owned ? "隊員" : "圖鑑　/　初始能力"}</span></div>
+        ${renderManagementCharacter(member,"spotlight")}
+        <div class="dossier-actions">
+          <button data-action="show-cast" data-character-id="${id}">${icon("records")}角色動作</button>
+          ${destination ? `<button data-action="lobby-panel" data-destination="${destination}">${destination==="growth"?"自創強化":owned?"角色整備":"輪迴招募"} ${icon("next")}</button>`
+            : `<span class="signature-limited">序章限定 · 不可招募</span>`}
+        </div>
+      </section>
+    </section>`;
+  }
+
+  function renderDossier(roster) {
+    const actor = roster.find(m=>m.id === rosterFocus) || roster[0];
+    const active = core.getActiveParty(state).length;
+    const unavailable = core.memberRecoveryStatus?.(actor) || actor.recoveryStatus;
+    const blocked = unavailable || (actor.active ? active <= 3 : active >= 6);
+    const label = unavailable ? "待救援" : actor.active ? active<=3 ? "出戰中" : "移至候補" : "加入出戰";
+    const pin = actor.id === lobby.pinned();
+    const index = data.characters.findIndex(c=>c.id===actor.id) + 1;
+    return `<div class="squad-stageprint">
+      <nav class="member-reel" aria-label="隊員名單">
+        ${roster.map(member=>`<button data-focus-id="${member.id}" aria-pressed="${actor===member}" aria-label="查看${escapeHtml(member.name)}">
+          ${image(lobby.face(member.id),"","reel-face",member!==actor)}
+          <span>${escapeHtml(member.name)}</span>
+          ${member.active ? '<i aria-label="出戰"></i>' : ""}
+        </button>`).join("")}
+      </nav>
+      <section class="dossier" aria-label="隊員展示">
+        <span class="dossier-serial" aria-hidden="true">${String(index).padStart(3,"0")}</span>
+        ${lobby.portrait(actor.id,"dossier-star")}
+        <div class="dossier-tag">
+          <span>${actor.active && !unavailable ? "出戰中" : unavailable ? "暫離隊伍" : "候補"}　/　${active} 人出戰</span>
+          <h2 style="--count:${Math.max(3,[...actor.name].length)}">${escapeHtml(actor.name)}</h2>
+          <button data-pin-member="${actor.id}" aria-pressed="${pin}"><span aria-hidden="true">♥</span> ${pin ? "已設為大廳角色" : "設為大廳角色"}</button>
+        </div>
+        ${companion(actor)}
+      </section>
+      <section class="squad-sheet" aria-label="角色能力與強化">
+        ${renderManagementCharacter(actor,"profile")}
+        <div class="dossier-actions">
+          <button data-action="arrival" data-character-id="${actor.id}">${icon("records")}重播登場</button>
+          <button data-action="toggle-active" data-character-id="${actor.id}" ${blocked?"disabled":""}>${label} ${icon("next")}</button>
+        </div>
+        ${blocked && !unavailable ? `<p class="squad-limit">${actor.active ? "出戰至少 3 人" : "出戰已滿 6 人"}</p>` : ""}
+      </section>
+    </div>`;
+  }
+
   function renderRosterHub() {
     const upgraded = Object.keys(state.permanentUpgrades.characters).length;
     const roster = combatMembers();
@@ -2340,7 +2659,7 @@
         <span class="roster-overview">已強化 ${upgraded} 人　·　專屬牌 ${state.permanentUpgrades.signatures.length}　·　血統 ${state.permanentUpgrades.bloodlines.length}</span>
       </nav>
       <section data-roster="members" ${rosterView==="members"?"":"hidden"}>
-        ${roster.length ? renderCharacterBrowser(roster, "roster") : `<div class="roster-empty">${image(rosterHeroArt({id:"main"}),"","roster-backdrop")}
+        ${roster.length ? (lobby ? `${renderDossier(roster)}<details class="briefing roster-archive"><summary>依作品查看全員　／　${roster.length} 人</summary>${renderCharacterBrowser(roster, "roster")}</details>` : renderCharacterBrowser(roster, "roster")) : `<div class="roster-empty">${image(rosterHeroArt({id:"main"}),"","roster-backdrop")}
           <div><h2>隊員尚未集結</h2><p>在出戰部署展開第一場遠征，即可招募隊員。</p>
           <button class="primary-action" data-deploy>前往出戰部署 ${icon("arrow")}</button></div></div>`}
       </section>
@@ -2353,6 +2672,44 @@
   function bindRoster() {
     const zone = app.querySelector?.(".roster-console");
     if (!zone) return;
+    const reel = zone.querySelector(".member-reel");
+    if (reel) {
+      const selected = reel.querySelector('[aria-pressed="true"]');
+      const info = zone.querySelector("[data-open-passive]");
+      const panel = zone.querySelector(".file-passive");
+      info.onclick = () => {
+        panel.hidden = !panel.hidden;
+        info.setAttribute("aria-expanded",String(!panel.hidden));
+        audio?.play("card.turn");
+      };
+      zone.querySelector("[data-open-gear]").onclick = () => zone.querySelector('[data-roster-page="gear"]').click();
+
+      const align = () => {
+        reel.scrollLeft = selected.offsetLeft + (selected.offsetWidth - reel.clientWidth) / 2;
+        reel.scrollTop = selected.offsetTop + (selected.offsetHeight - reel.clientHeight) / 2;
+      };
+      if (rosterView === "members") align();
+      reel.querySelectorAll("[data-focus-id]").forEach(button=>{
+        button.onclick = () => {
+          if (button === selected) return;
+          rosterFocus = button.dataset.focusId;
+          audio?.play("card.turn",{gain:.68});
+          render();
+          app.querySelector('.member-reel [aria-pressed="true"]')?.focus({preventScroll:true});
+        };
+      });
+      zone.querySelector("[data-pin-member]").onclick = event => {
+        const button = event.currentTarget;
+        const id = button.dataset.pinMember;
+        if (lobby.pinned() === id) return openLobby();
+        lobby.pin(id);
+        button.setAttribute("aria-pressed","true");
+        button.innerHTML = '<span aria-hidden="true">♥</span> 已設為大廳角色';
+        audio?.play("energy.charge");
+        cast?.celebrate();
+      };
+      zone.querySelector('[data-roster-page="members"]')?.addEventListener("click",()=>requestAnimationFrame(align));
+    }
     zone.querySelector("[data-deploy]")?.addEventListener("click",()=>app.querySelector("#hub-tab-deployment").click());
     zone.querySelectorAll("[data-roster-page]").forEach(button=>{
       button.onclick = () => {
@@ -2360,7 +2717,7 @@
         rosterView = button.dataset.rosterPage;
         zone.querySelectorAll("[data-roster-page]").forEach(el=>el.setAttribute("aria-pressed",String(el===button)));
         zone.querySelectorAll("[data-roster]").forEach(el=>{el.hidden=el.dataset.roster!==rosterView;});
-        audio?.play("card.draw",{gain:.3});
+        audio?.play("card.turn",{gain:.74});
         fx?.deal(zone.querySelector("[data-roster]:not([hidden])"));
       };
     });
@@ -2421,12 +2778,49 @@
           </div>` : `<div class="inline-actions roster-actions">
             <button data-action="upgrade-character" data-character-id="${member.id}" ${level >= 3 || !canAffordUpgradeCost(healthCost) ? "disabled" : ""}>生命 +8<small>${level>=3?"已滿級":price(healthCost)}</small></button>
             <button data-action="upgrade-signature" data-character-id="${member.id}" ${signatureUpgraded || !canAffordUpgradeCost(skillCost) ? "disabled" : ""}>專屬牌+<small>${signatureUpgraded?"已升級":price(skillCost)}</small></button>
-            <button class="bloodline-action" data-action="upgrade-bloodline" data-character-id="${member.id}" ${bloodlineUnlocked || !canUpgradeBloodline ? "disabled" : ""}>${bloodlineUnlocked ? "血統已解放" : !bloodline ? "未有血統" : `血統解放 · ${price(bloodline)}`}</button>
+            <button class="bloodline-action" data-action="upgrade-bloodline" data-character-id="${member.id}" ${bloodlineUnlocked || !canUpgradeBloodline ? "disabled" : ""}>${bloodlineUnlocked ? "血統已解放" : !bloodline ? "未有血統" : `血統解放<small>${price(bloodline)}</small>`}</button>
           </div>`;
+    if (mode === "profile" || mode === "spotlight") {
+      const card = core.effectiveCard({cardId:signature.id,upgraded:signatureUpgraded});
+      const effect = !signatureUpgraded && signature.upgrade
+        ? cardUpgradePreview(card,core.effectiveCard({cardId:signature.id,upgraded:true})) : "";
+      const film = movies?.match(member.id, signature.id);
+      const stat = (name,value,max,type) => `<div class="pulse-stat ${type}">
+        <span>${name}</span><div><i style="--amount:${Math.min(100,Math.max(0,100*value/max))}%"></i></div>
+        <strong>${value}<small> / ${max}</small></strong></div>`;
+      return `<article class="member-file" data-member="${member.id}">
+        <header class="file-id">
+          <div><span>${escapeHtml(factionLabel)}</span><b class="${[...member.role].length>7?"multi":""}">${escapeHtml(member.role)}</b></div>
+          <div class="file-power">${icon("surge")} <strong>${formatEnergy(energy)}</strong><small>能量</small></div>
+        </header>
+        <div class="file-metrics">
+          <div class="file-level"><span>LV</span><strong>${level}</strong></div>
+          <div>${stat("生命",member.hp,member.maxHp,"vital")}${stat("壓力",member.stress,100,"stress")}</div>
+        </div>
+        ${recoveryStatus ? `<p class="file-note">${escapeHtml(recoveryStatusText(member))}　${escapeHtml(recovery.text || "")}</p>` : ""}
+        ${returnMeta ? `<p class="file-note">${escapeHtml(returnMeta.label)}　${escapeHtml(member.fateReturnNote || returnMeta.text)}</p>` : ""}
+        ${rescueMissions.length ? `<p class="file-note">救援線　${rescueMissions.map(m=>escapeHtml(core.scenariosById[m.scenarioId]?.name || m.scenarioId)).join("、")}</p>` : ""}
+        ${global.MainGodSignature.panel(member,card,{
+          escapeHtml, icon, tier:cardRarityLabel(card), type:cardTypeLabel(card),
+          artwork:image(signatureArt(signature.id),"","foil-art",false),
+          upgraded:signatureUpgraded, effect, film
+        })}
+        ${mode==="profile" ? `<div class="file-tools">
+          <button data-open-gear>${icon("pierce")} ${loadout.item ? escapeHtml(loadout.item.name)+(loadout.entry.upgraded?"+":"") : "裝備武器"}${icon("next")}</button>
+          <button data-open-passive aria-expanded="false">能力詳情 ${icon("next")}</button>
+        </div>` : ""}
+        <div class="file-passive" ${mode==="profile"?"hidden":""}>
+          <p>${escapeHtml(member.passiveText)}</p>
+          ${bloodline ? `<p><b>${escapeHtml(bloodline.name)}</b>　${escapeHtml(bloodline.text)}</p>` : ""}
+          ${renderModifierChips("character",{member,loadout,signature,bloodline,bloodlineUnlocked})}
+        </div>
+        ${mode==="profile" ? rosterActions : ""}
+      </article>`;
+    }
     const deploymentDisabled = unavailable || (!member.active && core.getActiveParty(state).length >= 6);
     const deploymentLabel = unavailable ? "不可出戰" : member.active ? "移至候補" : "加入出戰";
     return `
-      <article data-try-cast="${member.id}" class="mini-character-card faction-${member.factionId || "main"} ${member.active && !unavailable ? "active-member" : "reserve-member"} ${unavailable ? `recovery-member recovery-${escapeHtml(recoveryStatus)}` : ""}">
+      <article ${mode!=="roster" ? `data-try-cast="${member.id}"` : ""} class="mini-character-card faction-${member.factionId || "main"} ${member.active && !unavailable ? "active-member" : "reserve-member"} ${unavailable ? `recovery-member recovery-${escapeHtml(recoveryStatus)}` : ""}">
         ${image(characterArt(member.id), `${escapeHtml(member.name)}`, "mini-character-art")}
         <div class="mini-character-copy">
           <div class="mini-character-head">
@@ -2506,6 +2900,11 @@
   function bindArmory() {
     const zone = app.querySelector?.(".equipment-console");
     if (!zone) return;
+    const supply = zone.querySelector("[data-supply]");
+    if (supply) supply.onclick = () => {
+      Object.assign(storeView,{page:"equipment",index:0,search:"",affordable:false});
+      app.querySelector("#hub-tab-shop").click();
+    };
     const summary = zone.querySelector(".fit-prompt");
     let chosen = "";
     function select(id) {
@@ -2527,53 +2926,81 @@
       if (gear) {
         const column = zone.querySelector(".loadout-column");
         if (column.getBoundingClientRect().top<0) column.scrollIntoView({block:"start",behavior:"instant"});
-        audio?.play("card.draw",{gain:.36});
+        audio?.play("card.turn",{gain:.74});
       }
     }
-    summary.querySelector("button").onclick = ()=>select("");
+    function cancelFitting() {
+      const source = zone.querySelector('.choose-gear[aria-pressed="true"]');
+      select("");
+      source?.focus();
+    }
+    summary.querySelector("button").onclick = state.screen==="hub" ? cancelFitting : ()=>select("");
+    if (state.screen==="hub") zone.addEventListener("keydown",event=>{
+      if (chosen && event.key==="Escape" && !event.target.matches("select")) {
+        event.stopPropagation();
+        event.preventDefault();
+        cancelFitting();
+      }
+    });
     zone.querySelectorAll(".choose-gear").forEach(button=>{
-      button.onclick = ()=>select(chosen===button.dataset.gear?"":button.dataset.gear);
+      button.onclick = event=>{
+        select(chosen===button.dataset.gear?"":button.dataset.gear);
+        if (chosen && !event.detail && state.screen==="hub") zone.querySelector(".fit-gear:enabled")?.focus();
+      };
       fx?.bindDrag(button, destination=>{
         audio?.unlock();
         assignGear(button.dataset.gear,destination);
       },()=>{},()=>{},button.dataset.name);
     });
     zone.querySelectorAll(".fit-gear").forEach(button=>{
-      button.onclick = ()=>assignGear(chosen,button.closest("[data-holder]").dataset.holder);
+      button.onclick = event=>{
+        assignGear(chosen,button.closest("[data-holder]").dataset.holder);
+        if (!event.detail && state.screen==="hub") {
+          Array.from(app.querySelectorAll(".choose-gear")).find(source=>source.dataset.gear===chosen)?.focus();
+        }
+      };
     });
   }
 
   function renderEquipmentManagement() {
+    // The camp reuses the same destinations, with the compact camp presentation.
+    const hub = state.screen==="hub";
     const entries = state.equipmentInventory;
     const roster = combatMembers();
+    if (hub) roster.sort((a,b)=>Number(!!b.active)-Number(!!a.active));
     const supportCount = (state.playerGrowth?.supportEquipmentIds || []).filter(Boolean).length;
     const equippedCount = Object.keys(state.equipped || {}).filter((id) => roster.some((member) => member.id === id)).length + supportCount;
     return `
-      <section class="panel equipment-panel equipment-console">
-        <div class="section-heading"><div><span class="eyebrow">裝備管理</span><h2>角色裝備與兵器庫</h2></div><p>${entries.length} 件道具 · ${equippedCount} 件已裝備</p></div>
+      <section class="panel equipment-panel equipment-console ${hub?"field-kit":""}">
+        ${hub ? "" : `<div class="section-heading"><div><span class="eyebrow">裝備管理</span><h2>角色裝備與兵器庫</h2></div><p>${entries.length} 件道具 · ${equippedCount} 件已裝備</p></div>`}
         <div class="equipment-layout">
           <section class="loadout-column">
-            <div class="subsection-heading"><strong>角色目前裝備</strong><span>把道具拖到隊員身上，或點圖再選人。</span></div>
+            ${hub ? `<div class="press-title"><h2>裝備調配 <em>LOADOUT</em></h2><p>${roster.length ? "拖到隊員身上，或點裝備再選人" : "招募隊員後可分配裝備"}</p></div>` :
+              `<div class="subsection-heading"><strong>角色目前裝備</strong><span>把道具拖到隊員身上，或點圖再選人。</span></div>`}
             <div class="fit-prompt" hidden><strong role="status"></strong><button>取消</button></div>
-            <div class="loadout-grid">${roster.map(renderLoadoutCard).join("")}</div>
+            <div class="loadout-grid">${roster.map(renderLoadoutCard).join("") || (hub ? `<div class="kit-empty">${icon("battle")}<strong>隊員尚未集結</strong><p>出發前可先放置兩件支援裝備。</p></div>` : "")}</div>
+            ${hub ? `<div class="kit-support-label">${icon("aegis")}第七人支援 <span>不佔前排</span></div>` : ""}
             <div class="gear-support">${[0,1].map(renderGearSocket).join("")}</div>
           </section>
           <section class="armory-column">
-            <div class="subsection-heading"><strong>兵器庫</strong><span>也可直接指定持有人。</span></div>
+            ${hub ? `<div class="press-title"><h2>兵器庫 <em>ARMORY</em></h2><p><b>${equippedCount}</b> 已裝備<i>/</i><b>${entries.length}</b> 件</p></div>` :
+              `<div class="subsection-heading"><strong>兵器庫</strong><span>也可直接指定持有人。</span></div>`}
             ${renderEquipmentBrowser(entries)}
+            ${hub ? `<button data-supply>${icon("treasure")} 兌換裝備 ${icon("next")}</button>` : ""}
           </section>
         </div>
       </section>
     `;
   }
 
-  function renderLoadoutCard(member) {
+  function renderLoadoutCard(member, index) {
     const loadout = getMemberLoadout(member);
     const effectText = loadout.item ? equipmentEffectLabel(loadout.item, loadout.entry) : "可裝備一件道具";
     return `
       <article data-try-cast="${member.id}" data-holder="${escapeHtml(member.id)}" data-current="${escapeHtml(loadout.entry?.instanceId || "")}" data-label="${escapeHtml(member.name)}" class="loadout-card faction-${member.factionId || "main"} ${member.active ? "active-member" : "reserve-member"}">
         <button class="fit-gear" hidden>裝備給${escapeHtml(member.name)}</button>
-        ${image(characterArt(member.id), member.name, "loadout-character-art")}
+        ${image(lobby?.face(member.id) || characterArt(member.id), member.name, "loadout-character-art")}
+        ${state.screen==="hub" ? `<span class="kit-index" aria-hidden="true">${String(index+1).padStart(2,"0")}</span>` : ""}
         <div>
           <span class="faction-inline faction-${member.factionId || "main"}">${escapeHtml(memberFactionName(member))}</span>
           <strong>${escapeHtml(member.name)}</strong>
@@ -2600,10 +3027,11 @@
   }
 
   function renderEquipmentBrowser(entries) {
+    if (!entries.length && state.screen==="hub") return `<div class="kit-empty">${image("./src/assets/generated/reward-salvage-cache.png","","empty-kit-art")}<strong>還沒有裝備</strong><p>可從劇本帶回掉落物，或到商店兌換。</p></div>`;
     if (!entries.length) return `<p class="empty-state">目前還沒有裝備。</p>`;
     const groups = groupEquipmentBySource(entries);
-    return `<div class="management-group-list armory-group-list">${groups.map((group) => `
-      <details class="management-group equipment-group" ${groups.length===1?"open":""}>
+    return `<div class="management-group-list armory-group-list">${groups.map((group,index) => `
+      <details class="management-group equipment-group" ${groups.length===1 || state.screen==="hub" && index===0?"open":""}>
         <summary><span><strong>${group.name}</strong><small>${group.description || "可裝備道具"}</small></span><em>${group.entries.length} 件</em></summary>
         <div class="armory-list">${group.entries.map(renderArmoryItem).join("")}</div>
       </details>
@@ -3093,7 +3521,7 @@
     const owned = state.permanentUpgrades.team.includes(upgrade.id);
     const canBuy = canAffordUpgradeCost(upgrade);
     const price = formatUpgradeCost(upgrade);
-    const art = image(permanentArt(upgrade.id),"","relic-art");
+    const art = image(permanentArt(upgrade.id),"","relic-art") + `<span class="imprint-index" aria-hidden="true">${String(index+1).padStart(2,"0")}</span>`;
     const label = owned ? "已啟用" : state.upgradeTokens > 0 ? "使用永久強化券" : price;
     const missing = effectiveUpgradeCost(upgrade);
     const resources = [
@@ -3103,9 +3531,10 @@
     const note = owned ? "已永久生效，之後的遠征都會保留。" : canBuy ? `原價 ${price}。${state.upgradeTokens ? "可用 1 張強化券兌換。" : "全隊永久生效，戰敗後仍會保留。"}` : resources.join(" · ");
     return `<article class="upgrade-item ${owned ? "infused" : ""}">
       ${shopFlip(art, upgrade.name, owned ? "刻印已啟用" : "永久強化", note)}
-      <div class="relic-info"><small>${String(index+1).padStart(2,"0")}　${owned ? "已刻印" : "全隊被動"}</small>
-      <strong>${upgrade.name}</strong><p>${upgrade.text}</p></div>
-      <button data-action="buy-permanent" data-upgrade-id="${upgrade.id}" ${owned || !canBuy ? "disabled" : ""}>${label}</button>
+      <div class="relic-info"><strong>${upgrade.name}</strong><p>${upgrade.text}</p></div>
+      <button data-action="buy-permanent" aria-label="${escapeHtml(upgrade.name)} · ${label}" data-upgrade-id="${upgrade.id}" ${owned || !canBuy ? "disabled" : ""}>
+        ${icon(owned ? "check" : "elite")} ${label}
+      </button>
     </article>`;
   }
 
@@ -3227,7 +3656,10 @@
     }
     const cardGift = (cardId, upgrade, caption) => {
       const card = core.effectiveCard({cardId,upgraded:upgrade});
-      return {art:skillArt(cardId), title:card.name, caption, detail:upgrade ? cardUpgradePreview(core.cardsById[cardId],card) : card.text, upgrade};
+      const signature = action === "upgrade-signature" || (action === "camp" && meta.campAction === "upgrade-signature");
+      const artwork = signature ? signatureArt(cardId) : skillArt(cardId);
+      const frame = signature ? global.MainGodSignature.card(card,image(artwork,"","foil-art",false),cardRarityLabel(card)) : "";
+      return {art:artwork, frame, title:card.name, caption, detail:upgrade ? cardUpgradePreview(core.cardsById[cardId],card) : card.text, upgrade};
     };
     const equipmentGift = (id, upgrade, caption) => {
       const item = core.equipmentById[id];
@@ -3326,29 +3758,41 @@
     if (meta.action === "event" && next.screen === "event-result" && !next.pending?.result?.arrivals?.length) audio.play("story.arrival",{gain:.58});
     if (meta.action === "play-card") handleCardAudio(previous, next, meta);
     if (meta.action === "resonate") audio.play(({pierce:"combat.hit.heavy",aegis:"card.play.guard",surge:"card.play.tactic"})[meta.id]);
-    if (meta.action === "end-turn" && core.getActionEvents(next).some(hit=>hit.characterId && hit.loss)) {
-      if (meta.contact) {
-        const contacts=new Set(core.getActionEvents(next).filter(h=>h.characterId && h.loss)
-          .map(h=>meta.contacts?.get(h.attackerUid) || meta.contact));
-        for(const ms of contacts)global.setTimeout(()=>{
-          if(state===next)audio.play("combat.hit.heavy",{gain:contacts.size>1?.52:.64});
-        },ms);
-      } else audio.play("combat.hit.light", {gain:0.7});
+    if (meta.action === "end-turn") {
+      if (previous.hand.length) audio.play("card.sweep");
+      const contacts = new Map();
+      for (const hit of core.getActionEvents(next)) {
+        if (!hit.characterId || !(hit.absorbed || hit.loss || hit.evade)) continue;
+        const ms = meta.contacts?.get(hit.attackerUid) || meta.contact || 0;
+        if (hit.loss || !contacts.has(ms)) contacts.set(ms, hit.loss ? "combat.hit.heavy" : "combat.parry");
+      }
+      for (const [ms, cue] of contacts) cueAfter(next, ms, cue, contacts.size > 1 ? .62 : .84);
     }
+    if (["select-target","toggle-active","hub-tab","map-node","begin-scenario","reroll-custom-tags"].includes(meta.action)) audio.play("ui.menu");
+    if (meta.action === "recruit" && next.screen !== previous.screen) audio.play("story.arrival");
+  }
+
+  function cueAfter(next, delay, event, gain = 1) {
+    if (!delay) return audio.play(event, {gain});
+    global.setTimeout(() => {
+      if (state === next) audio.play(event, {gain});
+    }, delay);
   }
 
   function handleAudioTransition(previous, next, meta, played = false) {
     if (!audio || previous === next) return;
     if (!played) actionSound(previous, next, meta);
-    if (shouldPlayDraw(previous, next, meta)) audio.play("card.draw");
-    if (shouldPlayReward(previous, next, meta)) window.setTimeout(() => audio.play("card.reward", { gain: 0.85 }), 180);
-    if (previous.screen === "combat" && next.screen !== "combat" && !["story-lobby","practice-hub","practice"].includes(meta.action)) {
-      if (next.screen === "defeat") audio.play("combat.defeat");
-      else audio.play("combat.victory");
-    }
-    if (meta.action === "buy-custom-stat" && !meta.gift && previous.rewardPoints > next.rewardPoints) audio.play("card.play.tactic",{gain:.48});
+    if (shouldPlayDraw(previous, next, meta)) cueAfter(next, meta.action === "end-turn" ? 315 : 0, "card.draw");
+    const finished = previous.screen === "combat" && next.screen !== "combat" &&
+      !["story-lobby","practice-hub","route-exit","practice"].includes(meta.action);
+    if (finished) {
+      audio.play(next.screen === "defeat" ? "combat.defeat" : "combat.victory");
+    } else if (shouldPlayReward(previous, next, meta)) cueAfter(next, 135, "card.reward", .85);
+    if (meta.action === "buy-custom-stat" && !meta.gift && previous.rewardPoints > next.rewardPoints) audio.play("energy.charge");
     if (meta.gift && !["combat-reward","boss-reward","treasure"].includes(meta.action)) {
-      audio.play("card.reward", { gain: 0.7 });
+      if (meta.action === "buy-shop") audio.play("hub.buy");
+      else if (["assign-equipment", "story-supply"].includes(meta.action)) audio.play("hub.equip");
+      else audio.play(meta.gift.upgrade ? "hub.growth" : "card.reward");
     }
   }
 
@@ -3358,21 +3802,34 @@
     const card = instance ? core.effectiveCard(instance) : null;
     if (!card || next.hand.some((entry) => entry.uid === meta.cardUid)) return;
 
-    const type = ["attack", "guard", "support", "tactic"].includes(card.type) ? card.type : "tactic";
-    audio.play(`card.play.${type}`);
-
+    const type = ["attack","guard","support","tactic"].includes(card.type) ? card.type : "tactic";
+    const [castCue, impactCue] = ({
+      "tanjiro-kamado": ["skill.blade","skill.tide"],
+      "naruto-uzumaki": ["skill.wind","skill.burst"],
+      "frieren-mage": ["skill.spell","skill.pierce"],
+      "chu-xuan": ["card.play.tactic"],
+      "clone-chu-xuan": ["card.play.tactic"],
+      "zero": ["skill.gun"]
+    })[instance.ownerId] || [];
+    audio.play(castCue || "card.play." + type);
     const result = summarizeEnemyDamage(previous, next, card);
+    const strike = meta.strike || 0;
+    const queen = previous.activeEnemies.some(e=>e.enemyId === "alien-queen");
     if (result.totalDamage > 0 || result.damagedEnemies > 0) {
-      const hitEvent = result.damagedEnemies > 1 || card.damageAll ? "combat.hit.aoe" : result.totalDamage >= 24 ? "combat.hit.heavy" : "combat.hit.light";
-      const impact = () => audio.play(hitEvent, { gain: Math.min(1.35, 0.85 + result.totalDamage / 80) });
-      if (meta.strike) global.setTimeout(()=>{ if (state===next) impact(); },meta.strike);
-      else impact();
+      const hit = result.damagedEnemies > 1 || card.damageAll ? "combat.hit.aoe" :
+        result.totalDamage >= 24 ? "combat.hit.heavy" : "combat.hit.light";
+      cueAfter(next, strike, impactCue || hit, Math.min(1.07, .87 + result.totalDamage / 140));
+      if (queen && !result.breaks && result.totalDamage >= 22) cueAfter(next, strike + 72, "queen.hurt");
     }
     if (result.breaks > 0) {
-      window.setTimeout(() => audio.play("combat.enemy.break", { gain: Math.min(1.4, 0.95 + result.breaks * 0.12) }), 90+(meta.strike || 0));
+      cueAfter(next, strike + 90, queen && next.screen !== "combat" ? "queen.vanish" : "combat.enemy.break");
     }
-    if (next.screen === "combat" && next.hand.length > previous.hand.length - 1) {
-      window.setTimeout(() => audio.play("card.draw", { gain: 0.72 }), 120);
+    if (next.screen !== "combat") return;
+    if (next.hand.length > previous.hand.length - 1) cueAfter(next, 110, "card.draw", .7);
+    if (next.combatFlags.resonance === core.resonanceLimit && previous.combatFlags.resonance < core.resonanceLimit) {
+      cueAfter(next, strike + 145, "energy.full");
+    } else if (next.energy > previous.energy - core.getCardCost(previous, instance)) {
+      cueAfter(next, strike + 80, "energy.charge");
     }
   }
 
@@ -3401,6 +3858,7 @@
 
   function shouldPlayDraw(previous, next, meta) {
     if (next.screen !== "combat") return false;
+    if (meta.action === "formation-trial" && spreadHand) return true;
     if (previous.screen !== "combat" && next.hand?.length) return true;
     if (meta.action === "end-turn" && next.hand?.length) return true;
     return meta.action !== "play-card" && previous.screen === "combat" && next.hand?.length > previous.hand?.length;
@@ -3422,6 +3880,7 @@
     journal?.open(page, {
       state, slot, saveKey, readSetting, icon, image, escapeHtml, scenarioArt, cardTypeLabel, skillArt,
       handCard: renderHandCard,
+      inPractice: Boolean(practiceOrigin || state.practice),
       tryFilms: !practiceOrigin || state.screen === "hub" && !storyTrial && !signatureLobby ? launchSignatureTrial : null,
       userMotion, systemMotion: motionQuery?.matches, saveWarning,
       setMotion(value) {
@@ -3439,6 +3898,9 @@
         slot = index;
         try { localStorage.setItem(slotKey, String(slot)); } catch {}
         state = loadState();
+        lobby?.reset();
+        hubView = lobby ? "home" : "panel";
+        rosterFocus = "";
         lastRenderedScreen = null;
         atTitle = false;
         previewUid = "";
@@ -3472,8 +3934,13 @@
       event.preventDefault();
       if (fx?.cancelDrag()) return;
       if (closeRemoval(true)) return;
+      if (!atTitle && lobby && state.screen === "hub" && hubView !== "home") return openLobby();
       openJournal("settings");
       return;
+    }
+    if (!atTitle && state.screen === "hub" && ["home","profile"].includes(hubView) && ["arrowleft","arrowright"].includes(key)) {
+      event.preventDefault();
+      return lobby.step(key === "arrowright" ? 1 : -1);
     }
     if (atTitle || state.screen !== "combat" || fx?.dragging()) return;
     let button;
@@ -3492,6 +3959,7 @@
   function previewCard(instance, target = state.selectedTargetId) {
     if (state.screen !== "combat" || !instance) return;
     previewAction(`${instance.uid}/${target}`,()=>core.playCard(state,instance.uid,target));
+    if (fan && !fx?.dragging()) fan.focus(instance.uid);
     const strip=app.querySelector(".hand-reading");
     if(strip && strip.dataset.uid!==instance.uid){
       const card=core.effectiveCard(instance);
@@ -3588,6 +4056,7 @@
   }
 
   function clearPreview() {
+    fan?.focus("");
     if (!previewUid) return;
     previewUid = "";
     cast?.preview(state,"");
@@ -3609,12 +4078,13 @@
   function bindHandPages() {
     const rail = app.querySelector?.(".hand-card-grid");
     if (!rail) return;
+    const layout = fan?.bind(rail);
     const pages = app.querySelector(".hand-pages");
     const [back,forward] = pages.querySelectorAll("button");
     const update = ()=>{
       // Deal and hover transforms can enlarge scrollWidth for one frame.
       const last=rail.lastElementChild;
-      const end = last ? last.offsetLeft - rail.firstElementChild.offsetLeft +
+      const end = layout ? layout() : last ? last.offsetLeft - rail.firstElementChild.offsetLeft +
         last.offsetWidth + parseFloat(getComputedStyle(rail).paddingInline)*2 - rail.clientWidth : 0;
       pages.hidden = end < 2;
       back.disabled = rail.scrollLeft <= 1;
@@ -3637,12 +4107,21 @@
       rail.classList.add("touch-hand");
       rail.scrollTo({left:rail.scrollLeft,behavior:"instant"});
       touch={id:event.pointerId,x:event.clientX,y:event.clientY,left:rail.scrollLeft,at:event.timeStamp};
+      // Disabled cards have no cast handler. They can still be inspected.
+      const locked=event.target.closest(".fan-slot:disabled");
+      if(locked){
+        const start=touch;
+        touch.inspect=global.setTimeout(()=>{
+          if(touch===start && locked.isConnected)fan.focus(locked.dataset.cardUid);
+        },300);
+      }
     },true);
     rail.addEventListener("pointermove",event=>{
       if(event.pointerId!==touch?.id)return;
       const dx=touch.x-event.clientX,dy=touch.y-event.clientY;
       if(!swiped){
         if(Math.hypot(dx,dy)<8)return;
+        if(touch.inspect){clearTimeout(touch.inspect);fan.focus("");}
         if(Math.abs(dx)<=Math.abs(dy)){touch=null;return;}
         swiped=true;
         fx?.cancelDrag();
@@ -3655,6 +4134,7 @@
       if(event.pointerId!==touch?.id)return;
       const start=touch;
       touch=null;
+      if(start.inspect){clearTimeout(start.inspect);fan.focus("");}
       if(!swiped || event.type==="pointercancel")return;
       const stride=rail.children[1]?.offsetLeft-rail.firstElementChild.offsetLeft;
       if(!(stride>0))return;
@@ -3680,6 +4160,16 @@
 
   function bindActions() {
     handObserver?.disconnect();
+    lobby?.bind(app);
+    const replay = clip => {
+      audio?.unlock();
+      movies?.replay(clip);
+    };
+    global.MainGodSignature?.bind(app,{escapeHtml,icon,replay});
+    app.querySelectorAll("[data-ability]").forEach(button=>{
+      button.onclick = () => replay(button.dataset.ability);
+    });
+    if (state.screen === "map" && !atTitle) global.MainGodRoute?.bind(app,state);
     if (state.screen === "combat" && !atTitle) bindHandPages();
     if (state.screen === "hub" && state.hubTab === "shop") bindShop();
     if (state.screen === "hub" && state.hubTab === "growth") bindGrowth();
@@ -3794,8 +4284,38 @@
         });
         return;
       }
-      element.addEventListener("click", () => {
+      element.addEventListener("click", event => {
+        if (action === "lobby-home") return openLobby();
+        if (action === "lobby-panel") return openPanel(element.dataset.destination);
+        if (action === "route-trial") return launchRouteTrial();
+        if (action === "route-exit" && routeOrigin) {
+          fx?.clear();
+          return dispatch(routeOrigin,{action});
+        }
+        if (action === "practice-cancel" && state.practice && state.pending?.kind==="practice-recruit") {
+          return dispatch(core.practiceHub(state,state.hubTab),{action});
+        }
+        if (action === "practice-draw" && state.practice) {
+          audio?.play("card.reward");
+          return dispatch(core.offerPracticeRecruits(state),{action});
+        }
+        if (action === "practice-accept" && state.practice) {
+          const characterId = element.dataset.characterId;
+          const next = core.acceptPracticeRecruit(state,characterId);
+          if (next === state) return;
+          rosterFocus = characterId;
+          rosterView = "members";
+          return dispatch(next,{action,characterId});
+        }
         if (action === "journal") return openJournal(element.dataset.page);
+        if (action === "view-pile") return openJournal(element.dataset.pile);
+        if (action === "hand-style") {
+          clearPreview();
+          spreadHand=!spreadHand;
+          render();
+          if (!event.detail) app.querySelector(".fan-switch")?.focus({preventScroll:true});
+          return;
+        }
         if (action === "show-cast") return global.CastGallery?.open(art,element.dataset.characterId);
         if (action === "observe-queen") return actors?.open();
         if (action === "arrival") return showArrivals(element.dataset.characterId,true);
@@ -3975,7 +4495,7 @@
   }
 
   function renderOpeningHeroArt(opening, scenarioId) {
-    const storyArt = scenarioArt(scenarioId);
+    const storyArt = scenarioId==="alien" && !state.practice?.story ? "./src/assets/lobby/steel-room.webp" : scenarioArt(scenarioId);
     if (storyArt) return image(storyArt, "", "scenario-intro-art scenario-wide-art");
     const firstPanel = opening.panels?.[0];
     return image(firstPanel?.enemyId ? enemyArt(firstPanel.enemyId) : "./src/assets/generated/ui-main-god-nexus.png", "", "scenario-intro-art");
@@ -4014,6 +4534,11 @@
 
   function skillArt(id) {
     return illustration(`skill-${id}`);
+  }
+
+  function signatureArt(id) {
+    return ["strategist-calculation","blood-awakening","mental-link","sniper-line"].includes(id)
+      ? `./src/assets/lobby/${id}.webp` : skillArt(id);
   }
 
   function sourceCoverArt(id) {
@@ -4114,7 +4639,7 @@
       "event-shield-matrix": "核心盾矩陣：每回合護甲 +6",
       "event-core-overload": "核心超載：攻擊 +6",
       "event-crack-guard": "裂縫護佑：開場護甲 +6",
-      "event-timer-buffer": "倒數延後：每回合護甲 +3",
+      "event-timer-buffer": state.run?.scenarioId === "alien" ? "提前設防 · 每回合護甲 +3" : "倒數延後 · 每回合護甲 +3",
       "event-ambush-line": "假退伏擊：攻擊 +2",
       "event-loop-instinct": "輪迴偏差：攻擊 +4"
     }[power.id] || power.id;

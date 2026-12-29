@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { verifyHall, verifyHallMotion } from "./hall-test.mjs";
 import { createRequire } from "node:module";
 
 // Optional. The engine checks and the game do not require Playwright.
@@ -52,6 +53,9 @@ try {
   assert.equal(JSON.parse(original).screen,"combat");
   await click("title");
   await click("practice");
+  assert.equal(await page.locator(".rift-home").getAttribute("data-scene"),"platform");
+  assert.equal(await first(".rift-name").innerText(),"楚軒");
+  await page.click('.rift-menu [data-destination="deployment"]');
   const movie = first("dialog.skill-film[open]");
   const started = async (id) => {
     await page.waitForFunction(card => {
@@ -176,10 +180,35 @@ try {
     assert.equal(await page.locator(".hand-card-grid .skill-card").count(),5);
     assert.equal(await first(".hand-card-grid .skill-card strong").textContent(),"楚軒推演");
     assert.equal(await page.locator(".energy-dial .power-cell.powered").count(),7);
+    assert.equal(await page.locator(".fan-rail .fan-slot").count(),5);
     if(id==="alien-queen"){
+      const ids=()=>page.locator(".hand-card-grid .skill-card").evaluateAll(cards=>cards.map(c=>c.dataset.cardUid));
+      const opening=await ids();
+      await click("hand-style");
+      assert.equal(await page.locator(".fan-rail").count(),0);
+      assert.deepEqual(await ids(),opening);
+      await click("hand-style");
+      assert.deepEqual(await ids(),opening);
+      assert.equal(await first(".fan-switch").getAttribute("aria-label"),"切換至並排手牌");
+      assert.equal(await first(".energy-glass").getAttribute("data-energy"),"7");
+      // The fan lays out its angles on mount. Measure them once the actual
+      // transform transitions have finished, including on fast displays.
+      await page.waitForFunction(() => [...document.querySelectorAll(".fan-leaf")].every(
+        el => !el.getAnimations().some(a => a.transitionProperty === "transform")));
+      assert.ok(await page.evaluate(()=>{
+        const cards=Array.from(document.querySelectorAll(".fan-slot .fan-leaf"));
+        const tilt=el=>new DOMMatrixReadOnly(getComputedStyle(el).transform).b;
+        const y=el=>el.getBoundingClientRect().top;
+        return tilt(cards[0])<-.1 && tilt(cards[4])>.1 && y(cards[2])<y(cards[0]);
+      }),"The two ends tilt out and the centre sits highest.");
       const sword=page.locator(".hand-card-grid .skill-card").nth(1);
       const refund=page.locator(".hand-card-grid .skill-card").nth(2);
       await refund.hover();
+      await page.waitForFunction(()=>{
+        const slot=document.querySelector(".fan-slot.raised");
+        const b=slot?.querySelector(".fan-leaf").getBoundingClientRect();
+        return b && b.height>slot.offsetHeight*1.25 && b.top<slot.getBoundingClientRect().top-40;
+      });
       assert.equal(await first(".charge-flow").innerText().then(t=>t.replace(/\s/g,"")),"−3+1");
       assert.equal(await first(".energy-glass").getAttribute("aria-description"),"消耗 3，回復 1，餘下 5 能量");
       for(const gauge of [".energy-dial",".energy-bank"]){
@@ -187,7 +216,7 @@ try {
         assert.equal(await page.locator(gauge+" .pay.receive").count(),1);
       }
       await page.mouse.move(1,1);
-      assert.equal(await page.locator(".charge-flow,.energy-glass[aria-description],.power-cell.receive").count(),0);
+      assert.equal(await page.locator(".charge-flow,.energy-glass[aria-description],.power-cell.receive,.fan-slot.raised").count(),0);
       for(const width of [320,390,681]){
         await page.setViewportSize({width,height:850});
         await sword.hover();
@@ -206,6 +235,7 @@ try {
       await sword.hover();
       assert.equal(await page.locator(".energy-dial .power-cell.pay").count(),2);
       await Promise.all([
+        page.waitForSelector('.fan-flight.cast .fan-face',{state:"attached"}),
         page.waitForSelector('.hud-burst.foe.major[data-value="−24"]',{state:"attached"}),
         page.waitForSelector('.hud-burst.ward[data-value="+8"] .ward-gem',{state:"attached"}),
         sword.click()
@@ -248,8 +278,17 @@ try {
     }
     if(id==="alien-eggs"){
       assert.equal(await page.locator(".hud-burst,.hud-wound").count(),0);
+      await page.locator(".fan-slot").nth(3).hover();
+      await page.waitForFunction(()=>{
+        const face=document.querySelector(".fan-slot.raised .fan-leaf");
+        if(!face || face.getBoundingClientRect().height<face.offsetHeight*1.25)return false;
+        return [...document.querySelectorAll(".enemy-unit .hp")].every(hp=>hp.getBoundingClientRect().bottom<face.getBoundingClientRect().top);
+      });
+      await page.mouse.move(1,1);
       // A second attack on the same target keeps the first number legible.
       await Promise.all([
+        page.waitForSelector('.fan-flight.discard .fan-back',{state:"attached"}),
+        page.waitForSelector('.fan-flight.draw .fan-back',{state:"attached"}),
         page.waitForSelector('.hud-burst.previous[data-for="tanjiro-kamado"][data-value="−8"]',{state:"attached"}),
         page.waitForSelector('.hud-burst[data-for="tanjiro-kamado"][data-value="−11"]',{state:"attached"}),
         page.keyboard.press("r")
@@ -358,13 +397,22 @@ try {
   await phone.locator("#journal [data-close]").tap();
   await phone.waitForSelector('.squad-stage[data-head-ratio="2.5"]');
   const hand=phone.locator(".hand-card-grid .skill-card");
-  await hand.first().tap();
-  assert.equal(await hand.count(),6);
   const session=await phone.context().newCDPSession(phone);
-  const y=(await center(hand.first()))[1];
+  const [inspectX,y]=await center(hand.nth(1));
   const fire=(type,x)=>session.send("Input.dispatchTouchEvent",{
     type,touchPoints:x==null?[]:[{x,y,radiusX:4,radiusY:4}]
   });
+  await fire("touchStart",inspectX);
+  await phone.waitForSelector(".fan-reader");
+  const peek=await phone.locator(".fan-reader").boundingBox();
+  assert.ok(peek.x>=0 && peek.y>=0 && peek.x+peek.width<=390 && peek.y+peek.height<=844);
+  await fire("touchEnd");
+  await phone.waitForSelector(".fan-reader",{state:"detached"});
+  assert.equal(await hand.count(),5,"Releasing a long press should not play a card.");
+  assert.equal(await phone.locator(".energy-glass").getAttribute("data-energy"),"7");
+  await hand.first().tap();
+  assert.equal(await hand.count(),6);
+  assert.equal(await phone.locator(".fan-flight,.fan-arc,.fan-spark,.fan-reader").count(),0);
   async function swipe(a,b) {
     await fire("touchStart",a);
     for(let n=1;n<=12;n++)await fire("touchMove",a+(b-a)*n/12);
@@ -384,8 +432,11 @@ try {
   assert.equal(await phone.locator('script[src$="queen-model.js"],video').count(),0);
   assert.equal(await phone.evaluate(()=>localStorage.getItem("main-god-card-mvp")),null);
   await phone.close();
+  const game = new URL("../index.html", import.meta.url);
+  await verifyHall(browser, game);
+  await verifyHallMotion(browser, game);
   assert.deepEqual(errors,[]);
-  console.log("Browser playtest passed. Mobile swipe and tap, cast proportions, staggered hits, shields, energy refunds and overflow, skill movies, recruitment, story, Queen, purchases, growth, equipment, motion and save isolation verified.");
+  console.log("Browser playtest passed. Lobby films, voice, signatures, routes, mobile swipe and tap, cast proportions, staggered hits, shields, energy refunds and overflow, skill movies, recruitment, story, Queen, purchases, growth, equipment, motion and save isolation verified.");
 } finally {
   await browser.close();
 }

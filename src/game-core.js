@@ -875,7 +875,7 @@
     next.discardPile = [];
     next.exhaustedPile = [];
     next.rewardChoices = [];
-    next.log = [`${profile.name}在白光中醒來。張杰站在車廂另一端，像早就知道你會出現。`];
+    next.log = [`${profile.name}在列車上醒來。轟鳴聲中，張杰抬起戴著黑色手錶的左手。`];
     return next;
   }
 
@@ -906,6 +906,30 @@
     demo.playerGrowth.supportEquipmentIds = [demo.equipmentInventory[0].instanceId];
     demo.log = ["進入演練場。試用點數與隊伍只在本次演練有效。"];
     return demo;
+  }
+
+  // Free draws stay inside the workshop rehearsal. The campaign still grants
+  // its recruitment choice as part of the scenario launch.
+  function offerPracticeRecruits(state) {
+    if (state.screen !== "hub" || !state.practice || state.practice.story) return state;
+    const next = clone(state);
+    const pool = data.characters.filter(c=>!c.playerOnly && !c.tutorialOnly &&
+      !state.party.some(m=>m.id === c.id)).map(c=>c.id);
+    if (!pool.length) return state;
+    next.screen = "recruit";
+    next.pending = { kind:"practice-recruit", candidates:takeRandom(next, pool, 3) };
+    return next;
+  }
+
+  function acceptPracticeRecruit(state, id) {
+    if (!state.practice || state.screen !== "recruit" || state.pending?.kind !== "practice-recruit" ||
+        !state.pending.candidates.includes(id)) return state;
+    const next = clone(state);
+    recruitCharacter(next,id);
+    next.screen = "hub";
+    next.pending = null;
+    next.hubTab = "roster";
+    return next;
   }
 
   // An isolated two-node rehearsal. Keep the player's workshop build outside
@@ -1398,7 +1422,7 @@
 
   function chooseRecruit(state, characterId) {
     const next = clone(state);
-    if (next.screen !== "recruit" || !next.pending || !next.pending.candidates.includes(characterId)) return next;
+    if (next.screen !== "recruit" || next.pending?.kind === "practice-recruit" || !next.pending?.candidates?.includes(characterId)) return next;
     const scenarioId = next.pending.scenarioId;
     recruitCharacter(next, characterId);
     if (scenarioId === "devil-may-cry-5") {
@@ -1559,11 +1583,14 @@
     const activeMutation = customMutationsById[growth.activeMutationId];
     const supportGear = getSupportEquipmentRowsForState(state);
     const bonds = getActiveBonds(state);
+    const briefing = scenario.opening?.briefing;
     const lines = [
       { speaker: "主神", line: options.randomNormal ? `隨機投放確認：${scenario.name}。完成整備後進入下一場普通劇本。` : `${scenario.name}投放確認。` },
-      leader ? { speaker: leader.name, line: `所有人跟緊。${scenario.subtitle || scenario.name}的第一波風險不會等我們整理隊形。` } : null,
-      analyst ? { speaker: analyst.name, line: `${scenario.intro} 先把路線當成 ${runLength} 層壓力測試，菁英與 Boss 前保留手牌循環。` } : null,
-      activeMutation && support ? { speaker: support.name, line: `第 7 人支援接入：${activeMutation.name}會在後方穩住血統側效果。` } : supportGear[0] && support ? { speaker: support.name, line: `支援裝備已掛載：${supportGear.map((row) => row.name).join("、")}。` } : null,
+      leader ? { speaker: leader.name, line: briefing?.leader || `所有人跟緊。${scenario.subtitle || scenario.name}的第一波風險不會等我們整理隊形。` } : null,
+      analyst ? { speaker: analyst.name, line: briefing?.analyst || `${scenario.intro} 先把路線當成 ${runLength} 層壓力測試，菁英與 Boss 前保留手牌循環。` } : null,
+      activeMutation && support ? { speaker: support.name, line: scenario.id === "alien"
+        ? `我留在後面，用${activeMutation.name}掩護大家。`
+        : `第 7 人支援接入：${activeMutation.name}會在後方穩住血統側效果。` } : supportGear[0] && support ? { speaker: support.name, line: `支援裝備已掛載：${supportGear.map((row) => row.name).join("、")}。` } : null,
       bonds[0] ? { speaker: "主神", line: `羈絆同步：${bonds.slice(0, 2).map((bond) => bond.name).join("、")}已進入本次遠征判定。` } : null,
       dynamicDifficulty?.mode === "normal" ? { speaker: "主神", line: `動態難度 ${formatMultiplier(dynamicDifficulty.multiplier)}x：通關進度與連勝正在提高敵方壓力，失敗補償會自動抵扣。` } : null,
       dynamicDifficulty?.mode === "super-hard" ? { speaker: "主神", line: `${scenario.name}屬於超困難劇本，普通進度壓力不套用。` } : null
@@ -1587,22 +1614,23 @@
     const secondEnemy = randomChoice(state, enemies.filter((name) => name !== enemy)) || enemy;
     const scene = scenario.subtitle || scenario.name;
     const routeText = runLength >= 10 ? "路線很長，補給與壓力會比單場戰鬥更致命" : runLength <= 6 ? "路線偏短，前幾層大概率會很快把危險推到臉上" : "路線長度中等，但主神通常會把麻煩塞在轉折點";
-    const sceneLines = [
+    const briefing = scenario.opening?.briefing;
+    const sceneLines = briefing?.scene || [
       `${scene}的場景不是背景板。${scenario.intro} 先把光源、退路和可疑地形都當成敵人處理。`,
       `這個投放點的空間壓迫感很重。${scene}看似只是一個舞台，其實每一段地形都可能是主神的傷害判定。`,
       `先別急著衝。${scenario.name}的場景資訊太密，越像原作名場面，越可能藏著反向陷阱。`
     ];
-    const storyLines = [
+    const storyLines = briefing?.story || [
       `${person}大概率是這條故事線的關鍵人物；我們不能只看任務文字，要看他們原本會走向哪個悲劇節點。`,
       `${scenario.eventTitle || scenario.name}這條線不像普通支線，人物選擇會改寫後面的獎勵、代價和世界狀態。`,
       `故事已經被主神壓縮成 ${runLength} 層，人物關係會被迫撞在一起；如果只照原作節奏走，可能剛好踩進扣分點。`
     ];
-    const enemyLines = [
+    const enemyLines = briefing?.enemy || [
       `敵方樣本先記住：${enemy}${secondEnemy !== enemy ? `、${secondEnemy}` : ""}。名字聽起來越像 Boss，越不要等它把演出動畫播完。`,
       `${enemy}不是單純血厚，麻煩在它通常綁著場景規則；先看意圖，再決定要爆發還是拖回合。`,
       `如果前線遇到${enemy}，別把它當普通怪刷。這種敵人通常會逼我們用牌序和站位一起付學費。`
     ];
-    const roastLines = [
+    const roastLines = briefing?.reply || [
       `主神把${scenario.name}剪成${runLength}層壓力測試，這剪輯手法很有病，但至少比讓我們看完片尾名單再死好一點。`,
       `${routeText}。順便吐槽一句，主神的旅遊行程永遠只有「著陸、被追殺、結算」。`,
       `看到${scene}這種開局，我已經開始懷疑主神是不是把「生存訓練」和「粉絲向災難混剪」放在同一個資料夾。`
@@ -2352,7 +2380,7 @@
       if (state.playerProfile) fillVacancy(state.playerGrowth.supportEquipmentIds,CUSTOM_SUPPORT_EQUIPMENT_SLOT_COUNT,item.instanceId);
     }
     normalizeSupportEquipment(state);
-    state.log = appendLog(state.log, "張杰完成引導後離開隊伍。異形劇本已開放，鄭吒也可能在後續集結中加入隊伍。");
+    state.log = appendLog(state.log, "張杰完成引導，交還出戰名額。異形劇本已開放，鄭吒也可能在後續集結中加入隊伍。");
     return returnToHubWithRepair(state);
   }
 
@@ -2483,7 +2511,7 @@
     const generatedRoutes = (scenarioEventRoutes[scenario?.id] || []).map(clone);
     const systemRoutes = buildSystemEncounterRoutes(state, scenario);
     const scriptedRoutes = scenarioTreeRoutes(scenario);
-    const legacyRoutes = legacyEventRoutes();
+    const legacyRoutes = legacyEventRoutes(scenario);
     const existingIds = new Set([...generatedRoutes, ...systemRoutes, ...scriptedRoutes, ...legacyRoutes].map((route) => route.id));
     const branchRoutes = takeRandom(
       state,
@@ -2634,19 +2662,29 @@
     return routes;
   }
 
-  function legacyEventRoutes() {
+  function legacyEventRoutes(scenario) {
     const routes = [];
     eventApproachChoices.forEach((stage1) => {
       (eventSecondChoicesByApproach[stage1.id] || []).forEach((stage2) => {
         (eventFinalChoicesBySecond[stage2.id] || []).forEach((final) => {
-          routes.push({
+          const route = {
             id: `legacy-${final.id}`,
             routeType: legacyRouteType(stage1.id),
             stage1: clone(stage1),
             stage2: clone(stage2),
             final: clone(final),
             outcome: eventOutcomeByFinalChoice[final.id] || null
-          });
+          };
+          if (scenario?.id === "alien" && stage2.id === "main-god-decode") {
+            route.stage2.title = "解讀手錶";
+            route.stage2.text = "再看一次錶上的任務，找出主神沒有寫明的條件。";
+            if (final.id === "decode-timer") {
+              route.final.title = "趁空檔設防";
+              route.final.text = "利用走道的轉角築起掩體，替傷員爭取時間。";
+              route.outcome = { ...route.outcome, title: "提前設防", text: "掩體架好了。隊友輪流包紮，接下來每回合都能多擋一點傷害。" };
+            }
+          }
+          routes.push(route);
         });
       });
     });
@@ -2752,7 +2790,7 @@
       ...(scenarioEventRoutes[scenario?.id] || []).map(clone),
       ...scenarioTreeRoutes(scenario),
       ...eventBranchPool.map(clone),
-      ...legacyEventRoutes()
+      ...legacyEventRoutes(scenario)
     ]);
     return shuffleWithState(state, routesForEventStage(routes, stage, path).map((route) => eventChoiceForRoute(route, stage)));
   }
@@ -4819,6 +4857,8 @@
   global.MainGodCore = {
     createInitialState,
     createPracticeState,
+    offerPracticeRecruits,
+    acceptPracticeRecruit,
     startStoryPractice,
     storySupplyOffers,
     chooseStorySupply,

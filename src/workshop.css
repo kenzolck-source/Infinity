@@ -135,7 +135,7 @@ body:has(.market) { background:linear-gradient(#06080ce8,#0b0e16a8 50%,#050810ec
   html[data-motion=full] .shop-flip:hover .flip-front { transform:rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) }
   html[data-motion=full] .shop-flip:hover .flip-back { transform:rotateY(180deg) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg)) }
   :is(.growth-tag-card,.stat-altar,.support-pick-card,.camp-choice,.mini-character-card) { position:relative }
-  html[data-motion=full] :is(.flip-front,.flip-back,.hand-zone .skill-card:enabled,.growth-tag-card,.stat-altar,.support-pick-card,.victory .reward-card,.victory .loot-card,.camp-choice,.mini-character-card,.recruit-card):hover::before {
+  html[data-motion=full] :is(.flip-front,.flip-back,.hand-zone .skill-card:enabled,.growth-tag-card,.stat-altar,.support-pick-card,.victory .reward-card,.victory .loot-card,.camp-choice,.mini-character-card):hover::before {
     content:""; display:block; position:absolute; inset:0; z-index:4; pointer-events:none; border-radius:inherit; border:0;
     background:radial-gradient(ellipse 72% 60% at var(--shine-x,50%) var(--shine-y,20%),#fff9e838,transparent 85%);
     mix-blend-mode:screen;

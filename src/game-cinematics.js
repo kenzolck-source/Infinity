@@ -75,7 +75,7 @@
     ui.dataset.clip = clip.card;
     ui.setAttribute("aria-labelledby","skill-film-title");
     const name = core.charactersById[clip.owner].name;
-    ui.innerHTML = `<div class="film-bay">
+    ui.innerHTML = `<div class="film-bay" tabindex="-1" autofocus>
       <div class="film-frame">
         <video playsinline preload="none" disablepictureinpicture poster="./src/assets/cinematics/${clip.card}.webp" aria-label="${name}的${title}"></video>
         <div class="film-caption"><span>${name}</span><strong id="skill-film-title">${title}</strong></div>
@@ -83,9 +83,15 @@
       </div>
       <progress max="${clip.duration}" value="0" aria-label="影片進度"></progress>
       <div class="film-controls">
-        <button type="button" data-film-pause aria-label="暫停">暫停</button>
-        <button type="button" data-film-sound>靜音</button>
-        <button type="button" data-film-skip autofocus>${done ? "跳過" : "關閉"} <span aria-hidden="true">›</span></button>
+        <button type="button" data-film-pause aria-label="暫停" aria-keyshortcuts="Space">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="film-on" d="M6 4h4v16H6zm8 0h4v16h-4z"/><path class="film-off" d="M6 3v18l14-9z"/></svg>
+        </button>
+        <button type="button" data-film-sound aria-label="靜音">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2z"/><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="film-on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/><path class="film-off" d="M16 9l6 6m0-6-6 6"/></g></svg>
+        </button>
+        <button type="button" data-film-skip aria-label="${done ? "跳過" : "關閉"}" aria-keyshortcuts="Escape">
+          <svg viewBox="0 0 24 24" aria-hidden="true">${done ? '<path d="M2 5v14l8-6v6l9-7-9-7v6zM20 5h2v14h-2z"/>' : '<path stroke="currentColor" stroke-width="2.5" d="M5 5l14 14M19 5L5 19"/>'}</svg>
+        </button>
       </div>
     </div>`;
     const video = ui.querySelector("video");
@@ -97,14 +103,20 @@
     const settings = audio?.getState() || { volume:.7, muted:false };
     let silent = settings.muted;
     let ended = false, paused = false, started = false, focusing = false;
-    let timeout = 0;
+    let timeout = 0, controlsTimer = 0;
+    function showControls() {
+      clearTimeout(controlsTimer);
+      ui.classList.add("film-interact");
+      controlsTimer = setTimeout(() => ui.classList.remove("film-interact"), 1150);
+    }
     const alignVolume = () => {
       video.muted = silent || focusing || paused;
       video.volume = settings.volume;
-      mute.textContent = silent ? "開啟聲音" : "靜音";
+      mute.setAttribute("aria-label",silent ? "開啟聲音" : "靜音");
       mute.setAttribute("aria-pressed",String(silent));
     };
     const clear = () => {
+      clearTimeout(controlsTimer);
       clearTimeout(timeout);
       document.removeEventListener("visibilitychange", visibility);
       global.removeEventListener("blur", suspend);
@@ -177,8 +189,7 @@
       if (ended || ui.dataset.failed) return;
       paused = !paused;
       ui.classList.toggle("on-hold",paused);
-      pause.textContent = paused ? "繼續" : "暫停";
-      pause.setAttribute("aria-label", pause.textContent);
+      pause.setAttribute("aria-label", paused ? "繼續" : "暫停");
       if (paused) {
         clearTimeout(timeout);
         video.pause();
@@ -192,7 +203,10 @@
     global.MainGodActors?.suspend(true);
     ui.addEventListener("cancel", event=>{ event.preventDefault(); finish(); });
     ui.addEventListener("close",()=>finish(),{once:true});
+    ui.addEventListener("pointermove", showControls);
+    ui.addEventListener("pointerdown", showControls);
     ui.addEventListener("keydown",event=>{
+      showControls();
       if (event.key === " " && !event.repeat) {
         event.preventDefault();
         toggle();

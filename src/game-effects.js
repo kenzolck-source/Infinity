@@ -1,6 +1,7 @@
 (function (global) {
   const core = global.MainGodCore;
   const hud = global.CombatHud;
+  const fan = global.FanHand;
   const feedback = document.querySelector("#feedback");
   const active = new Map();
   const pool = [];
@@ -11,6 +12,7 @@
 
   function clear() {
     cancelDrag();
+    fan?.stop();
     hud.clear();
     for (const release of Array.from(active.values())) release();
     clearTimeout(messageTimer);
@@ -66,11 +68,12 @@
     if (!drag) return false;
     const current = drag;
     drag = null;
+    clearTimeout(current.hold);
     current.abort.abort();
     current.card.classList.remove("drag-source");
     current.token?.remove();
     current.line?.remove();
-    if (current.token) current.clearPreview();
+    if (current.token || current.peeking) current.clearPreview();
     current.dock?.remove();
     current.armory?.classList.remove("moving-gear");
     current.target?.classList.remove("drag-over");
@@ -107,12 +110,14 @@
 
   // Keep native tap and keyboard activation. Only battle cards reserve sideways gestures for scrolling.
   function bindDrag(card, cast, preview, clearPreview, gearName = "") {
+    const leaf = card.querySelector(".fan-face");
     let dragged = false;
     card.addEventListener("click",event=>{
       if (dragged && event.detail) {
         event.stopImmediatePropagation();
         event.preventDefault();
         dragged = false;
+        if (leaf) { card.blur(); clearPreview(); }
       }
     },true);
     card.addEventListener("pointerdown",event=>{
@@ -123,6 +128,13 @@
       const abort = new AbortController();
       const options = { signal:abort.signal };
       const d = drag = {card,abort,id:event.pointerId,clearPreview};
+      if (leaf && event.pointerType === "touch") {
+        d.hold = global.setTimeout(()=>{
+          if (drag !== d || !card.isConnected || d.token) return;
+          d.peeking = true;
+          preview();
+        },300);
+      }
       const findUnit = e => {
         const under = document.elementFromPoint(e.clientX,e.clientY);
         if (!gearName) return under?.closest(".enemy-unit:enabled");
@@ -132,6 +144,7 @@
       global.addEventListener("pointermove",e=>{
         if (e.pointerId !== d.id) return;
         if (!dragged) {
+          if (d.hold && Math.hypot(e.clientX-x,e.clientY-y)>=8) clearTimeout(d.hold);
           if (gearName ? Math.hypot(e.clientX-x,e.clientY-y)<9 :
               e.clientY > y - 9 || (e.pointerType === "touch" && Math.abs(e.clientX-x) > y-e.clientY)) return;
           card.setPointerCapture(d.id);
@@ -140,9 +153,14 @@
           card.classList.add("drag-source");
           d.token = document.createElement("div");
           d.token.className = "cast-trail";
-          const name = document.createElement("strong");
-          name.textContent = gearName || card.querySelector("strong").textContent;
-          d.token.append(card.querySelector("img").cloneNode(),name);
+          if (leaf) {
+            d.token.classList.add("fan-token");
+            d.token.append(leaf.cloneNode(true));
+          } else {
+            const name = document.createElement("strong");
+            name.textContent = gearName || card.querySelector("strong").textContent;
+            d.token.append(card.querySelector("img").cloneNode(),name);
+          }
           d.token.setAttribute("aria-hidden","true");
           if (gearName) {
             d.token.classList.add("gear-trail");
@@ -182,12 +200,19 @@
       },options);
       global.addEventListener("pointerup",e=>{
         if (e.pointerId !== d.id) return;
+        if (d.peeking && !dragged) {
+          dragged = true;
+          cancelDrag();
+          return;
+        }
         const target = dragged && findUnit(e);
         const inArena = dragged && document.elementFromPoint(e.clientX,e.clientY)?.closest(".combat-stage");
+        const canPlay = target || (inArena && !card.classList.contains("attack"));
+        if (leaf && canPlay) fan.release(card,d.token);
         cancelDrag();
         if (gearName) {
           if (target) cast(target.dataset.holder);
-        } else if (target || (inArena && !card.classList.contains("attack"))) cast(target?.dataset.enemyId);
+        } else if (canPlay) cast(target?.dataset.enemyId);
       },options);
       global.addEventListener("pointercancel",cancelDrag,options);
       global.addEventListener("blur",cancelDrag,options);
@@ -203,7 +228,8 @@
     }
     if (state.screen !== "combat" || reduced || !["play-card","end-turn","resonate"].includes(meta.action)) return null;
     const cards = Array.from(app.querySelectorAll(".hand-zone .skill-card"));
-    meta.oldHand = new Map(cards.map(el=>[el.dataset.cardUid,{
+    if (fan && app.querySelector(".fan-rail")) meta.fanHand = fan.capture();
+    else meta.oldHand = new Map(cards.map(el=>[el.dataset.cardUid,{
       rect:el.getBoundingClientRect(), img:meta.action==="end-turn" ? el.querySelector("img").cloneNode() : null
     }]));
     if (meta.action !== "play-card") return null;
@@ -214,7 +240,8 @@
     const owner = state.party.find(m=>m.id===instance?.ownerId);
     const portrait = owner && Array.from(app.querySelectorAll(".combat-character"))
       .find(el=>el.dataset.unit===owner.id)?.querySelector("img")?.cloneNode();
-    return { image:img.cloneNode(), rect:img.getBoundingClientRect(), owner, portrait, card:core.effectiveCard(instance) };
+    const leaf=meta.fanHand?.get(meta.cardUid);
+    return { image:img.cloneNode(), rect:leaf?.rect || img.getBoundingClientRect(), leaf, owner, portrait, card:core.effectiveCard(instance) };
   }
 
   function finish(app, before, prev, next, delay=0, animated=false) {
@@ -225,6 +252,7 @@
     const units = app.querySelectorAll(lost ? ".combat-character:not(.down)" : ".enemy-unit:not(.down)");
     if (!units.length) return false;
     if (delay) {
+      if(before?.leaf)castCard(before,units[0],delay);
       global.setTimeout(()=>finish(app,before,prev,next,0,animated),delay);
       return true;
     }
@@ -281,8 +309,12 @@
     messageTimer = setTimeout(()=>note.remove(),subtitle ? 2450 : 1450);
   }
 
-  function castCard(before, target) {
+  function castCard(before, target, delay) {
     if (!before || !target || reduced) return;
+    if (before.leaf) {
+      if (!before.leaf.sent) fan.play(before.leaf,target,delay);
+      return;
+    }
     const {rect} = before;
     const image = before.image.cloneNode();
     const end = target.getBoundingClientRect();
@@ -635,7 +667,9 @@
     const find = uid => Array.from(app.querySelectorAll("[data-unit]")).find(el=>el.dataset.unit === uid);
     const newBattle = prev.screen !== "combat" || meta.action === "formation-trial";
     const isDeal = newBattle || prev.turn !== next.turn;
-    if (!reduced) {
+    if (!reduced && app.querySelector(".fan-rail")) {
+      if (isDeal || meta.fanHand) fan.move(meta,isDeal);
+    } else if (!reduced) {
       app.querySelectorAll(".hand-zone .skill-card").forEach((card,i)=>{
         if (!isDeal && prev.hand.some(item=>item.uid===card.dataset.cardUid)) return;
         card.style.setProperty("--deal-delay",`${(meta.action==="end-turn"?140:0)+Math.min(i,7)*42}ms`);
@@ -657,7 +691,7 @@
     }
     const hits = core.getActionEvents(next);
     const target = hits.find(hit=>hit.enemyUid)?.enemyUid;
-    castCard(before,find(target || before?.owner?.id || next.party.find(m=>m.active && m.hp>0)?.id));
+    castCard(before,find(target || before?.owner?.id || next.party.find(m=>m.active && m.hp>0)?.id),meta.strike || meta.contact);
     const special = cutIn(before,next);
     if (!reduced) {
       if (meta.action==="select-target" && next.selectedTargetId!==prev.selectedTargetId) find(next.selectedTargetId)?.classList.add("acquired");
@@ -781,10 +815,10 @@
     const token = prev.upgradeTokens - next.upgradeTokens;
     // Automatic repairs at the end of a run are not the price of a prize.
     const expense = prev.screen === "boss-reward" ? "" : [cost > 0 && `−${cost} 點`,side > 0 && `−${side} 支線`,token>0 && `−${token} 強化券`].filter(Boolean).join("　");
-    if (reduced) return announce(`${gift.caption} · ${gift.title}`, [gift.detail,expense].filter(Boolean).join("　"));
+    if (reduced && !gift.frame) return announce(`${gift.caption} · ${gift.title}`, [gift.detail,expense].filter(Boolean).join("　"));
     const center = document.createElement("aside");
     center.setAttribute("role","status");
-    center.className = `showpiece${gift.upgrade ? " gold" : ""}`;
+    center.className = `showpiece${gift.upgrade ? " gold" : ""}${gift.frame ? " signature-reveal" : ""}`;
     const r = gift.rect;
     if (r && r.width && r.height) {
       center.style.setProperty("--start-x",`${r.left+(r.width-global.innerWidth)/2}px`);
@@ -792,9 +826,9 @@
     }
     const art = global.MainGodArt?.resolve(gift.art) || gift.art;
     center.innerHTML = `<div class="forge-halo" aria-hidden="true"><div></div></div>
-      <figure><div class="forge-art"><img alt=""${global.MainGodArt?.framing(art) || ""}></div>
+      <figure>${gift.frame || `<div class="forge-art"><img alt=""${global.MainGodArt?.framing(art) || ""}></div>`}
       <figcaption><small></small><strong></strong><p></p><em></em></figcaption></figure>`;
-    center.querySelector("img").src = art;
+    if (!gift.frame) center.querySelector("img").src = art;
     center.querySelector("small").textContent = gift.caption;
     center.querySelector("strong").textContent = gift.title;
     center.querySelector("p").textContent = gift.detail;
@@ -872,7 +906,7 @@
     if (reduced || drag || event.pointerType === "touch") return;
     const item = event.target.closest?.(".hand-zone .skill-card:enabled,.shop-flip,.growth-tag-card,.stat-altar,.support-pick-card,.victory .reward-card,.victory .loot-card,.camp-choice,.mini-character-card,.recruit-card");
     if (!item) return;
-    const r = item.getBoundingClientRect();
+    const r = (item.querySelector(".fan-leaf") || item).getBoundingClientRect();
     const x = (event.clientX-r.left)/r.width, y = (event.clientY-r.top)/r.height;
     item.style.setProperty("--shine-x",`${Math.round(x*100)}%`);
     item.style.setProperty("--shine-y",`${Math.round(y*100)}%`);
@@ -884,6 +918,14 @@
     if (!zone || reduced) return;
     const items = zone.querySelectorAll(".shop-item,.upgrade-item,.shop-cover-section,.shop-source-section,.growth-tag-card,.mini-character-card,.support-pick-card,.deck-row,.recruit-card,.route-choice,.camp-choice,.stat-altar,.armory-item,.loadout-card,.bond-card,.roster-source-section:not([open]),.trial-card");
     Array.from(items).filter(item=>item.offsetWidth && item.getBoundingClientRect().top < global.innerHeight+80).slice(0,16).forEach((el,i)=>{
+      if (el.classList.contains("recruit-card")) {
+        el.animate([
+          {opacity:0,transform:"perspective(1000px) rotateY(87deg) translate3d(-90px,62px,-180px)"},
+          {opacity:1,transform:"perspective(1000px) rotateY(-7deg) translateY(-10px)",offset:.7},
+          {opacity:1,transform:"perspective(1000px) rotateY(0deg) translateY(0)"}
+        ],{duration:515,delay:i*125,easing:"cubic-bezier(.16,.64,.24,1)",fill:"backwards"});
+        return;
+      }
       el.animate([{opacity:.06,transform:"perspective(870px) rotateY(-23deg) translateY(21px)"},{opacity:1,transform:"perspective(870px) rotateY(0) translateY(0)"}],{duration:360,delay:i*38,easing:"cubic-bezier(.15,.8,.27,1)",fill:"backwards"});
     });
   }

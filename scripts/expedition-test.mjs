@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 export function verifyExpedition({ core, data, createCreatedPlayerState, createCompletedTutorialState, finishScenario, winCombat, addCharacter }) {
   const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
-  for (const script of ["game-art", "game-effects", "game-journal"]) {
+  for (const script of ["game-art", "game-effects", "game-journal", "lobby-film", "game-lobby", "game-route", "game-crossing", "signature"]) {
     const index = html.indexOf(`./src/${script}.js`);
     assert.ok(index > 0 && index < html.indexOf("./src/game-ui.js"));
   }
@@ -12,8 +12,39 @@ export function verifyExpedition({ core, data, createCreatedPlayerState, createC
     assert.ok(existsSync(new URL("../src/assets/generated/" + file + ".png", import.meta.url)), key);
   }
 
+  for (const name of ["chu-xuan", "zheng-zha", "zhan-lan", "zero", "platform", "threshold", "carriage", "steel-room",
+    "strategist-calculation", "blood-awakening", "sniper-line", "mental-link"]) {
+    const bytes = readFileSync(new URL("../src/assets/lobby/" + name + ".webp", import.meta.url));
+    assert.equal(bytes.toString("ascii", 8, 12), "WEBP", name);
+  }
+  for (const shot of ["idle", "reply"]) {
+    const bytes = readFileSync(new URL("../src/assets/lobby/chu-" + shot + ".mp4", import.meta.url));
+    assert.equal(bytes.toString("ascii", 4, 8), "ftyp");
+    assert.ok(bytes.indexOf("moov") > 0 && bytes.indexOf("moov") < bytes.indexOf("mdat"), "Fast-start lobby film");
+  }
+
   // Winning lines for each trial use only the cards, targets and energy that an unmodified demo deals.
   let demo = core.createPracticeState();
+  const original = structuredClone(demo);
+  const invitation = core.offerPracticeRecruits(demo);
+  const options = invitation.pending.candidates;
+  assert.equal(options.length, 3);
+  assert.equal(new Set(options).size, 3);
+  for (const id of options) {
+    assert.ok(!demo.party.some(m=>m.id === id));
+    assert.ok(!core.charactersById[id].playerOnly && !core.charactersById[id].tutorialOnly);
+    const selected = core.acceptPracticeRecruit(invitation, id);
+    assert.equal(selected.party.length, demo.party.length + 1);
+    assert.ok(selected.party.some(m=>m.id === id));
+    assert.equal(selected.pending, null);
+    assert.equal(selected.rewardPoints, demo.rewardPoints);
+    assert.equal(selected.sideStories, demo.sideStories);
+    assert.equal(core.acceptPracticeRecruit(selected, id), selected);
+  }
+  assert.equal(core.acceptPracticeRecruit(invitation, "zhang-jie"), invitation);
+  const formal = {...demo, practice:null};
+  assert.equal(core.offerPracticeRecruits(formal), formal);
+  assert.deepEqual(demo, original);
   assert.deepEqual(core.beginScenario(demo, "random-normal"), demo);
   assert.deepEqual(core.startPractice(demo, "invalid"), demo);
   for (const count of ["invalid", 0, -1, 1.5, Infinity]) {

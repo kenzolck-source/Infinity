@@ -1,0 +1,196 @@
+/* Motion is an overlay only. Inputs and the game state remain live. */
+
+.ink-crossing {
+  position:fixed;inset:0;pointer-events:none;z-index:990;isolation:isolate;overflow:hidden;
+  --life:600ms;animation:cross-out var(--life) both;contain:strict;user-select:none;
+}
+.ink-crossing>* {position:absolute;inset:0;pointer-events:none}
+.cross-night {
+  inset:0 -26%;transform:skew(-20deg);background:var(--pitch);
+  animation:cross-black var(--life) both;
+}
+.cross-impact {
+  inset:-12% -5%;
+  background:radial-gradient(#06081570 1.4px,transparent 1.8px) center/6px 6px,var(--signal);
+  clip-path:polygon(0 36%,72% 16%,64% 20%,97% 6%,92% 10%,100% 8%,100% 47%,50% 59%,81% 57%,0 92%);
+  animation:cross-red var(--life) both;
+}
+.cross-emulsion {
+  overflow:hidden;inset:0;background:repeating-linear-gradient(-7deg,transparent 0 8%,#fff1 9%,transparent 10% 13%),var(--spark);
+  clip-path:polygon(0 39%,76% 16%,66% 22%,100% 12%,100% 34%,74% 50%,84% 47%,0 81%);
+  animation:cross-frame var(--life) both;
+}
+.cross-emulsion img {
+  position:absolute;width:90vw;left:-8vw;top:0;height:100%;object-fit:cover;object-position:48% 3%;
+  filter:grayscale(1) contrast(1.58) brightness(1.06);
+  animation:cross-pan var(--life) both;
+}
+.cross-emulsion::after {
+  content:"";position:absolute;inset:0;mix-blend-mode:multiply;
+  background:radial-gradient(#090a1077 1.1px,transparent 1.6px) left/5px 5px,linear-gradient(90deg,#eb2c43 0%,transparent 28% 44%,var(--spark) 71%);
+}
+.cross-type {
+  inset:44% 12% auto auto;display:grid;justify-items:end;z-index:3;
+  font:1000 clamp(40px,7.2vw,166px)/1.17 var(--print);color:var(--paper);rotate:-8deg;transform:skew(-12deg);
+  text-shadow:.054em .046em var(--pitch),.1em .09em var(--signal);
+  animation:cross-name var(--life) both;
+}
+.cross-type b {-webkit-text-stroke:.1em #090a10;paint-order:stroke fill;font-weight:1000}
+.cross-type small {
+  font:normal .3em/1 var(--stamp);letter-spacing:.18em;text-shadow:none;
+  color:var(--pitch);background:var(--spark);margin-top:.65em;padding:.15em .6em;
+}
+.cross-edge {
+  background:var(--paper);
+  clip-path:polygon(0 76%,56% 58%,43% 65%,100% 35%,100% 37%,39% 69%,41% 66%,0 84%);
+  animation:cross-flare var(--life) both;
+}
+.cross-short .cross-type {font-size:clamp(26px,5vw,112px)}
+.cross-short .cross-type small {display:none}
+.ink-click {
+  position:fixed;pointer-events:none;z-index:1001;width:clamp(100px,10vw,224px);aspect-ratio:1;
+  translate:-50% -50%;animation:hit-ink .38s ease-out both;
+  filter:drop-shadow(3px 2px var(--signal)) drop-shadow(-2px -1px var(--pitch));
+}
+.ink-click::before,.ink-click::after {
+  content:"";position:absolute;inset:0;background:#fff;
+  clip-path:polygon(0 88%,43% 48%,27% 53%,44% 45%,25% 8%,48% 40%,63% 0,56% 42%,97% 18%,58% 52%,100% 56%,55% 57%,76% 94%,47% 59%,36% 84%,39% 62%);
+}
+.ink-click::after {inset:23%;background:var(--spark);rotate:44deg}
+@keyframes cross-out {0%,89%{opacity:1}100%{opacity:0}}
+@keyframes cross-black {0%{translate:-63%}16%,61%{translate:0}99%,100%{translate:101%}}
+@keyframes cross-red {0%{translate:-93% 17%}25%,68%{translate:0}100%{translate:109% -40%}}
+@keyframes cross-frame {0%{translate:117% -28%}26%,67%{translate:0}94%,100%{translate:-115% 29%}}
+@keyframes cross-pan {0%{transform:scale(1.27) translateX(12%)}32%{transform:scale(1.1)}72%{transform:scale(1.05) translateX(-3%)}100%{transform:scale(1.31) translateX(-16%)}}
+@keyframes cross-name {0%,9%{translate:65vw 0}31%{translate:-1.2vw}44%,67%{translate:0}100%{translate:-99vw -5vw}}
+@keyframes cross-flare {0%,30%{translate:-105% 31%}75%,100%{translate:113% -44%}}
+@keyframes hit-ink {from{scale:.22;rotate:15deg}35%{opacity:.96}to{scale:1.12;rotate:-12deg;opacity:0}}
+.cross-beams .cross-emulsion {animation:beam-in var(--life) both;clip-path:none;background:#020305 url("./assets/lobby/platform.webp") center / cover}
+.cross-beams .cross-emulsion::after {mix-blend-mode:normal;background:radial-gradient(ellipse at 35% 30%,#fff,#f5ffffaa 40%,#e8faff);opacity:0;animation:beam-burst var(--life) both}
+.cross-beams .cross-impact,.cross-beams .cross-edge {display:none}
+.beam-stage {position:absolute;inset:0}
+.beam-stage i {
+  position:absolute;left:var(--x);bottom:var(--y);height:112%;width:calc(6% * var(--z));
+  transform:translateX(-50%);transform-origin:50% 2%;
+  background:linear-gradient(90deg,#f6ffffcc,#efffff2b 16% 84%,#fff9);border:1px solid #fff;
+  box-shadow:0 0 2.4vw #b2f3ff77,inset 0 0 1vw #fff6;
+  animation:column-fall .41s var(--delay) cubic-bezier(.2,.67,.21,1) both;
+}
+.beam-stage i::after {content:"";position:absolute;inset:auto -18% -1.1%;height:2.2%;border-radius:50%;background:white;box-shadow:0 0 26px #dffaff}
+.cross-beams .cross-type {inset:41% 14% auto auto}
+.cross-beams .cross-type small {background:var(--pitch);color:white;padding:.36em .8em;font:800 .24em var(--print)}
+@keyframes column-fall {0%{opacity:0;scale:.1 .05}80%{scale:1 1.03}100%{scale:1;opacity:1}}
+@keyframes beam-burst {0%,53%{opacity:0}83%,100%{opacity:1}}
+@keyframes beam-in {0%{opacity:0;scale:1.18}22%,63%{opacity:1;scale:1}88%{opacity:1;scale:1.3}100%{opacity:0;scale:1.52}}
+html[data-motion=reduced] :is(.ink-crossing,.ink-click) {display:none}
+@media(orientation:portrait){
+  .cross-emulsion img {height:85%;width:135vw;top:9%;left:-24vw;object-position:50% 10%}
+  .cross-type {font-size:10.5vw;top:52%;right:6%}
+  .cross-beams .cross-emulsion {background-position:30% 50%}
+  .cross-beams .cross-type small {font-size:15px}
+}
+
+.rift-home button.rift-inspect {
+  position:absolute;display:flex;align-items:flex-end;justify-content:flex-end;top:13%;left:28%;
+  width:27%;height:65%;border-radius:48% 45% 10% 12%;
+}
+.rift-inspect span {
+  pointer-events:none;display:flex;align-items:center;gap:5px;
+  background:var(--spark);color:var(--pitch);padding:6px 12px;font:900 clamp(14px,1.08vw,23px) var(--print);
+  box-shadow:4px 3px var(--signal);transform:skew(-10deg) rotate(-4deg);opacity:0;translate:-15% 14%;
+  transition:translate .2s,opacity .18s;
+}
+.rift-inspect:is(:hover,:focus-visible) span {opacity:1;translate:0}
+html[data-motion=full] .rift-home .rift-world {
+  transform:scale(1.022) translate(calc(var(--aim-x,0)*-1.65%),calc(var(--aim-y,0)*-1.55%));
+  transition:transform .4s ease-out;
+}
+html[data-motion=full] .rift-home .rift-lead {
+  margin-left:calc(var(--aim-x,0)*1.6%);margin-top:calc(var(--aim-y,0)*1%);
+  transition:margin .29s ease-out,scale .29s var(--ease);
+}
+html[data-motion=full] .rift-home:has(.rift-inspect:is(:hover,:focus-visible)) .rift-lead {scale:1.058}
+html[data-motion=full] .rift-home:has(.rift-inspect:hover) .rift-lead .lens-flare {animation:rift-lens 3s -.015s ease-out infinite}
+html[data-motion=full] .rift-home:has(.rift-inspect:active) .rift-lead {scale:1.11}
+html[data-motion=full] .rift-home:has(.rift-inspect:is(:hover,:focus-visible)) .rift-name {animation:name-pop .38s ease-out}
+html[data-motion=full] .rift-menu button:is(:hover,:focus-visible) .rift-stamp {animation:pop-sigil .4s both}
+html[data-motion=full] .rift-menu button:is(:hover,:focus-visible) .rift-caret {animation:poke .55s ease-in-out infinite alternate}
+html[data-motion=full] .rift-menu button:is(:hover,:focus-visible) .rift-type i {animation:scatter .32s cubic-bezier(.17,.85,.32,1.43) both}
+html[data-motion=full] .rift-menu button:is(:hover,:focus-visible) .rift-type i:nth-child(2){animation-delay:.028s}
+html[data-motion=full] .rift-menu button:is(:hover,:focus-visible) .rift-type i:nth-child(3){animation-delay:.054s}
+html[data-motion=full] .rift-menu button:is(:hover,:focus-visible) .rift-type i:nth-child(4){animation-delay:.077s}
+html[data-motion=full] .rift-menu button:is(:hover,:focus-visible) .rift-bolt {animation:ink-bolt .37s var(--ease)}
+html[data-motion=full] .rift-home .rift-menu button:active {scale:.91;transition:scale .06s}
+@keyframes pop-sigil {from{scale:.42;rotate:34deg}64%{scale:1.22;rotate:-17deg}to{scale:1}}
+@keyframes poke {to{transform:translate(25%) scale(1.15)}}
+@keyframes scatter {from{transform:translate(-.14em,.23em) rotate(-9deg) scale(.65)}to{transform:translate(0) rotate(0)}}
+@keyframes name-pop {40%{scale:1.08;rotate:-3deg}}
+@keyframes ink-bolt {0%{scale:1}30%{scale:1.2 1.5;rotate:-6deg;background:var(--signal)}100%{scale:1}}
+.member-reel .reel-face {transition:scale .31s}
+html[data-motion=full] .member-reel button:hover .reel-face {scale:1.4}
+html[data-motion=full] .member-reel button:hover span {animation:ink-bolt .36s}
+html[data-motion=full] .dossier:hover .ink-portrait {scale:1.027}
+.dossier .ink-portrait {transition:scale .38s ease-out;transform-origin:52% 24%}
+.dossier .dossier-tag button:hover {scale:1.06}
+html[data-motion=full] .dossier::after {animation:dossier-wipe .45s both}
+@keyframes dossier-wipe {from{box-shadow:inset 62vw 0 var(--paper)}to{box-shadow:inset 0 0 var(--paper)}}
+.lead-profile {
+  --dossier-height:clamp(560px,calc(100dvh - 92px),1100px);position:relative;display:grid;isolation:isolate;
+  grid-template-columns:minmax(0,1fr) minmax(360px,38%);min-height:var(--dossier-height);
+  margin-top:13px;overflow:hidden;background:#11131b;
+}
+.profile-poster {
+  position:relative;isolation:isolate;overflow:hidden;min-height:var(--dossier-height);
+  background:linear-gradient(112deg,#090a11cc 2%,transparent 66%),url("./assets/lobby/threshold.webp") 18% 50% /cover;
+}
+.profile-poster .dossier-star {left:56%}
+.profile-poster .rift-signature {left:5%;bottom:9%;top:auto;translate:none;width:67%}
+.profile-poster .hub-companion {position:absolute;bottom:2%;right:8%;border:0;background:none;display:grid;justify-content:center;justify-items:center;color:var(--paper)}
+.profile-poster .hub-companion .cast-preview {width:clamp(100px,13vw,208px);height:clamp(100px,14vw,225px);filter:drop-shadow(1px -1px var(--paper))}
+.profile-poster .companion-name {display:none}
+.profile-poster .hub-companion span:last-child {background:#060711;padding:4px 12px;transform:skew(-11deg);font-size:14px}
+.profile-meta {display:flex;align-items:baseline;gap:14px;padding-bottom:7px;border-bottom:3px solid var(--signal)}
+.profile-meta b {font:1000 clamp(24px,2.7vw,56px) var(--print);transform:skew(-10deg)}
+.profile-meta span {color:var(--spark);font-weight:bold}
+.lead-profile .squad-sheet {gap:clamp(18px,3dvh,36px)}
+.lead-profile .file-passive p {margin-bottom:8px}
+@media (orientation:portrait),(max-width:760px) and (min-height:600px){
+  .rift-home button.rift-inspect {top:11%;left:23%;width:57%;height:39%}
+  .rift-inspect span {position:absolute;right:-10%;bottom:45%;font-size:12px}
+}
+@media(max-width:785px){
+  .lead-profile {display:block}
+  .profile-poster {height:clamp(365px,55dvh,530px);min-height:0}
+  .profile-poster .rift-signature {width:70%}
+  .profile-poster .hub-companion {right:3%}
+}
+
+.screen-hub:not(:has(.rift-home)) {overflow-x:clip}
+.lead-profile .file-ability {width:100%;margin:0}
+.lead-profile .squad-sheet {padding-left:4.2%}
+.lead-profile .profile-poster .hub-companion {bottom:4%}
+
+/* The return cut always features the chosen environment. */
+.cross-home .cross-emulsion {
+  background:#060611;
+  clip-path:polygon(0 21%,68% 15%,55% 20%,100% 9%,100% 58%,56% 67%,71% 67%,0 91%);
+}
+.cross-home .cross-emulsion img {
+  inset:0;width:100%;height:100%;object-fit:cover;object-position:28% 29%;
+  filter:contrast(1.1) saturate(.86);
+  animation:cross-land var(--life) both;
+}
+.cross-home .cross-emulsion::after {mix-blend-mode:normal;background:linear-gradient(106deg,transparent 37%,#07101e8a 90%)}
+.cross-home .cross-type {top:36%}
+.cross-home .cross-impact {transform:scaleY(1.4)}
+.cross-home .cross-edge {inset:18% 0 -6%}
+@keyframes cross-land {from{scale:1.48}33%{scale:1.06}70%{scale:1}100%{scale:1.09}}
+.rift-signature {pointer-events:none}
+.rift-signature button {pointer-events:auto}
+.profile-poster .rift-signature {z-index:2}
+@media(orientation:portrait){
+  .profile-poster .hub-companion {width:21%;right:2%}
+  .profile-poster .hub-companion .cast-preview {width:23vw;height:23vw}
+  .profile-poster .hub-companion span:last-child {font-size:12px;padding:4px;white-space:nowrap}
+  .cross-home .cross-type {top:53%}
+}

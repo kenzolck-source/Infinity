@@ -11,7 +11,7 @@
     const { icon, state, escapeHtml } = ui;
     const combat = state.screen === "combat";
     const nav = combat ? { ...topics, ...piles } : { ...topics };
-    if (state.practice) {
+    if (ui.inPractice) {
       delete nav.saves;
       delete nav.records;
     }
@@ -54,11 +54,14 @@
         mute.textContent = audio.getState().muted ? "開啟聲音" : "靜音";
         ui.soundChanged();
       };
-      dialog.querySelector("input[type=range]").oninput = e => {
-        audio.setVolume(Number(e.target.value));
-        audio.unlock();
-        dialog.querySelector("output").textContent = `${Math.round(audio.getState().volume*100)}%`;
-      };
+      dialog.querySelectorAll("[data-bus]").forEach(input => {
+        input.oninput = () => {
+          audio.setVolume(input.value, input.dataset.bus);
+          audio.unlock();
+          input.nextElementSibling.textContent = Math.round(input.value * 100) + "%";
+        };
+        if (input.dataset.bus === "effects") input.onchange = () => audio.play("card.turn");
+      });
       dialog.querySelectorAll("[name=motion]").forEach(input => input.onchange = e => {
         ui.userMotion = e.target.value;
         ui.setMotion(ui.userMotion);
@@ -87,11 +90,14 @@
   }
 
   function settings(ui) {
-    const { muted, volume } = audio.getState();
+    const mix = audio.getState();
     const ratio = global.BattleCast?.getRatio();
     return `<div class="settings-list">
-      <section><h3>音效與音樂</h3><button data-mute>${muted ? "開啟聲音" : "靜音"}</button>
-      <input type="range" min="0" max="1" step="0.01" value="${volume}" aria-label="音量"><output>${Math.round(volume*100)}%</output></section>
+      <section class="mix-board"><h3>聲音設定</h3><button data-mute>${mix.muted ? "開啟聲音" : "靜音"}</button>
+        ${[["volume","總音量"],["music","配樂"],["effects","音效"],["voice","大廳語音"]].map(([key,name])=>`
+          <label>${name}<input data-bus="${key}" type="range" min="0" max="1" step="0.01" value="${mix[key]}" aria-label="${name}"><output>${Math.round(mix[key]*100)}%</output></label>`).join("")}
+        <small>當前配樂　♪　${mix.title || "歸來的光"}</small>
+      </section>
       ${ratio ? `<section><h3 id="head-ratio-heading">戰鬥角色比例</h3>
         <div class="motion-options" role="radiogroup" aria-labelledby="head-ratio-heading">
           <label><input type="radio" name="head-ratio" value="2.5" ${ratio === "2.5" ? "checked" : ""}> 2.5 頭身</label>
@@ -111,7 +117,7 @@
         </div>
         <p>裝置目前使用${ui.systemMotion ? "減少" : "完整"}動效。減少動效會關閉光粒、震動及飛牌，保留戰鬥數字。</p>
       </section>
-      ${ui.state.practice ? '<section><h3>演練場</h3><p>離開後清空演練進度，正式存檔不受影響。</p><button data-title>離開演練</button></section>' :
+      ${ui.inPractice ? '<section><h3>演練場</h3><p>離開後清空演練進度，正式存檔不受影響。</p><button data-title>離開演練</button></section>' :
         `<section><h3>存檔 0${ui.slot}</h3><p>${ui.saveWarning || "每次操作後自動儲存在本瀏覽器。"}</p>
         ${ui.state.screen !== "onboarding" ? '<button data-title>返回標題</button>' : ""}</section>`}
     </div>`;
@@ -137,7 +143,7 @@
 
   function guide(ui) {
     return `<div class="manual">
-      <article><h3>01　活過蜂巢</h3><p>選擇職業與性格組成起始牌組。你在後方支援，張杰負責出戰。連過三場戰鬥後，前往主神空間集結隊伍。</p></article>
+      <article><h3>01　活過蜂巢</h3><p>從列車甦醒，選擇職業與性格組成起始牌組。你在後方支援，張杰負責出戰。連過三場戰鬥後，前往主神空間集結隊伍。</p></article>
       <article><h3>02　瞄準與出牌</h3><p>點選敵人，再點手牌，或把牌向上拖到敵人身上。牌左上角顯示能量消耗。把滑鼠移到手牌、共鳴指令或結束回合上可預覽結果。結束回合會棄掉手牌，敵人行動後重新抽牌。</p></article>
       <article><h3>03　戰術共鳴</h3><p>每回合第一張牌蓄一格，之後每次更換出牌類型再蓄一格。攻擊、支援、攻擊就能蓄滿。三格可選一個指令，不耗能量。每回合限用一次，使用後下回合再蓄力。未用的格數保留到本場戰鬥結束。</p>
       ${core.resonanceActions.map(a=>`<div>${ui.icon(a.id)}${a.name} · ${a.text}</div>`).join("")}</article>
@@ -145,6 +151,7 @@
       <article><h3>05　遠征與回歸</h3><p>正式遠征需要 3 至 6 名出戰者，首次進入異形會從候選人補齊。第一層可以自由選路，之後只能直行或走相鄰路線。契約完全自選，第一步後鎖定。通關可保留戰利品，失敗則失去本次新增的一般牌和裝備，隊員亦可能需要救援。</p></article>
       <article><h3>06　鍵盤操作</h3><p>1 至 9 出牌，左右方向鍵換目標，Q／W／E 發動裂空、結界、超頻。R 結束回合，D 查看手牌，Esc 開啟或關閉選單。</p></article>
       <article><h3>07　整備與演練</h3><p>點商店插畫翻看詳情，按價錢才會購買。自創強化可點六角圖切換屬性，每 100 點解鎖一階被動。在角色整備中，拖動道具到隊員或支援槽即可換裝。標題頁的演練場提供獨立試用點數，離開或重載後會清空進度。</p></article>
+      <article><h3>08　主神空間</h3><p>點大廳角色查看檔案，按專屬牌放大原畫或比較強化效果。左右鍵和橫掃可以換人，愛心會固定你喜歡的角色。在主神平台將游標停在楚軒身上，或點對白旁的聲波，就能看他托起眼鏡說話。</p></article>
     </div>`;
   }
 

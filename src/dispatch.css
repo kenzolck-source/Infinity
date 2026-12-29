@@ -1,0 +1,240 @@
+/* From the threshold to the next film. */
+.dispatch-room {
+  --gap:clamp(9px,1vw,20px);
+  --pull:clamp(16px,2.2vw,42px);
+  --stage:clamp(335px,calc(100svh - 368px),640px);
+  display:grid; min-width:0; gap:var(--gap); color:var(--paper);
+}
+.dispatch-room :is(h2,p,strong,button) {font-family:var(--print); margin:0; color:inherit}
+.dispatch-room button {font-weight:800; border:0; border-radius:0; cursor:pointer; font-style:normal; padding:0}
+.dispatch-room button:focus-visible {outline:3px solid var(--spark); outline-offset:-4px}
+.dispatch-head {display:flex; gap:clamp(12px,2vw,44px); align-items:center; padding:0 5px}
+.dispatch-head h2 {
+  position:relative; isolation:isolate; font-size:clamp(23px,2.1vw,42px); line-height:1.45;
+  transform:skew(-12deg) rotate(-3deg); font-weight:1000; white-space:nowrap; letter-spacing:.05em;
+  paint-order:stroke; -webkit-text-stroke:4px var(--pitch);
+}
+.dispatch-head h2::before {
+  content:""; position:absolute; left:-8px; right:-14px; bottom:4%; height:75%; background:var(--signal); z-index:-1;
+  clip-path:polygon(5% 17%,100% 25%,92% 58%,99% 55%,0 100%,8% 72%,1% 77%);
+}
+.dispatch-head p {font-size:clamp(13px,1.08vw,18px); color:#d8dbe0; font-weight:550}
+.dispatch-head .nav-tool,.dispatch-head .dispatch-score {margin-left:auto; white-space:nowrap}
+.dispatch-head .nav-tool {padding:0 12px; background:#292b38; transform:skew(-10deg); min-height:36px}
+.dispatch-head .nav-tool:hover {background:var(--paper); color:var(--pitch); filter:none}
+.dispatch-head .nav-tool .sigil {color:currentColor}
+.dispatch-head .dispatch-score {display:flex; gap:8px; align-items:center; font:clamp(28px,2.4vw,43px)/1 var(--stamp); transform:skew(-9deg)}
+.dispatch-score small {font-size:.6em; color:#b8c0cf}
+.dispatch-score i {width:.75em; height:.75em; background:#ffd850; rotate:-12deg; clip-path:polygon(50% 0,64% 33%,100% 37%,72% 62%,81% 100%,50% 80%,19% 100%,28% 62%,0 37%,36% 33%)}
+.dispatch-room :is(.dispatch-entry,.dispatch-story) {
+  --tint:var(--signal); position:relative; min-width:0; isolation:isolate; overflow:hidden;
+  text-align:left; color:var(--paper); background:#161927; padding:var(--pull);
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:flex-end; gap:6px;
+}
+.dispatch-room .dispatch-scene,.dispatch-entry::before,.dispatch-entry::after,.dispatch-story::before {
+  position:absolute; inset:0; z-index:-3; width:100%; height:100%; object-fit:cover;
+  pointer-events:none; transition:transform .36s,filter .36s;
+}
+.dispatch-entry::before,.dispatch-entry::after,.dispatch-story::before {content:""; z-index:-1}
+.dispatch-entry::before {
+  background:radial-gradient(#0009 1.2px,transparent 1.6px) 0 0/5px 5px, var(--tint);
+  clip-path:polygon(23% 0,36% 0,0% 66%,50% 0,87% 0,58% 100%,48% 100%,41% 90%,10% 100%,0 100%,0 88%,17% 30%,0 64%);
+  z-index:-2; mix-blend-mode:screen; opacity:.67;
+}
+.dispatch-entry::after {background:linear-gradient(90deg,#06070be8,transparent 72%),linear-gradient(0deg,#07080cd9,transparent 36%)}
+.dispatch-lead {
+  position:absolute; z-index:-2; height:147%; width:auto; max-width:none; left:66%; top:-2%;
+  transform:translateX(-50%); filter:drop-shadow(5px 1px 0 var(--paper)) drop-shadow(10px 2px var(--pitch));
+  transition:transform .35s cubic-bezier(.22,.76,.23,1.2);
+}
+.dispatch-label,.duel-index {
+  display:flex; align-items:center; width:max-content; max-width:100%; gap:6px; padding:4px 10px;
+  background:var(--paper); color:var(--pitch); font-size:clamp(13px,1vw,18px); font-weight:850;
+  transform:skew(-10deg); line-height:1.35; box-shadow:3px 3px var(--tint);
+}
+.dispatch-entry .dispatch-title {
+  position:relative; isolation:isolate; transform:rotate(-4deg) skew(-12deg); transform-origin:left;
+  z-index:1; display:inline-block; font-size:clamp(38px,4.5vw,88px); font-weight:1000; line-height:1.15; letter-spacing:.02em;
+  paint-order:stroke; -webkit-text-stroke:.1em var(--pitch); text-shadow:.045em .06em 0 var(--pitch);
+}
+.dispatch-entry .dispatch-title::before {
+  content:""; position:absolute; z-index:-1; inset:27% -14% -1% -10%;
+  background:var(--signal); transform:rotate(5deg); clip-path:polygon(0 25%,94% 9%,88% 38%,100% 22%,84% 85%,0 98%,5% 68%,0 71%);
+}
+.dispatch-summary {font-size:clamp(14px,1.1vw,20px); font-weight:650; line-height:1.6; max-width:35em; text-shadow:0 2px 4px #000}
+.dispatch-launch {
+  display:flex; align-items:center; justify-content:space-between; margin:8px 7px 6px; gap:2em;
+  padding:7px 16px; font-size:clamp(20px,1.75vw,34px); font-weight:950; background:var(--paper); color:var(--pitch);
+  transform:rotate(-2deg) skew(-10deg); box-shadow:5px 5px var(--signal); transition:background .18s,transform .18s;
+}
+.dispatch-launch .sigil {stroke-width:3; color:var(--signal)}
+
+/* A featured journey and three combat challenges. */
+.dispatch-practice {
+  display:grid; grid-template-columns:36% repeat(4,minmax(0,1fr));
+  grid-template-rows:minmax(var(--stage),auto) auto auto; gap:var(--gap); min-width:0;
+}
+.dispatch-practice :is(.trial-feature,.trial-squad) {display:contents}
+.dispatch-practice .dispatch-route {grid-area:1/1; --tint:#fa142e; padding-right:8px}
+.dispatch-route .dispatch-label {position:absolute; top:var(--pull); left:var(--pull)}
+.dispatch-route .dispatch-lead {height:114%; left:63%; top:1%; transform:translateX(-48%); filter:drop-shadow(4px -1px 0 var(--paper)) drop-shadow(9px 2px 0 var(--pitch))}
+.dispatch-route::after {background:linear-gradient(0deg,#070911 5%,#080a0e9e 30%,transparent 63%)}
+.dispatch-route .dispatch-title {font-size:clamp(34px,4.3vw,84px); margin-bottom:4px}
+.dispatch-duels {grid-area:1/2/2/-1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--gap)}
+.dispatch-room .dispatch-duel {--tint:var(--spark); padding:clamp(13px,1.5vw,30px); gap:7px}
+.dispatch-duel:nth-child(2) {--tint:#fad859}
+.dispatch-duel:nth-child(3) {--tint:#ff4256}
+.dispatch-duel .dispatch-scene {object-position:center 33%; height:90%; filter:brightness(1.45)}
+.dispatch-duel::before {
+  z-index:-2; opacity:.75; mix-blend-mode:normal;
+  clip-path:polygon(0 0,33% 0,0 10%,0 13%,42% 0,0 0,0 100%,100% 100%,100% 64%,85% 73%,100% 57%,100% 75%,0 86%);
+}
+.dispatch-duel::after {background:linear-gradient(0deg,#080910 6%,#080911d9 31%,transparent 62%,#06071185)}
+.duel-index {position:absolute; top:6%; left:7%; font-size:clamp(14px,1.18vw,22px); transform:skew(-10deg) rotate(-4deg); gap:8px; padding:1px 10px 1px 0}
+.duel-index b {padding:1px 6px; background:var(--pitch); color:var(--tint); font:clamp(24px,2.3vw,42px)/1.08 var(--stamp)}
+.dispatch-duel .rank-marks {gap:6px}
+.dispatch-duel .rank-marks i {height:clamp(16px,1.35vw,24px); background:#fefdf7a1}
+.dispatch-duel .rank-marks i.lit,.dispatch-duel .rank-marks i.lit::before {background:#ffd850}
+.dispatch-duel strong,.side-entry strong {font-size:clamp(20px,2.15vw,44px); line-height:1.25; font-weight:950; transform:skew(-9deg); text-shadow:2px 3px #07080c}
+.duel-goal,.duel-enter {display:flex; gap:6px; align-items:center; font-size:clamp(13px,1.08vw,19px); line-height:1.4}
+.duel-goal .sigil,.duel-enter {color:var(--tint)}
+.duel-enter {justify-content:space-between; width:100%; margin-top:6px; font-weight:850}
+.duel-enter .sigil {width:1.6em; height:1.6em; stroke-width:2.7}
+.dispatch-practice .dispatch-story {grid-area:2/1/4/2; gap:2px; padding:14px var(--pull); justify-content:center; min-height:116px}
+.dispatch-story::before {background:linear-gradient(90deg,#060711e8, #07091163 80%)}
+.dispatch-story span {color:var(--spark); font-size:clamp(12px,1vw,16px)}
+.dispatch-story strong {font-size:clamp(20px,1.8vw,36px); font-weight:950; transform:skew(-9deg)}
+.dispatch-story small {font-size:clamp(12px,.97vw,18px); font-weight:600; color:var(--paper)}
+.dispatch-story .sigil,.side-entry>.sigil {position:absolute; right:6%; top:50%; width:28px; height:28px; transform:translateY(-50%); stroke-width:3}
+.dispatch-practice .dispatch-tool {
+  display:flex; align-items:center; justify-content:center; gap:8px; min-height:54px; padding:6px;
+  font-size:clamp(14px,1.19vw,21px); background:#242634; transform:skew(-7deg); margin:0 4px;
+}
+.dispatch-tool .sigil {color:var(--spark); stroke-width:2}
+.dispatch-crew {grid-area:3/2/4/-1; display:flex; gap:1vw; align-items:center}
+.dispatch-crew span {display:flex; gap:5px; align-items:center; font-size:clamp(13px,1.1vw,19px); font-weight:850; white-space:nowrap}
+.dispatch-crew .trial-face {width:clamp(36px,3.35vw,60px); height:clamp(35px,3.25vw,58px); object-fit:cover; object-position:50% 7%; border:0; border-radius:0; background:#33394a; transform:skew(-6deg)}
+.dispatch-crew small {font-size:clamp(12px,1vw,18px); color:#c7c8d2; margin-left:auto}
+
+/* Campaign. The fixed films precede the random pool, with separate high-risk entries. */
+.dispatch-grid {display:grid; grid-template-columns:minmax(0,1fr); gap:var(--gap); min-height:clamp(340px,47svh,650px)}
+.dispatch-grid:has(.side-entry) {grid-template-columns:minmax(0,1fr) 35%}
+.dispatch-grid .random-normal {grid-row:span 2; justify-content:center; padding:calc(var(--pull)*1.28) calc(var(--pull)*1.7)}
+.dispatch-grid .random-normal:only-child {grid-row:auto}
+.dispatch-grid .random-normal::after {background:linear-gradient(90deg,#060810e8, #0608128a 39%,transparent 65%),linear-gradient(0deg,#05071581,transparent 30%)}
+.dispatch-grid .random-normal:not(.opening-track)::before {clip-path:polygon(37% 0,64% 0,47% 40%,50% 10%,38% 70%,38% 89%,11% 100%,35% 100%,0 100%,0 85%); opacity:.25}
+.dispatch-grid .opening-track .dispatch-scene {object-position:45% 44%; filter:brightness(1.2)}
+.dispatch-grid .opening-track::before {clip-path:polygon(43% 0,57% 0,39% 89%,63% 0,91% 0,80% 62%,91% 31%,84% 100%,29% 100%,52% 22%,34% 69%); opacity:.8}
+.dispatch-grid .dispatch-lead {left:70%; top:1%; height:154%}
+.dispatch-grid .dispatch-title {margin-top:.47em}
+.dispatch-grid .opening-track .dispatch-title {margin-top:.3em}
+.dispatch-grid .opening-track .dispatch-title {font-size:clamp(54px,5.8vw,110px)}
+.dispatch-subtitle {font-size:clamp(17px,1.38vw,26px); letter-spacing:.13em; font-weight:900; color:var(--spark)}
+.dispatch-grid .dispatch-summary {max-width:65%; font-size:clamp(13px,1vw,19px)}
+.dispatch-grid .opening-track .dispatch-summary {max-width:48%}
+.dispatch-meta {display:flex; align-items:center; gap:12px; margin-top:8px; font-size:clamp(12px,.98vw,17px); color:#dadce4}
+.dispatch-meta span:first-child {color:var(--spark); white-space:nowrap}
+.dispatch-grid .side-entry {padding:17px var(--pull); min-height:150px; padding-right:48px}
+.dispatch-grid .super-hard {--tint:#ffb230}
+.dispatch-grid .side-entry::before {display:none}
+.dispatch-grid .side-entry::after {background:linear-gradient(90deg,#000a, transparent 93%),linear-gradient(0deg,#000b,transparent 85%)}
+.dispatch-grid .side-entry .dispatch-label {font-size:clamp(12px,.97vw,16px)}
+.dispatch-grid .side-entry strong {font-size:clamp(24px,2vw,42px)}
+.dispatch-grid .side-entry>span:not(.dispatch-label) {font-size:clamp(13px,1vw,18px); color:#eeeef5}
+.dispatch-fate {display:flex; align-items:center; flex-wrap:wrap; gap:5px}
+.dispatch-fate small {padding:1px 5px; background:#090a10bf; font-size:12px}
+.dispatch-track {margin:0; padding:0; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; list-style:none}
+.dispatch-track li {
+  display:flex; align-items:center; justify-content:center; padding:10px 0; gap:7px;
+  font:750 clamp(14px,1.12vw,20px)/1.3 var(--print); color:#bcbec7; background:#212330;
+  clip-path:polygon(0 0,95% 0,100% 50%,95% 100%,0 100%,5% 50%);
+}
+.dispatch-track b {font:clamp(17px,1.3vw,25px)/1 var(--stamp); color:#c5c7cd}
+.dispatch-track .now {background:var(--signal); color:white}
+.dispatch-track .now b {color:white}
+.dispatch-track .done {color:var(--spark)}
+.dispatch-room details.briefing {background:#0b0c14; border:1px solid #383b47; border-radius:0}
+.dispatch-team.main-god-console {display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:12px; min-width:0}
+.dispatch-team .side-stack {grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr))}
+.dispatch-team .panel {border:0; border-radius:0; padding:16px; background:#181a24; box-shadow:none; min-width:0}
+.dispatch-team .section-heading h2 {font:900 clamp(18px,1.6vw,30px)/1.3 var(--print); color:var(--paper)}
+.dispatch-team .section-heading p {font-size:14px}
+.dispatch-team .dispatch-empty {padding:18px 15px; color:var(--spark); background:#0d1019; border-left:3px solid currentColor}
+.dispatch-team .squad-slot-list {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:7px}
+.dispatch-team .squad-slot {background:#0e0f17; border:0; border-radius:0; padding:8px; grid-template-columns:55px minmax(0,1fr) auto}
+.dispatch-team .squad-slot button {min-width:auto; padding:6px 10px; background:#30384a; border:0; border-radius:0}
+.dispatch-team .squad-slot .squad-art {height:82px; width:55px}
+
+.dispatch-room :is(.dispatch-entry,.dispatch-story):is(:hover,:focus-visible):not(:disabled) {box-shadow:inset 0 -5px 0 var(--tint)}
+.dispatch-room :is(.dispatch-entry,.dispatch-story):is(:hover,:focus-visible) .dispatch-scene {transform:scale(1.08)}
+.dispatch-room .dispatch-entry:is(:hover,:focus-visible) .dispatch-lead {transform:translateX(-51%) scale(1.045)}
+.dispatch-room .dispatch-entry:is(:hover,:focus-visible) .dispatch-launch {background:var(--spark); transform:rotate(-4deg) skew(-10deg) translateX(5px)}
+.dispatch-room .dispatch-tool:is(:hover,:focus-visible) {color:var(--pitch); background:var(--spark); box-shadow:3px 3px var(--signal)}
+.dispatch-room .dispatch-tool:is(:hover,:focus-visible) .sigil {color:inherit}
+.dispatch-room :is(.duel-enter,.dispatch-story,.side-entry)>.sigil {transition:translate .22s}
+.dispatch-room button:hover :is(.duel-enter>.sigil,.dispatch-story>.sigil,.side-entry>.sigil) {translate:6px}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduced"]) .dispatch-room .dispatch-entry {animation:dispatchSlide .32s ease-out both}
+  :root:not([data-motion="reduced"]) .dispatch-room .dispatch-duel:nth-child(2) {animation-delay:.05s}
+  :root:not([data-motion="reduced"]) .dispatch-room .dispatch-duel:nth-child(3) {animation-delay:.1s}
+}
+@keyframes dispatchSlide {from {clip-path:polygon(0 0,22% 0,0 100%,0 100%)} to {clip-path:polygon(0 0,122% 0,100% 100%,0 100%)}}
+@media (max-width:990px) {
+  .dispatch-room {--stage:340px; --pull:12px; --gap:8px}
+  .dispatch-practice {grid-template-columns:33% repeat(4,minmax(0,1fr))}
+  .dispatch-practice .dispatch-duel {padding:10px}
+  .dispatch-route .dispatch-lead {height:96%; top:6%}
+  .dispatch-route .dispatch-title {font-size:30px}
+  .dispatch-launch {gap:.75em}
+  .dispatch-duel strong {font-size:19px}
+  .duel-goal,.duel-enter,.dispatch-summary {font-size:12px}
+  .dispatch-practice .dispatch-tool {font-size:13px; gap:3px; padding:3px; margin:0 2px}
+  .dispatch-story .sigil {top:36%; width:20px; height:20px}
+  .dispatch-crew {flex-wrap:wrap}
+  .dispatch-crew small {font-size:11px}
+  .dispatch-team.main-god-console {grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:735px) {
+  .dispatch-room {--pull:14px}
+  .dispatch-head {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 12px}
+  .dispatch-head h2 {font-size:22px; justify-self:start}
+  .dispatch-head p {grid-row:2; grid-column:1/-1; font-size:12px}
+  .dispatch-head .nav-tool,.dispatch-head .dispatch-score {grid-row:1; grid-column:2}
+  .dispatch-head .nav-tool {min-height:32px; font-size:13px}
+  .dispatch-practice {grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto}
+  .dispatch-practice .dispatch-route {grid-area:1/1/2/-1; min-height:210px}
+  .dispatch-route .dispatch-lead {left:73%; height:127%; top:1%}
+  .dispatch-label {font-size:12px; padding:3px 6px}
+  .dispatch-route .dispatch-title {font-size:32px}
+  .dispatch-route .dispatch-summary {max-width:55%; font-size:12px}
+  .dispatch-launch {font-size:17px; padding:5px 10px; margin:1px 5px 6px}
+  .dispatch-duels {grid-area:2/1/3/-1; grid-template-columns:minmax(0,1fr); gap:7px}
+  .dispatch-practice .dispatch-story {grid-area:3/1/4/-1; min-height:89px}
+  .dispatch-practice .dispatch-duel {min-height:100px; display:grid; grid-template-columns:32% minmax(0,1fr) auto; align-content:center; gap:5px}
+  .dispatch-duel .dispatch-scene {width:45%; height:100%; object-position:center 38%}
+  .dispatch-duel::before {display:none}
+  .dispatch-duel::after {background:linear-gradient(90deg,transparent 14%,#0b0d17 45%)}
+  .dispatch-duel strong,.dispatch-duel .duel-goal,.dispatch-duel .duel-enter {grid-column:2/-1}
+  .dispatch-duel strong {grid-row:1; justify-self:start}
+  .dispatch-duel .duel-enter {margin:0; font-size:12px}
+  .duel-index {top:auto; bottom:9%; left:4%; font-size:11px; padding:0 5px 0 0; gap:4px}
+  .duel-index b {font-size:17px}
+  .dispatch-duel .rank-marks {position:absolute; top:12px; right:8px; gap:2px}
+  .dispatch-duel .rank-marks i {height:13px}
+  .dispatch-practice .dispatch-tool {min-height:44px; font-size:14px}
+  .dispatch-crew {grid-area:auto/1/auto/-1; justify-content:center; padding:4px 0; gap:6px 15px}
+  .dispatch-crew small {width:100%; text-align:center; font-size:12px}
+  .dispatch-grid,.dispatch-grid:has(.side-entry) {grid-template-columns:minmax(0,1fr); min-height:0}
+  .dispatch-grid .random-normal {min-height:275px; padding:20px 15px; gap:5px}
+  .dispatch-grid .dispatch-title,.dispatch-grid .opening-track .dispatch-title {font-size:clamp(30px,8vw,40px)}
+  .dispatch-grid .dispatch-lead {left:77%; height:107%; top:3%}
+  .dispatch-grid .opening-track .dispatch-summary {max-width:57%}
+  .dispatch-grid .dispatch-summary {font-size:12px; line-height:1.45}
+  .dispatch-grid .side-entry {min-height:120px}
+  .dispatch-meta {font-size:11px; flex-wrap:wrap; gap:5px 10px; margin-top:4px}
+  .dispatch-track {gap:2px}
+  .dispatch-track li {font-size:11px; gap:4px; flex-direction:column; padding:8px 0}
+  .dispatch-track b {font-size:14px}
+  .dispatch-team .side-stack {grid-template-columns:minmax(0,1fr)}
+  .dispatch-team .panel {padding:11px}
+}

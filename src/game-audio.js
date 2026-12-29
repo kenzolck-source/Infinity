@@ -1,201 +1,186 @@
 (function (global) {
-  const manifest = global.MainGodAudioManifest || { events: {}, music: {} };
+  const manifest = global.MainGodAudioManifest;
   const settingsKey = "main-god-audio-settings";
-  const defaultSettings = { muted: false, volume: 0.72 };
-  let settings = loadSettings();
-  let unlocked = false;
-  let pendingMusicName = null;
-  let currentMusicName = null;
-  let currentMusic = null;
-  let filmActive = false;
-  let currentMusicSource = null;
-  let lastMusicSrc = null;
-
-  const sfx = Object.fromEntries(Object.entries(manifest.events).map(([name, entry]) => [name, makeAudio(entry.src)]));
-  const music = Object.fromEntries(Object.entries(manifest.music).map(([name, entry]) => [name, makeMusicDeck(entry)]));
-
-  function makeAudio(src) {
-    const audio = new Audio(src);
-    audio.preload = "auto";
-    return audio;
-  }
-
-  function makeMusicDeck(entry) {
-    return {
-      entry,
-      sources: musicSources(entry)
-    };
-  }
-
-  function musicSources(entry) {
-    const sources = Array.isArray(entry?.playlist) && entry.playlist.length ? entry.playlist : [entry?.src];
-    return sources.filter(Boolean).map((source) => typeof source === "string" ? { src: source } : source);
-  }
-
-  function loadSettings() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(settingsKey) || "null");
-      return {
-        muted: Boolean(saved?.muted),
-        volume: clamp(Number(saved?.volume ?? defaultSettings.volume), 0, 1)
-      };
-    } catch {
-      return { ...defaultSettings };
+  const clamp = value => Math.max(0, Math.min(1, Number(value) || 0));
+  const settings = { muted:false, volume:.72, music:.75, effects:.9, voice:1 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(settingsKey));
+    for (const key of Object.keys(settings)) {
+      if (typeof saved?.[key] === typeof settings[key]) settings[key] = key === "muted" ? saved[key] : clamp(saved[key]);
     }
-  }
+  } catch { /* Preferences can be unavailable on file://. */ }
 
-  function saveSettings() {
-    try {
-      localStorage.setItem(settingsKey, JSON.stringify(settings));
-    } catch {
-      // file:// storage can be unavailable; audio still works for this session.
-    }
+  // Native media elements keep the game playable directly from disk. Creating
+  // Web Audio sources for local files can silence them in Chromium.
+  const samples = new Map();
+  const voices = new Map();
+  const lastCue = new Map();
+  const decks = new Map();
+  let unlocked = false, filmActive = false, track = null, dialogue = null;
+  let frame = 0, previousTime = 0, impact = 0, filmGain = 1;
+  const silent = () => settings.muted || !settings.volume || document.hidden;
+
+  function save() {
+    try { localStorage.setItem(settingsKey, JSON.stringify(settings)); } catch { /* Session only. */ }
   }
 
   function unlock() {
-    if (unlocked) return;
     unlocked = true;
-    if (pendingMusicName) startMusic(pendingMusicName);
+    startMusic();
+  }
+
+  function release(sound) {
+    voices.delete(sound);
+    if (dialogue === sound) {
+      dialogue = null;
+      animateMix();
+    }
   }
 
   function play(name, payload = {}) {
-    if (settings.muted) return;
-    if (!unlocked) unlock();
     const entry = manifest.events[name];
-    const base = sfx[name];
-    if (!entry || !base) return;
-    const audio = base.cloneNode(true);
-    const gain = clamp(Number(payload.gain ?? 1), 0, 2);
-    const jitter = Number(entry.rateJitter || 0);
-    audio.volume = clamp(settings.volume * Number(entry.volume || 1) * gain, 0, 1);
-    audio.playbackRate = jitter ? 1 + (Math.random() * 2 - 1) * jitter : 1;
-    audio.play().catch(() => {});
-  }
-
-  function syncMusic(screen) {
-    const name = musicNameForScreen(screen);
-    pendingMusicName = name;
-    if (!unlocked || settings.muted) return;
-    startMusic(name);
-  }
-
-  function musicNameForScreen(screen) {
-    if (screen === "combat") return "music.combat";
-    if (screen === "map" || screen === "scenario-intro") return "music.map";
-    return "music.hub";
-  }
-
-  function startMusic(name, options = {}) {
-    const deck = music[name];
-    if (!name || !deck || !deck.sources.length) return;
-    if (currentMusicName === name && !options.forceNew) {
-      setMusicVolume(currentMusic, targetMusicVolume(name));
-      if (currentMusic.paused && !settings.muted) currentMusic.play().catch(() => {});
-      return;
+    if (!entry || silent()) return;
+    const bus = entry.speech ? "voice" : "effects";
+    if (!settings[bus]) return;
+    if (!unlocked) unlock();
+    const now = performance.now();
+    if (now - lastCue.get(name) < entry.cooldown) return;
+    lastCue.set(name, now);
+    const gain = entry.volume * Math.max(0, Number(payload.gain ?? 1));
+    if (!gain) return;
+    if (!samples.has(name)) samples.set(name, new Audio(entry.src));
+    const base = samples.get(name);
+    const sound = voices.has(base) ? base.cloneNode(true) : base;
+    if (voices.size >= 12) {
+      const oldest = voices.keys().next().value;
+      oldest.pause();
+      release(oldest);
     }
-    const previous = options.previousEnded ? null : currentMusic;
-    if (options.previousEnded && currentMusic) {
-      currentMusic.pause();
-      currentMusic.currentTime = 0;
+    voices.set(sound, { gain, bus });
+    sound.onended = sound.onerror = () => release(sound);
+    if (entry.speech) {
+      dialogue = sound;
+      animateMix();
     }
-    currentMusicSource = pickMusicSource(deck.sources);
-    currentMusicName = name;
-    currentMusic = makeAudio(currentMusicSource.src);
-    currentMusic.loop = false;
-    currentMusic.volume = 0;
-    currentMusic.addEventListener("ended", event => advanceMusic(name, event.currentTarget));
-    currentMusic.play().catch(() => {});
-    fadeTo(currentMusic, targetMusicVolume(name), 450);
-    if (previous) {
-      fadeTo(previous, 0, 360, () => {
-        previous.pause();
-        previous.currentTime = 0;
+    sound.volume = clamp(settings.volume * settings[bus] * gain);
+    sound.preservesPitch = false;
+    sound.playbackRate = 1 + (Math.random() * 2 - 1) * entry.rateJitter;
+    sound.currentTime = payload.offset || 0;
+    sound.play().catch(() => { if (sound.paused) release(sound); });
+    if (entry.duck) {
+      impact = Math.max(impact, entry.duck);
+      animateMix();
+    }
+    if (entry.speech) return () => {
+      sound.pause();
+      release(sound);
+    };
+  }
+
+  function syncMusic(screen, options = {}) {
+    const next = screen === "combat" ? (options.boss ? "music.boss" : "music.combat")
+      : ["story","map","scenario-intro","camp","event","event-result","reward","treasure","boss-reward","defeat"].includes(screen)
+        ? "music.map" : "music.hub";
+    track = next;
+    startMusic();
+  }
+
+  function startMusic() {
+    if (!track || !unlocked || silent() || !settings.music) return;
+    if (!decks.has(track)) {
+      const player = new Audio(manifest.music[track].src);
+      player.loop = true;
+      player.volume = 0;
+      decks.set(track, { player, fade:0 });
+    }
+    const deck = decks.get(track);
+    if (deck.player.paused) {
+      deck.player.play().catch(error => {
+        // A deep link may have opened before the first trusted gesture.
+        if (error.name === "NotAllowedError" && track && deck === decks.get(track)) unlocked = false;
       });
     }
+    if (deck.fade < 1) animateMix();
   }
 
-  function advanceMusic(name, audio) {
-    if (audio !== currentMusic || name !== currentMusicName || settings.muted) return;
-    startMusic(name, { forceNew: true, previousEnded: true });
+  // Use a single ramp for crossfades, cinematic ducking and impact release.
+  // A rapid screen change can reverse a fade without restarting either loop.
+  function animateMix() {
+    if (frame || silent()) return;
+    previousTime = performance.now();
+    frame = requestAnimationFrame(mix);
   }
 
-  function pickMusicSource(sources) {
-    const candidates = sources.length > 1 ? sources.filter((source) => source.src !== lastMusicSrc) : sources;
-    const source = candidates[Math.floor(Math.random() * candidates.length)] || sources[0];
-    lastMusicSrc = source.src;
-    return source;
-  }
-
-  function targetMusicVolume(name) {
-    const musicVolume = Number(manifest.music[name]?.volume || 0.35);
-    const sourceVolume = Number(currentMusicSource?.volume || 1);
-    return settings.muted ? 0 : clamp(settings.volume * musicVolume * sourceVolume * (filmActive ? .13 : 1), 0, 1);
-  }
-
-  function setMusicVolume(audio, volume) {
-    if (!audio) return;
-    clearInterval(audio.fadeTimer);
-    audio.fadeTimer = null;
-    audio.volume = clamp(volume, 0, 1);
-  }
-
-  function fadeTo(audio, target, duration, done) {
-    if (!audio) return;
-    if (audio.fadeTimer) clearInterval(audio.fadeTimer);
-    const start = audio.volume;
-    const startedAt = performance.now();
-    audio.fadeTimer = setInterval(() => {
-      const progress = clamp((performance.now() - startedAt) / duration, 0, 1);
-      audio.volume = start + (target - start) * progress;
-      if (progress >= 1) {
-        clearInterval(audio.fadeTimer);
-        audio.fadeTimer = null;
-        if (done) done();
-      }
-    }, 32);
-  }
-
-  function setFilmActive(value) {
-    filmActive = value;
-    if (!settings.muted && currentMusicName && currentMusic) {
-      fadeTo(currentMusic, targetMusicVolume(currentMusicName), value ? 110 : 320);
+  function mix(now) {
+    frame = 0;
+    if (silent()) return;
+    const dt = Math.max(1, Math.min(now - previousTime, 90));
+    previousTime = now;
+    const filmTarget = filmActive ? .1 : dialogue ? .38 : 1;
+    filmGain = filmGain > filmTarget ? Math.max(filmTarget, filmGain - dt / 115) : Math.min(filmTarget, filmGain + dt / 375);
+    impact = Math.max(0, impact - dt / 840);
+    let busy = filmGain !== filmTarget || impact > 0;
+    for (const [key, deck] of decks) {
+      const active = track === key && settings.music > 0;
+      if (!active && deck.fade === 0 && deck.player.paused) continue;
+      deck.fade = clamp(deck.fade + (active ? dt / 610 : -dt / 565));
+      deck.player.volume = clamp(settings.volume * settings.music * manifest.music[key].volume *
+        Math.sin(deck.fade * Math.PI / 2) * filmGain * (1 - impact));
+      if (!active && deck.fade === 0) deck.player.pause();
+      else if (deck.fade !== 1 || !active) busy = true;
     }
+    if (busy) frame = requestAnimationFrame(mix);
+  }
+
+  function refresh() {
+    for (const [sound, { gain, bus }] of voices) {
+      sound.volume = silent() ? 0 : clamp(gain * settings.volume * settings[bus]);
+      if (!sound.volume) {
+        sound.pause();
+        release(sound);
+      }
+    }
+    if (silent() || !settings.music) {
+      cancelAnimationFrame(frame);
+      frame = impact = 0;
+      for (const deck of decks.values()) {
+        deck.fade = deck.player.volume = 0;
+        deck.player.pause();
+      }
+    } else {
+      startMusic();
+      animateMix();
+    }
+  }
+
+  function setVolume(value, bus = "volume") {
+    if (!["volume","music","effects","voice"].includes(bus)) return;
+    settings[bus] = clamp(value);
+    save();
+    refresh();
   }
 
   function setMuted(value) {
     settings.muted = Boolean(value);
-    saveSettings();
-    if (settings.muted) {
-      const audio = currentMusic;
-      if (audio) fadeTo(audio, 0, 180, () => audio.pause());
-      return;
-    }
-    unlock();
-    if (pendingMusicName) startMusic(pendingMusicName);
+    save();
+    if (!settings.muted) unlocked = true;
+    refresh();
   }
 
-  function setVolume(value) {
-    settings.volume = clamp(Number(value), 0, 1);
-    saveSettings();
-    if (!settings.muted && currentMusicName && currentMusic) setMusicVolume(currentMusic, targetMusicVolume(currentMusicName));
+  function setFilmActive(value) {
+    filmActive = Boolean(value);
+    animateMix();
   }
 
   function getState() {
-    return { muted: settings.muted, volume: settings.volume, unlocked };
+    return { ...settings, unlocked, track, title:manifest.music[track]?.title };
   }
 
-  function clamp(value, min, max) {
-    return Math.min(max, Math.max(min, Number.isFinite(value) ? value : min));
+  document.addEventListener("visibilitychange", refresh);
+  for (const type of ["pointerdown","pointerup","keydown"]) {
+    document.addEventListener(type, event => {
+      if (event.isTrusted && (!unlocked || decks.get(track)?.player.paused)) unlock();
+    }, { capture:true, passive:true });
   }
-
-  global.MainGodAudio = {
-    manifest,
-    getState,
-    play,
-    syncMusic,
-    setFilmActive,
-    setMuted,
-    setVolume,
-    unlock
-  };
+  global.MainGodAudio = { manifest, getState, play, syncMusic, setFilmActive, setMuted, setVolume, unlock };
 })(globalThis);
