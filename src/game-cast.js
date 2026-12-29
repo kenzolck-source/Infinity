@@ -2,7 +2,7 @@
   "use strict";
   // Observe the committed combat events. Never use combat RNG for presentation.
   const core=global.MainGodCore,renderer=global.CastRenderer;
-  const {solve,wave,span,add,mul,sub}=global.CastMotion;
+  const {proportions,solve,wave,span,add,mul,sub}=global.CastMotion;
   const {sin,cos,min,max,round,PI}=Math;
   const pending=new Map(),materials=new Map();
   const kits={
@@ -102,8 +102,11 @@
     const list=stage?.actors;
     const actor=list?.find(a=>a.id===id);
     if(!actor)return;
-    const [sx,sy]=formations[list.length][actor.slot];
-    return [baseX(sx),sy];
+    return stage.foot(actor.slot);
+  }
+  function readout(id){
+    const actor=stage?.actors.find(a=>a.id===id);
+    if(actor?.material)return stage.readout(actor.slot);
   }
   const close=kit=>["blade","shield","fist","spear","pole","hammer","axe"].includes(kit);
   function positions(actors) {
@@ -262,9 +265,23 @@
     }
     ctx.restore();
   }
+  // A visual preference shared by the stage, gallery and companion, independent of save slots.
+  const ratioKey="main-god-head-ratio";
+  let headRatio="2.5";
+  try {
+    const saved=global.localStorage.getItem(ratioKey);
+    if(Object.hasOwn(proportions,saved))headRatio=saved;
+  } catch {}
   let reduced=false,paused=false,stage=null,viewer=null;
+  function setRatio(value) {
+    if(typeof value!=="string" || !Object.hasOwn(proportions,value) || value===headRatio)return;
+    headRatio=value;
+    try {global.localStorage.setItem(ratioKey,value);} catch {}
+    stage?.refreshRatio();
+    viewer?.refreshRatio();
+  }
   function create(party,mini=false,large=false) {
-    let compact=mini&&!large,held=false;
+    let held=false;
     const actors=party.map((m,i)=>player(m.id,i));
     positions(actors);
     const display=document.createElement("canvas");
@@ -273,13 +290,23 @@
     const ctx=display.getContext("2d"),ink=renderer.inkSurface();
     let grid=document.createElement("canvas"), rig;
     let mount,visible=true,disposed=false,frame=0,clock=1,last=0,scale=1;
-    let enemyPositions=new Map(),unit=0;
+    let enemyPositions=new Map(),unit=0,rearLift=0;
     const resize=new ResizeObserver(fit);
     const onScreen=new IntersectionObserver(([e])=>{
       visible=e.isIntersecting;last=0;if (visible)schedule();
     });
     function schedule(){
       if(!frame && !disposed && !document.hidden && mount && visible)frame=requestAnimationFrame(draw);
+    }
+    function foot(slot){
+      const [sx,sy]=formations[actors.length][slot];
+      return [baseX(sx),sy-(slot<actors.length-3?rearLift:0)];
+    }
+    function readout(slot){
+      if(mini || !unit || !display.height)return;
+      const [x,y]=foot(slot);
+      const height=unit*formations[actors.length][slot][2]/display.height;
+      return [x,y-height*(headRatio==="2.5"?1.025:1.055),height];
     }
     function fit(){
       if(!mount)return;
@@ -289,6 +316,9 @@
       const phone=global.innerWidth<=680;
       const n=actors.length;
       unit=mini?min(h*(large?.71:.845),w*(large?.66:.912)):min(h*(n>=5?.388:n===4?.407:.473),w*(phone?(n>=5?.191:.229):n>=5?.128:.148));
+      // Keep front-row hair and raised weapons clear of the back row's boots.
+      // On tall, narrow screens the width limit already leaves that space.
+      rearLift=n>=5?max(0,.97*unit/h-.286):0;
       scale=max(1,round(unit/(rig?.software?132:mini?360:166)));
       if(display.width!==w || display.height!==h || grid.width!==round(w/scale)){
         display.width=w;display.height=h;grid.width=round(w/scale);grid.height=round(h/scale);
@@ -302,6 +332,7 @@
     }
     function hook(el,members) {
       resize.disconnect();onScreen.disconnect();mount=el;
+      mount.dataset.headRatio=headRatio;
       mount.append(display);resize.observe(mount);onScreen.observe(mount);
       actors.forEach((actor,i)=>{
         actor.down=members[i].hp<=0;
@@ -321,13 +352,12 @@
       ctx.clearRect(0,0,w,h);
       for(const a of actors) {
         if(!a.material)continue;
-        const [sx,sy,size]=formations[actors.length][a.slot];
+        const [base,sy]=foot(a.slot);
         a.focus=reduced?0:a.focus+((a.highlight?1:0)-a.focus)*(1-Math.exp(-dt*13));
         while(a.impacts?.length && a.impacts[0].start<=clock)a.impact=a.impacts.shift();
-        const pose=solve(a,clock,compact?2.13:1.145), t=pose.t;
-        const base=w*baseX(sx);
-        const height=unit*(mini?1:size);
-        let x=mini?w*(large?.399:.438):base, y=mini?h*(large?.849:.936):h*sy;
+        const pose=solve(a,clock,proportions[headRatio]), t=pose.t;
+        const height=unit*(mini?1:formations[actors.length][a.slot][2]);
+        let x=mini?w*(large?.399:.438):w*base, y=mini?h*(large?.849:.936):h*sy;
         const target=enemyPositions.get(a.action?.target) || (mini?[w*.925,h*.476]:[w*.73,h*.44]);
         a.target=target;
         const active=wave(t,.024,.224,.33,.705);
@@ -335,7 +365,7 @@
           x+=height*(active*.099-.058*pose.hurt-.03*pose.coil);
           y-=height*.04*wave(t,.073,.198,.236,.356);
         }else {
-          const step=a.action?.kind==="strike" ? max(height*.27,target[0]-base-height*(a.kit==="spear"||a.kit==="pole"?1.18:a.kit==="blade"||a.kit==="axe"||a.kit==="hammer"?1.02:.74)) : height*.152;
+          const step=a.action?.kind==="strike" ? max(height*.27,target[0]-x-height*(a.kit==="spear"||a.kit==="pole"?1.18:a.kit==="blade"||a.kit==="axe"||a.kit==="hammer"?1.02:.74)) : height*.152;
           x+=active*step+height*(.073*a.focus-.095*pose.hurt-.052*pose.coil);
           const shift=a.action?.kind==="strike" ? h*.806-y : 0;
           y+=active*shift-height*(.077*wave(t,.078,.159,.173,.237)+.045*wave(t,.391,.5,.53,.69));
@@ -410,8 +440,9 @@
       if(mount)mount.dataset.pose=move;
       schedule();
     }
-    return {actors,focus,reset,destroy,hook,now:()=>clock,select,pose,
-      hold(value){held=value;reset();},ratio(small){compact=small;schedule();}};
+    return {actors,focus,reset,destroy,hook,foot,readout,now:()=>clock,select,pose,
+      hold(value){held=value;reset();},
+      refreshRatio(){mount.dataset.headRatio=headRatio;schedule();}};
   }
   function scene(app,state) {
     const mount=app.querySelector(".squad-stage,.cast-preview");
@@ -483,10 +514,10 @@
     const party=[{id,hp:1}];
     viewer=create(party,true,true);viewer.hook(el,party);
     return {
-      select:viewer.select,pose:viewer.pose,ratio:viewer.ratio,
+      select:viewer.select,pose:viewer.pose,
       close(){viewer?.destroy();viewer=null;stage?.hold(false);}
     };
   }
   function celebrate(){if(stage?.key==="companion"&&!reduced)stage.pose("charge");}
-  global.BattleCast={scene,react,preview,anchor,setReduced,suspend,showActor,celebrate};
+  global.BattleCast={scene,react,preview,anchor,readout,setReduced,suspend,showActor,celebrate,getRatio:()=>headRatio,setRatio};
 })(window);

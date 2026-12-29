@@ -67,21 +67,30 @@ function verifyFormation(core) {
     }
     for(let i=end;i<bytes.length;i+=2)assert.ok(bytes.readUInt16LE(i)<asset.vertices,id);
     const kit=kits[index%kits.length];
-    const actor={id,material:asset,kit,phase:0};
-    const ratio=index%2?1.145:2.13;
-    const idle=globalThis.CastMotion.solve(actor,.245,ratio).rows.slice();
-    for(const kind of poses) {
-      actor.action={kind,start:0};
-      actor.impact=kind==="hit"?{start:.18,weight:1}:null;
-      const pose=globalThis.CastMotion.solve(actor,.245,ratio);
-      assert.ok(pose.rows.every(Number.isFinite),`${id} ${kind}`);
-      assert.ok(pose.rows.some((x,i)=>x!==idle[i]),`${id} ${kind} frozen`);
-      if(kit==="bow")assert.equal(pose.weapons[0]?.type,kit);
+    const {solve,proportions}=globalThis.CastMotion;
+    const standing={};
+    for(const ratio of ["2.5","3.5"]){
+      const actor={id,material:asset,kit,phase:0};
+      const idle=solve(actor,.245,proportions[ratio]);
+      standing[ratio]=idle;
+      const rest=idle.rows.slice();
+      for(const kind of poses) {
+        actor.action={kind,start:0};
+        actor.impact=kind==="hit"?{start:.18,weight:1}:null;
+        const pose=solve(actor,.245,proportions[ratio]);
+        assert.ok(pose.rows.every(Number.isFinite),`${id} ${ratio} ${kind}`);
+        assert.ok(pose.rows.some((x,i)=>x!==rest[i]),`${id} ${ratio} ${kind} frozen`);
+        assert.ok(pose.grips.flat().every(Number.isFinite));
+        if(kit==="bow")assert.equal(pose.weapons[0]?.type,kit);
+      }
     }
+    assert.ok(standing["2.5"].face.size>standing["3.5"].face.size);
+    assert.ok(standing["2.5"].head[1]<standing["3.5"].head[1]);
+    assert.deepEqual(standing["2.5"].feet,standing["3.5"].feet);
   }
   assert.equal(modes.volume,8);
   assert.equal(modes.relief,modelIds.length-modes.volume);
-  console.log(`Verified ${modelIds.length} fighter rigs, three illustrated battle layouts and four opening skills.`);
+  console.log(`Verified ${modelIds.length} fighter rigs in both proportions, three illustrated battle layouts and four opening skills.`);
 }
 
 function verifyFilms(core) {

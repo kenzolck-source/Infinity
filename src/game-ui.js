@@ -4,6 +4,7 @@
   const audio = global.MainGodAudio;
   const app = document.querySelector("#app");
   const fx = global.MainGodEffects;
+  const hud = global.CombatHud;
   const journal = global.MainGodJournal;
   const actors = global.MainGodActors;
   const cast = global.BattleCast;
@@ -117,6 +118,7 @@
     if (meta.action!=="end-turn") actors?.react(previous,state,meta);
     const hitDelay = meta.strike || meta.contact || 0;
     if (fx?.finish(app, before, previous, state, hitDelay, meta.liveParty)) {
+      hud.energy(app,before,previous,state,meta);
       app.inert = true;
       actionSound(previous, state, meta);
       global.setTimeout(() => {
@@ -124,7 +126,7 @@
         render();
         handleAudioTransition(previous, state, meta, true);
         fx.play(app, null, previous, state, meta);
-      }, 480 + hitDelay);
+      }, 740 + hitDelay);
       return;
     }
     const sameScreen = previous.screen === state.screen;
@@ -715,7 +717,11 @@
       </div>
       <section class="hand-zone">
         <div class="hand-zone-head">
-          <div class="energy-glass" aria-label="能量 ${state.energy} / ${state.maxEnergy}"><span class="charge-value"><b>${state.energy}</b><span>/ ${state.maxEnergy}</span></span><span class="charge-name">${icon("surge")}能量</span></div>
+          <div class="energy-glass" data-energy="${state.energy}" data-limit="${state.maxEnergy}" role="img" aria-label="能量 ${state.energy} / ${state.maxEnergy}">
+            ${hud.dial(state.energy,state.maxEnergy)}
+            <span class="charge-value"><b>${state.energy}</b><span>/ ${state.maxEnergy}</span></span>
+            <span class="charge-name">${icon("surge")}能量</span>
+          </div>
           <h3>手牌 ${state.hand.length}</h3>
           <div class="tactical-hint" role="status">${handHint(selected)}</div>
           <div class="hand-tools">
@@ -818,8 +824,8 @@
     return `<article class="combat-character faction-${member.factionId || "main"} ${core.isAlive(member) ? (warning ? "critical" : "") : "down"}" data-unit="${member.id}">
         ${image(characterArt(member.id), "", "combat-character-art")}
         <div class="combat-character-copy">
-          <div class="character-top"><h3>${escapeHtml(member.name)}</h3>
-            ${member.block ? `<span class="guard-value">${icon("aegis")}${member.block}</span>` : ""}${renderCharacterStatuses(member)}</div>
+          <div class="character-top"><h3 title="${escapeHtml(member.name)}">${escapeHtml(member.name)}</h3>
+            ${member.block ? `<span class="guard-value" aria-label="護甲 ${member.block}">${icon("aegis")}${member.block}</span>` : ""}${renderCharacterStatuses(member)}</div>
           ${renderMeter("生命", member.hp, member.maxHp, "hp")}
           ${renderMeter("壓力", member.stress, 100, "stress")}
           <div class="member-origin">${escapeHtml(member.role)} · ${formatEnergy(member.energyContribution)} 能量</div>
@@ -3501,6 +3507,7 @@
     previewUid = key;
     const predicted = predict();
     cast?.preview(state,key);
+    hud.preview(app,state,key,predicted);
     const events = core.getActionEvents(predicted);
     const incoming = key === "end";
     const bits = [];
@@ -3580,6 +3587,7 @@
     if (!previewUid) return;
     previewUid = "";
     cast?.preview(state,"");
+    hud.preview(app,state);
     const strip=app.querySelector(".hand-reading");
     if(strip){strip.hidden=true;delete strip.dataset.uid;}
     const hint = app.querySelector(".tactical-hint");

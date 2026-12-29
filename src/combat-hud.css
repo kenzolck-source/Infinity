@@ -1,0 +1,386 @@
+/* The cast resource is a cut crystal, surrounded by one arc for each point. */
+.formation .energy-glass {
+  --charge:#57efff;--glint:#e3fdff;--bloom:#258aff;--gold:#ffc860;
+  position:relative;isolation:isolate;pointer-events:none;overflow:visible;
+  font-variant-numeric:tabular-nums;
+}
+.formation .charge-value {display:flex;align-items:baseline;position:relative}
+.formation .charge-name {display:flex;align-items:center;font-size:12px;letter-spacing:.14em}
+.formation .energy-glass:has(.power-cell.overflow) .charge-value b {
+  color:#fff4b7;text-shadow:0 1px #c17521,0 0 6px #ffbb63,0 0 18px #ff8f28;
+}
+.energy-glass .power-cell { color:#233e53; transition:color .16s,filter .18s; transform-origin:60px 60px }
+.energy-glass .cell-edge {stroke:#7591a4;opacity:.55}
+.energy-glass .cell-gem {fill:currentColor}
+.energy-glass .power-cell.powered,.energy-glass .power-cell.receive {
+  color:var(--charge);
+  filter:drop-shadow(0 0 2px var(--bloom));
+}
+.energy-glass :is(.powered,.receive) .cell-edge {stroke:var(--glint);opacity:1}
+.energy-glass :is(.powered,.receive) .cell-gem {fill:#fffbca}
+.energy-glass .power-cell:is(.overflow,.pay) { color:var(--gold);filter:drop-shadow(0 0 2.6px #ff7518) }
+.energy-glass .power-cell.receive {color:#84ffbb}
+.energy-glass .power-cell:is(.pay,.receive) { animation:cell-mark .72s ease-in-out infinite alternate }
+@keyframes cell-mark {to {color:#fff4c7; filter:drop-shadow(0 0 3.5px currentColor) brightness(1.33)}}
+.energy-dial {display:none}
+.energy-bank {display:flex;gap:3px;height:10px;align-items:stretch;transform:skew(-19deg);width:clamp(68px,19vw,148px)}
+.energy-bank .power-cell {
+  flex:1;min-width:0;transform-origin:50% 50%; background:linear-gradient(#ffffff8a,transparent 32%,#0003 78%,#fff5),currentColor;
+  box-shadow:inset 0 0 0 1px #b7dfff49;
+}
+@media(min-width:941px) {
+  .formation .energy-glass {
+    width:clamp(94px,calc(var(--card-h) * .492),174px);
+    aspect-ratio:1;margin:0 0 3px;flex-shrink:0;flex-direction:column;justify-content:center;gap:1px;
+    contain:layout; color:#ddfaff;
+  }
+  .formation .energy-glass::before,.formation .energy-glass::after {
+    content:"";pointer-events:none;position:absolute;inset:14%;border-radius:50%;
+  }
+  .formation .energy-glass::before {
+    z-index:-3;
+    background:radial-gradient(ellipse at 47% 18%,#6eb7ff63,transparent 43%),
+      radial-gradient(circle,#092551 5%,#042242 47%,#074577 63%,#78e5fa 69%,#022038 71%);
+    box-shadow:inset 0 0 13px #249de4, inset 0 -5px 15px #82dcff73,0 0 16px #209dff63;
+  }
+  .formation .energy-glass::after {
+    z-index:-2;
+    background:conic-gradient(transparent,#0ef3ff99,transparent 22%,#5576ff 29%,transparent 48%,#20dcfa 61%,transparent 74%,#187dec88,transparent);
+    mask-image:radial-gradient(transparent 39%,black 66%,transparent 71%);animation:dial-turn 9s linear infinite;
+  }
+  .formation .energy-glass[data-energy="0"] {--charge:#597795;--bloom:#435573;--glint:#93aabd}
+  .formation .energy-glass[data-energy="0"]::before {filter:saturate(.27) brightness(.6)}
+  .formation .energy-glass[data-energy="0"]::after {opacity:.23}
+  .formation .energy-dial {display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1}
+  .formation .energy-bank {display:none}
+  .energy-dial .dial-lines {stroke:#8bcfef;opacity:.82}
+  .energy-dial .orbit {stroke:var(--glint);transform-origin:50% 50%;filter:drop-shadow(0 0 2.5px var(--charge));animation:dial-turn 17s linear infinite reverse}
+  .formation .energy-glass .charge-value {margin-top:3%;gap:3px;z-index:2;transform-origin:50% 72%}
+  .formation .energy-glass .charge-value b {
+    font:800 clamp(33px,calc(var(--card-h)*.175),62px)/.89 Georgia,serif;
+    color:#fffef4;letter-spacing:-.04em;
+    text-shadow:0 2px #1c76ad,0 4px #021425,0 0 8px #5cdaff,0 0 18px #27bfff;
+  }
+  .formation .energy-glass .charge-value span {font:600 clamp(13px,1vw,19px)/1 Georgia,serif;color:#b0eaff;text-shadow:0 2px 3px #000}
+  .formation .energy-glass .charge-name {z-index:2;position:relative;font-size:clamp(11px,.8vw,14px);margin-top:2%;text-shadow:0 0 5px #001224;color:#dcfaff;gap:1px}
+  .formation .energy-glass .charge-name .sigil {width:13px;height:13px}
+  .energy-glass[data-forecast=spend] .orbit {stroke:#ffd36b}
+  .energy-glass[data-forecast=gain] .orbit {stroke:#95ffcd}
+  @keyframes dial-turn {to{transform:rotate(360deg)}}
+}
+@media(max-width:940px) {
+  .formation .energy-glass {gap:8px}
+  .formation .energy-glass .charge-value {order:-2;gap:2px;align-items:baseline;font:700 13px Georgia;color:#a1d7f0}
+  .formation .energy-glass .charge-value b {font:bold 26px/.98 Georgia;color:#ecfdff;text-shadow:0 1px #0685b4,0 0 12px #33d2ff}
+  .formation .energy-glass .charge-name {order:-1;align-items:center;color:#8bdfff}
+  .formation .energy-glass .charge-name .sigil {width:14px;height:15px}
+}
+@media(max-width:560px) {
+  .formation .energy-glass {gap:6px}
+  .formation .energy-glass .charge-name {font-size:11px}
+  .formation .energy-glass .charge-name .sigil {display:none}
+  .formation .energy-bank {gap:2px;height:8px}
+}
+@media(max-width:374px) {
+  .formation .energy-bank {width:54px}
+  .formation .energy-glass .charge-value b {font-size:23px}
+}
+
+/* Gold belongs to the three tactical charges. Blue stays with card energy. */
+.formation .resonance-title i {
+  position:relative;isolation:isolate;
+  background:conic-gradient(#0a111a,#48535e 25%,#222d37 25% 50%,#525963 50% 75%,#1f2f3d 75%);
+  border-color:#9d8b6f;box-shadow:0 0 0 1px #0c0e14;
+}
+.formation .resonance-title i.lit {
+  background:conic-gradient(#fff5bc,#ffa531 25%,#eb6b17 25%,#ffb62f 50%,#fffec9 50%,#fff98a 75%,#ffc333 75%);
+  border-color:#fff0b7;box-shadow:0 0 5px 1px #ff8d25af;
+}
+.formation .resonance-title i.lit::before {
+  content:"";position:absolute;inset:22%;background:white;box-shadow:0 0 5px #ffda50;
+}
+.formation .resonance-title i.ignited::after {
+  content:"";position:absolute;inset:-38%;border:1px solid #ffecb4;opacity:0;
+  box-shadow:inset 0 0 7px #ff962a,0 0 8px #ffbd32;
+  animation:resonance-flare .56s ease-out;
+}
+@keyframes resonance-flare {0%{scale:.45;opacity:0} 24%{opacity:1} to{scale:2;opacity:0}}
+.formation .resonance.charged h3 {color:#fff2ba;text-shadow:0 1px 1px #170702,0 0 9px #ff8610}
+.formation .resonance.charged .burst-list button {
+  --glare:#ffb04e;isolation:isolate;position:relative;overflow:hidden;
+  color:#fff2d8;background:linear-gradient(104deg,#70381395,#1e130b99 70%,#73360c42);
+  border-color:var(--glare);box-shadow:inset 0 1px #ffe1986b,inset 0 -1px #cd9b4452;
+}
+.formation .resonance.charged .burst-list [data-id=aegis] {--glare:#8cceff;background:linear-gradient(104deg,#18468e8a,#0d172c94 70%,#2b688c42)}
+.formation .resonance.charged .burst-list [data-id=surge] {--glare:#71ffe4;background:linear-gradient(104deg,#12756979,#0922228c 70%,#257d6442)}
+.formation .resonance.charged .burst-list button .sigil {color:var(--glare);filter:drop-shadow(0 0 3px currentColor)}
+.formation .resonance.charged .burst-list button small {color:#e4e3de}
+.formation .resonance.charged .burst-list button:is(:hover,:focus-visible) {filter:brightness(1.43)}
+.formation .resonance.charged:has(.ignited) .burst-list button::after {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,transparent 30%,var(--glare) 47%,#fff 50%,transparent 68%);
+  animation:waken-command .61s ease-out both;opacity:0;
+}
+.formation .resonance.charged:has(.ignited) .burst-list button:nth-child(2)::after {animation-delay:.085s}
+.formation .resonance.charged:has(.ignited) .burst-list button:nth-child(3)::after {animation-delay:.17s}
+@keyframes waken-command {from{translate:-100%;opacity:0} 34%{opacity:.5} to{translate:100%;opacity:0}}
+
+/* Energy drawn into a card, and the pulse returning to the core. */
+.combat-layout.formation {position:relative}
+.hud-flux,.hud-wave,.hud-delta,.hud-burst,.hud-glint {position:absolute;pointer-events:none;user-select:none}
+.hud-flux {inset:0;z-index:12;overflow:hidden}
+.hud-flux path {
+  stroke:#5ddcff; stroke-linecap:round; stroke-width:8; opacity:.38;fill:none; stroke-dasharray:.3 1.4;stroke-dashoffset:.31;
+  animation:energy-path .37s cubic-bezier(.22,.46,.42,.99) var(--arc-delay) both;
+}
+.hud-flux path:nth-child(2) {stroke:#a8faff;stroke-width:2.8;opacity:1;stroke-dasharray:.18 1.4;filter:drop-shadow(0 0 5px #3e97ff)}
+.hud-flux path:nth-child(3) {stroke:#fffde5;stroke-width:5;opacity:1;stroke-dasharray:.027 1.4}
+.hud-flux.returning path {animation-direction:reverse;stroke:#7dffcf}
+@keyframes energy-path {to{stroke-dashoffset:-1.05}}
+.hud-delta {
+  right:-4%;top:7%;color:#ffdb89;z-index:4;font:italic 900 clamp(23px,2vw,38px)/1 Arial,sans-serif;
+  -webkit-text-stroke:3px #371805;paint-order:stroke fill;text-shadow:0 2px #832e0f,0 0 11px #ff6000;
+}
+.hud-delta.restored {color:#e5ffff;text-shadow:0 2px #1a78ad,0 0 12px #10e5ff;-webkit-text-stroke-color:#062039}
+.hud-wave {inset:5%;border-radius:50%;border:2px solid #ffc05a;box-shadow:0 0 8px #ff8528,inset 0 0 10px #ffeaa1;mix-blend-mode:screen}
+.hud-wave.recharge {border-color:#a0faff;box-shadow:0 0 8px #1ba4ff,inset 0 0 10px #66e4ff}
+.hud-chip {
+  position:absolute;pointer-events:none;top:50%;left:50%;translate:-50% -50%;
+  width:5px;height:16px;z-index:2;background:linear-gradient(#fff,#ffbf47 54%,#ff801a);
+  clip-path:polygon(51% 0,100% 41%,69% 56%,45% 100%,0 40%);
+}
+.hud-chip.recharge {background:linear-gradient(#5fc2ff,#e5feff 58%,#fff)}
+.hud-glint .hud-chip {height:12px;width:3px}
+@media(max-width:940px) {
+  .hud-delta {top:2px;right:-28px;font-size:19px}
+  .hud-wave {inset:-27% auto -27% 2%;width:auto;aspect-ratio:1}
+  .energy-glass .hud-chip {left:21px;width:3px;height:10px}
+}
+
+/* A fine metal rail supports the segmented enemy bar and the living edge of HP. */
+.formation .meter.hp {position:relative;min-width:0;--edge-glow:#ffbf5d}
+.formation .hp .meter-label strong {display:inline-block;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #020408;transform-origin:50% 65%}
+.formation .enemy-unit .hp .meter-track,.formation .party-combat .hp .meter-track {
+  isolation:isolate;overflow:hidden;border-radius:1px;background:linear-gradient(#270e10,#14090c);
+  border:0;transform:skewX(-16deg);box-shadow:0 0 0 1px #100607,0 0 0 2px #a16b4666,0 2px 7px #050309;
+}
+.formation .enemy-unit .hp .meter-track>span,.formation .party-combat .hp .meter-track>span{
+  display:block;position:relative;height:100%;z-index:1;
+  background:linear-gradient(#fff1a2aa,transparent 35%,#760c2859 75%,#ff663356),
+     linear-gradient(90deg,#941324 0%,#e6261f 48%,#f45f1e 91%,#ffad48);
+  box-shadow:inset 0 -1px #ffb56a7a;
+}
+.formation .hp .meter-track>span::before {
+  content:"";position:absolute;inset:0;box-shadow:inset -2px 0 1px #fffbd4, inset -7px 0 6px -3px var(--edge-glow);
+  pointer-events:none;
+}
+.formation .hp .meter-track::after {
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:linear-gradient(#fffeea8a,transparent 25%,transparent 73%,#0004),
+    repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#0007 calc(20% - 1px) 20%);
+}
+.formation .enemy-unit:only-of-type .hp .meter-track {
+  height:clamp(9px,.84vw,15px);
+  box-shadow:0 0 0 1px #1b0709,0 0 0 2px #c59169ac,0 0 0 3px #1b0708,0 0 10px #ff412751;
+}
+.formation .enemy-unit:only-of-type .hp .meter-track::after {
+  background:linear-gradient(#ffefe5a8,transparent 29%,transparent 67%,#34001572),
+    repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#240714a1 calc(10% - 2px) calc(10% - 1px),#fff9 calc(10% - 1px) 10%);
+}
+.formation .enemy-unit:only-of-type .meter.hp::before,
+.formation .enemy-unit:only-of-type .meter.hp::after {
+  content:"";position:absolute;z-index:4;bottom:0;left:-4px;width:clamp(9px,.84vw,15px);aspect-ratio:1;
+  background:linear-gradient(120deg,#fff1b5,#9d572a 60%,#fabb76);transform:rotate(45deg);border:1px solid #31151a;
+  box-shadow:0 0 0 1px #291521,0 0 8px #ff62065c;
+}
+.formation .enemy-unit:only-of-type .meter.hp::after {left:auto;right:-4px}
+.formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter-label {
+  bottom:calc(clamp(9px,.84vw,15px) + 6px);font-size:clamp(15px,1.2vw,22px);color:#fff1da;
+}
+.formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter-label strong {font-style:italic;letter-spacing:.035em}
+.formation .enemy-line:has([data-hive]) .enemy-unit:only-of-type .enemy-copy {row-gap:5px;padding-bottom:clamp(7px,.8vw,13px)}
+.formation .party-combat .hp {--edge-glow:#6bfad0}
+.formation .party-combat .hp .meter-track {
+  height:clamp(5px,.52vw,9px);background:#0a1c25;box-shadow:0 0 0 1px #041314,0 0 0 2px #68b2b44a,0 0 6px #2bddbf40;
+}
+.formation .party-combat .hp .meter-track>span {
+  background:linear-gradient(#ceffef9c,transparent 42%,#02776950 85%),linear-gradient(90deg,#068ca4,#18dbb2 63%,#93ffcb);
+  box-shadow:inset 0 -1px #95f8ee70;
+}
+.formation .party-combat .critical .hp {--edge-glow:#ff8749}
+.formation .party-combat .critical .hp .meter-track>span {background:linear-gradient(90deg,#eb2240,#ff6636,#ffcf60);animation:danger-rail 1.4s ease-in-out infinite}
+.formation .party-combat .critical .hp strong {color:#ffac88}
+.formation .party-combat .character-top h3 {
+  min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+.formation .party-combat .character-top {flex-wrap:nowrap}
+.formation .party-combat .guard-value,.formation .party-combat .combat-status-row {flex-shrink:0;white-space:nowrap}
+@media(min-width:681px) {
+  /* Keep the name and armour together. Evasion sits at the foot of the portrait. */
+  .formation .party-combat .character-top .combat-status-row {
+    position:absolute;left:0;bottom:2px;margin:0;justify-content:center;
+    min-width:var(--face-width);background:linear-gradient(transparent,#060d16e6 30%);
+    padding-top:4px;line-height:1.25;
+  }
+  .formation .party-combat .combat-status.evade {padding:0;font-size:clamp(10px,.83vw,13px)}
+}
+@keyframes danger-rail {24%{filter:brightness(1.5)} 42%{filter:brightness(1)} 56%{filter:brightness(1.35)}}
+.formation .hp .hud-wound {
+  z-index:0;background:linear-gradient(90deg,#ff3c1c,#ffbd50 55%,#fffde7);
+  box-shadow:0 0 10px #ff943d;
+}
+.formation .party-combat .hp .hud-wound {background:#ff9162}
+.hud-glint {width:32px;height:38px;translate:-50% -50%;z-index:7;color:#ffc24c;filter:drop-shadow(0 0 4px currentColor)}
+.hud-glint.restore {color:#63ffd5}
+.enemy-unit:only-of-type .hud-glint {width:85px;height:68px}
+.hud-glint::before,.hud-glint::after {
+  content:"";position:absolute;inset:0;background:linear-gradient(currentColor,#fffde5 43% 58%,currentColor);
+  clip-path:polygon(66% 0,54% 44%,100% 48%,55% 55%,33% 100%,44% 55%,0 52%,47% 46%);
+}
+.hud-glint::after {transform:rotate(64deg) scale(.58)}
+@media(max-width:940px){
+  .formation .enemy-unit:only-of-type .hp .meter-track {height:8px}
+  .formation .enemy-unit:only-of-type .meter.hp::before,.formation .enemy-unit:only-of-type .meter.hp::after {width:8px}
+  .formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter-label {font-size:13px;bottom:13px}
+  .formation .enemy-unit:only-of-type .hud-glint {width:38px;height:38px}
+  .formation .hp .meter-track::after {background:linear-gradient(#ffffff64,transparent 70%)}
+}
+@media(max-width:680px) {
+  /* Fit protection beside HP and evasion beside stress. Keep the cards in
+     place when the whole squad gains a shield, even with long names. */
+  .formation .party-combat .combat-character {padding-right:0}
+  .formation .party-combat .combat-character-copy {grid-template-columns:minmax(0,1fr);gap:3px}
+  .formation .party-combat .character-top {display:contents}
+  .formation .party-combat .character-top h3 {grid-area:1/1}
+  .formation .party-combat :is(.guard-value,.hp) {grid-area:2/1}
+  .formation .party-combat :is(.combat-status-row,.stress) {grid-area:3/1}
+  .formation .party-combat :is(.guard-value,.combat-status-row) {
+    align-self:start;justify-self:start;gap:2px;margin:0;z-index:1;font:700 11px/13px var(--serif);
+  }
+  .formation .party-combat .guard-value .sigil {width:12px;height:12px}
+  .formation .party-combat .combat-status.evade {font-size:10px;line-height:13px}
+  .formation .party-combat .combat-character:has(.guard-value) .hp .meter-label span,
+  .formation .party-combat .combat-character:has(.evade) .stress .meter-label span {visibility:hidden}
+  .formation .party-combat .hp .meter-track,.formation .enemy-unit:not(:only-of-type) .hp .meter-track {height:4px}
+  .formation .enemy-unit:only-of-type .meter.hp {width:calc(100% - 6px);margin-inline:3px}
+  .formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter-label {font-size:12px;right:1px;left:auto;translate:none}
+  .formation .enemy-line:has([data-hive]) .enemy-unit:only-of-type .enemy-copy {row-gap:4px}
+  .formation .hp .meter-label strong {transform-origin:right}
+}
+
+/* Numbers sit at the combatant, separate from the side portraits and intent. */
+.hud-burst {
+  --shine:#fff9d8;--lit:#ffdb7e;--base:#ff8023;--shade:#82320c;--flare:#ff6b0f;
+  z-index:13;isolation:isolate;translate:-50% -50%;width:max-content;max-width:90%;
+  font-weight:900;line-height:1.08;text-align:center;color:var(--shine);white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+}
+.hud-burst.ally.loss {
+  --shine:#fff0d9;--lit:#ff9376;--base:#ff3934;--shade:#841420;--flare:#ff3930;
+}
+.hud-burst[data-element="燃燒"] {--base:#ff4120;--lit:#ffaa3a;--shade:#a11308;--flare:#ff4218}
+.hud-burst[data-element="中毒"] {--base:#75c72f;--lit:#beff66;--shade:#234306;--flare:#bcf26a}
+.hud-burst.shield {--shine:#d2faff;--lit:#6bdfff;--base:#288ff1;--shade:#11376d;--flare:#239eff}
+.hud-burst.ward {flex-direction:row;gap:0;--ward-size:calc(var(--size)*.88)}
+.hud-burst.ward .hud-figure {height:var(--ward-size)}
+.hud-burst.ward .ward-gem {
+  height:calc(var(--ward-size)*.91);width:auto;rotate:5deg;
+  filter:drop-shadow(0 2px 1px #031323bf) drop-shadow(0 0 6px #1187ec);
+}
+.hud-burst.healing {--shine:#effff7;--lit:#89ffd7;--base:#2affae;--shade:#0c5950;--flare:#2afbba}
+.hud-burst.status {--shine:#fee9ff;--lit:#db98ec;--base:#a770ef;--shade:#512964;--flare:#ce69ff}
+.hud-figure {
+  display:block;width:auto;height:var(--size);overflow:visible;
+  filter:drop-shadow(0 2px 0 #09050acc) drop-shadow(0 0 4px var(--shade));
+}
+.hud-burst .hud-caption,.hud-burst .hud-word {
+  display:block;font:900 clamp(13px,calc(var(--size)*.36),24px)/1.18 var(--serif);
+  text-shadow:0 1px 3px #000,0 0 10px var(--flare);letter-spacing:.07em;
+  -webkit-text-stroke:3px #08080c;paint-order:stroke fill;
+}
+.hud-burst .hud-caption {margin-top:-2px}
+.hud-burst .hud-word {
+  font-size:clamp(14px,calc(var(--size)*.56),27px);
+  background:linear-gradient(105deg,transparent 5%,#070512b3 13%,#070512b3 83%,transparent 96%);
+  padding:.16em .8em;box-shadow:inset 0 -1px 0 -1px var(--lit);
+}
+.hud-burst .hud-word::after,.hud-burst .hud-caption::after {
+  content:"";display:block;height:2px;margin-top:.08em;transform:skewX(-25deg);
+  background:linear-gradient(90deg,transparent,var(--base) 17%,var(--shine) 50%,var(--base) 81%,transparent);
+}
+.hud-burst.previous {translate:-50% -122%;scale:.84;filter:brightness(.9)}
+.hud-burst.major .hud-figure {filter:drop-shadow(0 3px #080410dc) drop-shadow(0 0 7px var(--flare))}
+.hud-burst.major::before,.hud-burst.major::after {
+  content:"";position:absolute;inset:3% -23% 18%;z-index:-1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 3%,#241015de 32%,#431519e8 64%,transparent 95%);
+  clip-path:polygon(0 61%,44% 27%,14% 28%,95% 0,73% 27%,100% 20%,79% 53%,93% 49%,55% 86%,64% 73%,10% 100%,29% 75%,0 88%,11% 61%);
+}
+.hud-burst.major::after {
+  background:linear-gradient(99deg,var(--base),var(--shine),var(--base));
+  clip-path:polygon(3% 99%,32% 83%,12% 89%,91% 58%,42% 81%,58% 77%);
+  filter:drop-shadow(0 1px 4px var(--flare));z-index:-1;
+}
+.hud-burst .strike-flare {
+  position:absolute;inset:-48% -46%;z-index:-2;mix-blend-mode:screen;
+  background:radial-gradient(ellipse,var(--flare),transparent 59%);
+  animation:strike-sun .54s both;
+}
+.hud-burst .strike-flare::before,.hud-burst .strike-flare::after {
+  content:"";position:absolute;inset:22% -7%;background:linear-gradient(95deg,transparent,var(--lit),#fff,var(--lit),transparent);
+  clip-path:polygon(0 87%,51% 26%,94% 6%,65% 23%,100% 9%,51% 51%,7% 90%,31% 70%);
+}
+.hud-burst .strike-flare::after {rotate:-22deg;scale:.8}
+@keyframes strike-sun {0%{scale:.23;opacity:.1}24%{scale:1;opacity:1}to{scale:1.3;opacity:0}}
+.hud-burst:not(.quiet) .punch-glyph {transform-origin:center;transform-box:fill-box;animation:strike-digit .36s ease-out calc(var(--n) * 28ms) both}
+@keyframes strike-digit {0% {transform:translateY(9px) scale(.75)} 35% {transform:translateY(-6px) scale(1.04)} 62%{transform:translateY(1px)}}
+.hud-burst.quiet {scale:.91}
+.hud-burst.quiet::before,.hud-burst.quiet::after {display:none}
+@media(max-width:680px) {
+  .hud-burst .hud-caption,.hud-burst .hud-word {font-size:11px;letter-spacing:0}
+  .hud-burst .hud-word {padding:.12em .36em}
+  .hud-burst.ally .hud-caption {font-size:10px}
+  .hud-burst .hud-caption::after {height:1px}
+  .hud-burst.major .hud-figure {filter:drop-shadow(0 1px 2px #100509)}
+  .hud-burst.ward {--ward-size:16px}
+  .combat-columns:has(.party-combat>:nth-child(5)) .hud-burst.ally .hud-word {padding:.1em .12em;font-size:10px}
+}
+@media(max-width:374px) {
+  .combat-columns:has(.party-combat>:nth-child(5)) .hud-burst.ward {--ward-size:13px}
+}
+.hud-contact {
+  display:block;position:absolute;aspect-ratio:1;z-index:5;
+  pointer-events:none;translate:-50% -50%;
+}
+.hud-contact .impact-fx {opacity:.83}
+
+/* Keep the opponent's intent, ailments and HP readable through a finishing flash. */
+.formation .enemy-unit :is(.enemy-copy,.intent) {z-index:6}
+.formation .enemy-unit>.impact-fx {mask-image:linear-gradient(black 69%,transparent 91%)}
+.formation .enemy-unit:only-of-type:has([data-hive]) .intent-name {max-width:calc(50% - 5em);text-align:right}
+.formation .enemy-unit:only-of-type:has([data-hive]) .combat-status-row {
+  margin:0;order:-1;flex:1 0 100%;justify-content:flex-end;
+}
+.formation .enemy-unit .hp .meter-track>span::after {
+  background:repeating-linear-gradient(118deg,#ffe997 0 5px,#fffbd5 5px 8px);
+  box-shadow:inset 1px 0 #672117;
+}
+.formation .party-combat .meter-label strong {white-space:nowrap}
+@media(min-width:681px) and (max-width:940px) {
+  .formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter-label {left:auto;right:2px;translate:none}
+  .formation .enemy-unit:only-of-type:has([data-hive]) .enemy-headline {flex:1 0 100%;padding-right:76px}
+  .formation .enemy-unit:only-of-type:has([data-hive]) .intent-name {order:-1;flex:1 0 auto;max-width:100%}
+  .formation .enemy-unit:only-of-type:has([data-hive]) .combat-status-row {order:-2;flex:1 0 auto;justify-content:start}
+}
+.formation .combat-character .hp .meter-track>span::after {
+  background:repeating-linear-gradient(118deg,#ea402c 0 5px,#ff9761 5px 8px);
+}
+@media(max-width:680px) {
+  .formation .enemy-unit:only-of-type:has([data-hive]) .enemy-headline {max-width:calc(100% - 61px);gap:3px}
+  .formation .enemy-unit:only-of-type:has([data-hive]) .guard-value {gap:1px;font-size:11px}
+  .formation .enemy-unit:only-of-type:has([data-hive]) .guard-value .sigil {width:12px}
+  .formation .enemy-unit:only-of-type:has([data-hive]) .combat-status-row {gap:3px}
+}
+@media(max-width:374px) {
+  .formation .enemy-unit:only-of-type:has([data-hive]).selected .enemy-headline h3::before {display:none}
+}
+

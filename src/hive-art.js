@@ -291,7 +291,8 @@
     unit.w=round(w*scale);unit.h=round(h*scale);
     const width=round(unit.w*1.6),height=round(unit.h*1.48);
     if(canvas.width!==width || canvas.height!==height){canvas.width=width;canvas.height=height;}
-    const stage=mount.closest(".combat-columns")?.getBoundingClientRect();
+    // On phones the stat strip below the heroes is another row of .combat-columns.
+    const stage=mount.closest(".combat-columns")?.querySelector(".squad-stage")?.getBoundingClientRect();
     const target=unit.action.target;
     const lead=stage ? stage.x+stage.width*(target?.[0]??(global.innerWidth<=680?.356:.435)) : box.left;
     const reachFactor=unit.id==="infected-worker"?.64:unit.id==="mutant-dog"?.59:.403;

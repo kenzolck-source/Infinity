@@ -3,6 +3,8 @@
 (function(global) {
   "use strict";
   const {sin,cos,sqrt,min,max,hypot}=Math;
+  // Calibrated rig compression for each displayed head-to-height ratio.
+  const proportions=Object.freeze({"2.5":2.13,"3.5":1.145});
   const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
   const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
   const mul=(a,n)=>[a[0]*n,a[1]*n,a[2]*n];
@@ -79,6 +81,7 @@
     const step=wave(t,0,.22,.39,.72)*(melee||fire||cast>0);
     const ease=wave(t,.38,.53,.54,.77)*(melee||fire||cast>0);
     const q=compact, flat=mode==="relief", h=1-.15*q, long=kit==="rifle" || kit==="heavy";
+    const small=q===proportions["2.5"];
     const fist=kit==="fist" || kit==="claw";
     const haft=["axe","hammer","spear","pole"].includes(kit);
     const facing=flat?.56:.82;
@@ -86,7 +89,9 @@
     const bob=sin(1.42*time+phase);
     const pivot=.55+.10*q, wide=1+q*.12, big=1+q*.67;
     const rows=actor.rows || (actor.rows=new Float32Array(18*12));
-    const height=(.429-.018*block-.032*aim-.041*thrust-.038*coil-.047*hurt-.225*fall+.004*breath-.013*step)*h;
+    // The small stance takes a breath on selection and settles through the knees.
+    const spring=small ? .003*breath+.013*ready-.018*ease : 0;
+    const height=(.429-.018*block-.032*aim-.041*thrust-.038*coil-.047*hurt-.225*fall+.004*breath-.013*step+spring)*h;
     const root=[-.006+.005*bob+.029*ready+.045*step+.034*thrust-.05*coil-.067*hurt-.013*recoil,height,.024*coil];
     const spine=rotation(pivot,.025+thrust*.09);
     const yaw=facing-.12*breath*.2-.28*aim+.15*recoil+.32*hurt-.47*coil+.63*thrust+.2*block;
@@ -127,10 +132,14 @@
     }
 
     const upper=transform(rows,2,[0,.75,0]);
-    const angle=-.31+.386*aim+.13*ready+.119*recoil+.34*hurt-.41*fall+1.38*block+.59*cast;
+    const angle=-.31+.386*aim+.13*ready+.119*recoil+.34*hurt-.41*fall+(small?1.08:1.38)*block+.59*cast;
     const barrel=add(mul(look,cos(angle)),mul(Y,sin(angle)));
     const rise=add(mul(look,-sin(angle)),mul(Y,cos(angle)));
     const gripR=add(upper,[.047+.048*aim-.024*recoil+.064*block,-.136*h+(.145-.013*q)*aim+.007*breath+.093*block+.063*cast,.10+.018*aim+.022*q]);
+    if(small && long){
+      gripR[0]+=.057*block;
+      gripR[1]-=.033*block+.023*aim;
+    }
     const weapons=[];
     if(long) weapons.push({type:kit,base:gripR,basis:[barrel,rise,cross(barrel,rise)],shot:fire?t-.216:-2});
     for(const {s,arm,socket,armTop,elbow,wrist,grip} of arms){
@@ -147,8 +156,17 @@
         const kick=near?recoil:follow;
         const deploy=kit==="twin"||near;
         if(deploy) {
-          hand=add(armTop,[.10+(.213-.04*q)*aim-.048*kick+.026*ready,-.23*h+.21*aim+.018*kick+.009*breath,.028*s]);
-          if(!near) hand[1]+=.075*aim;
+          // Offset the two wrists in depth and height so the nearer pistol
+          // clears the chin without stretching the forearm through the stock.
+          if(small) hand=add(armTop,[
+            (near?.15:.13)+(near?.117:.09)*aim-.023*kick+.024*ready,
+            -.23*h+(near?.027:.047)+(near?.105:.165)*aim+.011*kick+.009*breath,
+            near?.079:.028
+          ]);
+          else {
+            hand=add(armTop,[.10+(.213-.04*q)*aim-.048*kick+.026*ready,-.23*h+.21*aim+.018*kick+.009*breath,.028*s]);
+            if(!near) hand[1]+=.075*aim;
+          }
         }
       } else if (flex) {
         const handBase=near?[.083,-.13+.013*bob,.131]:[.207,-.086+.01*breath,-.07];
@@ -160,8 +178,11 @@
         if (near) hand[1]+=.015*bob;
         if (kit==="staff" && near) hand[0]+=.093;
       }
-      if(!long) hand=mix(hand,add(upper,[near?.102:.225,near?.014:.198,-s*.132]),cast);
-      if(!long) hand=mix(hand,add(upper,[near?.178:.222,near?.047:-.028,-s*.049]),block);
+      if(!long) {
+        const raised=near && small;
+        hand=mix(hand,add(upper,raised?[.154,-.037,.15]:[near?.102:.225,near?.014:.198,-s*.132]),cast);
+        hand=mix(hand,add(upper,raised?[.205,-.018,.104]:[near?.178:.222,near?.047:-.028,-s*.049]),block);
+      }
       if(!long) hand=mix(hand,add(armTop,[-.06,-.24,-s*.12]),hurt*.63+fall*.34);
       const l1=boneLength(socket,elbow)*h,l2=boneLength(elbow,wrist)*h;
       const handLength=boneLength(wrist,grip)*(1+.10*q);
@@ -175,24 +196,26 @@
       link(rows,arm+2,wrist,grip,joint,hand,yaw,1+.21*q);
       grips.push(hand);
       if(guns && (kit==="twin" || near)){
-        const tilt=-.91+.95*aim+.27*(near?recoil:follow)+.16*ready+.44*hurt-.63*fall;
+        const tilt=-.91+.95*aim+.27*(near?recoil:follow)+.16*ready+.44*hurt-.63*fall+
+          (small?((near?.34:.22)*(1-aim)-.083*aim):0);
         const f=add(mul(look,cos(tilt)),mul(Y,sin(tilt)));
         weapons.push({type:"gun",base:hand,basis:[f,add(mul(look,-sin(tilt)),mul(Y,cos(tilt))),cross(f,Y)],shot:fire?t-(near?.214:.282):-2});
       }
       if(near && (haft || ["blade","staff"].includes(kit)) || !near && kit==="bow"){
-        const a=kit==="staff" ? 1.049-.51*cast :
+        const a=kit==="staff" ? 1.049-.51*cast-(small?.56*hurt:0) :
           kit==="bow" ? 1.225+.34*aim : ["spear","pole"].includes(kit)?.3+.38*coil-.35*thrust :
-          haft?.944+1.31*coil-1.43*thrust+.38*block:.70+1.55*coil-1.17*thrust+.64*block;
+          haft?.944+1.31*coil-1.43*thrust+.38*block:.70+1.55*coil-1.17*thrust+(small?.46:.64)*block;
         const f=add(mul(look,cos(a)),mul(Y,sin(a)));
         weapons.push({type:kit,base:hand,basis:[f,add(mul(look,-sin(a)),mul(Y,cos(a))),cross(look,Y)],shot:fire?t-.216:-2});
       }
       if(!near && kit==="shield") weapons.push({type:kit,base:hand,basis:rotation(-.79+.41*block,.06,-.1*hurt),shot:-2});
     }
-    const face={size:.181+.11*q,tilt:.012*bob+.104*aim+.146*thrust+.16*block-.34*hurt+.48*fall-.063*cast,
+    const nod=small?.020*bob-.072*ready+.067*coil-.052*ease:0;
+    const face={size:.181+.11*q,tilt:.012*bob+.104*aim+.146*thrust+.16*block-.34*hurt+.48*fall-.063*cast+nod,
       base:add(head,[.003-.002*q-.018*aim-.03*hurt,.001+.012*aim,.088+.01*q]),
       mood:hurt>.44 || fall>.5 ? "hurt" : (time+phase)%4.18<.095 ? "blink" : "idle"};
     return {rows,grips,head,face,feet,weapons,block,cast,hurt,thrust,coil,step,fall,aim,recoil,t,age,
       flash:wave(age,0,.026,.051,.142),advance:thrust+.35*wave(t,.14,.226,.344,.67)};
   }
-  global.CastMotion={solve,add,mul,sub,cross,unit,rotate,transform,wave,span};
+  global.CastMotion={proportions,solve,add,mul,sub,cross,unit,rotate,transform,wave,span};
 })(globalThis);

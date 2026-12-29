@@ -7,15 +7,17 @@
     if(document.querySelector(".cast-gallery[open]"))return;
     const all=Object.values(core.charactersById);
     const cast=opening.map(id=>core.charactersById[id]).filter(Boolean).concat(all.filter(a=>!opening.includes(a.id)));
-    let current=core.charactersById[initial]||cast[0],filtered=cast,small=false;
+    let current=core.charactersById[initial]||cast[0],filtered=cast;
+    const ratio=global.BattleCast.getRatio();
     const dialog=document.createElement("dialog");
     dialog.className="cast-gallery";
     dialog.setAttribute("aria-labelledby","gallery-title");
     dialog.innerHTML=`
       <header><div><span class="eyebrow">演練場</span><h2 id="gallery-title">角色動作</h2></div>
-        <div class="gallery-sizes" role="group" aria-label="頭身比例">
-          <button data-ratio="3.5" aria-pressed="true">3.5 頭身</button>
-          <button data-ratio="2.5" aria-pressed="false">2.5 頭身</button>
+        <div class="gallery-sizes" role="group" aria-label="戰鬥角色比例" title="同步套用到戰鬥和整備大廳">
+          <span class="eyebrow">戰鬥比例</span>
+          <button data-ratio="2.5" aria-pressed="${ratio==="2.5"}">2.5 頭身</button>
+          <button data-ratio="3.5" aria-pressed="${ratio==="3.5"}">3.5 頭身</button>
         </div>
         <button data-dismiss aria-label="關閉角色動作" autofocus>×</button>
       </header>
@@ -116,8 +118,7 @@
       if(data.pick)choose(core.charactersById[data.pick]);
       if(data.cycle)cycle(Number(data.cycle));
       if(data.ratio){
-        small=data.ratio==="2.5";
-        player.ratio(small);
+        global.BattleCast.setRatio(data.ratio);
         dialog.querySelectorAll("[data-ratio]").forEach(b=>b.setAttribute("aria-pressed",String(b===button)));
       }
       if(data.pose)preview(data.pose);

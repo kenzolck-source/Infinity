@@ -46,6 +46,7 @@ try {
     await click(action);
   }
   await first('.squad-stage[data-ready]').waitFor();
+  assert.equal(await first(".squad-stage").getAttribute("data-head-ratio"),"2.5");
   await page.waitForFunction(()=>document.querySelectorAll('.enemy-unit [data-hive="infected-worker"][data-renderer="illustration"][data-active]').length===2);
   const original = await saved();
   assert.equal(JSON.parse(original).screen,"combat");
@@ -151,21 +152,86 @@ try {
   const gallery=first(".cast-gallery[open]");
   await gallery.locator('.gallery-actor[data-ready="1"]').waitFor();
   assert.equal(await gallery.locator("[data-pick]").count(),218);
-  await gallery.locator('[data-ratio="2.5"]').click();
+  assert.equal(await gallery.locator('[data-ratio][aria-pressed=true]').getAttribute("data-ratio"),"2.5");
+  assert.equal(await gallery.locator('.gallery-actor').getAttribute("data-head-ratio"),"2.5");
   await gallery.locator("[data-pose=hit]").click();
   assert.equal(await gallery.locator(".gallery-actor").getAttribute("data-pose"),"hit");
   await gallery.locator('[data-ratio="3.5"]').click();
+  assert.equal(await gallery.locator('.gallery-actor').getAttribute("data-head-ratio"),"3.5");
   await gallery.locator(".cast-search input").fill("芙莉");
   await gallery.locator('.gallery-actor[data-actor="frieren-mage"][data-ready]').waitFor();
   await gallery.locator("[data-dismiss]").click();
   await gallery.waitFor({state:"detached"});
   await page.click('.trial-squad [data-action="formation-trial"]');
+  await first('.squad-stage[data-ready="4"][data-head-ratio="3.5"]').waitFor();
+  await page.click('.top-tools [data-page="settings"]');
+  assert.ok(await page.isChecked('[name="head-ratio"][value="3.5"]'));
+  await page.check('[name="head-ratio"][value="2.5"]');
+  await page.click("#journal [data-close]");
   for(const [id,n] of [["alien-queen",1],["alien-eggs",3],["alien-praetorian",1]]){
     if(id!=="alien-queen")await page.click(`.cast-switcher [data-id="${id}"]`);
     await first('.squad-stage[data-ready="4"]').waitFor();
+    assert.equal(await first(".squad-stage").getAttribute("data-head-ratio"),"2.5");
     await page.waitForFunction(count=>document.querySelectorAll(".enemy-unit [data-renderer=illustration][data-active]").length===count,n);
     assert.equal(await page.locator(".hand-card-grid .skill-card").count(),5);
     assert.equal(await first(".hand-card-grid .skill-card strong").textContent(),"楚軒推演");
+    assert.equal(await page.locator(".energy-dial .power-cell.powered").count(),7);
+    if(id==="alien-queen"){
+      const sword=page.locator(".hand-card-grid .skill-card").nth(1);
+      await sword.hover();
+      assert.equal(await page.locator(".energy-dial .power-cell.pay").count(),2);
+      await Promise.all([
+        page.waitForSelector('.hud-burst.foe.major[data-value="−24"]',{state:"attached"}),
+        page.waitForSelector('.hud-burst.ward[data-value="+8"] .ward-gem',{state:"attached"}),
+        sword.click()
+      ]);
+      assert.equal(await first(".energy-glass").getAttribute("aria-label"),"能量 5 / 7");
+      assert.equal(await page.locator(".energy-dial .power-cell.powered").count(),5);
+      assert.equal(await first(".enemy-unit .hp").getAttribute("aria-valuenow"),"234");
+      assert.equal(await page.locator(".party-combat .guard-value").count(),4);
+      // Spend three, refund one. The second slot then holds the mage's card.
+      await page.mouse.move(5,5);
+      await Promise.all([
+        page.waitForSelector('.hud-flux.returning',{state:"attached"}),
+        page.keyboard.press("2")
+      ]);
+      assert.equal(await first(".energy-glass").getAttribute("data-energy"),"3");
+      assert.equal(await first(".enemy-unit .hp").getAttribute("aria-valuenow"),"202");
+      await page.keyboard.press("2");
+      await page.keyboard.press("2");
+      assert.equal(await first(".energy-glass").getAttribute("data-energy"),"0");
+      assert.equal(await page.locator(".energy-dial .power-cell.powered").count(),0);
+      await page.keyboard.press("r");
+      assert.equal(await page.locator(".energy-dial .power-cell.powered").count(),5);
+      await page.keyboard.press("1");
+      assert.equal(await page.locator(".resonance.charged .lit").count(),3);
+      await page.keyboard.press("e");
+      assert.equal(await first(".energy-glass").getAttribute("aria-label"),"能量 6 / 5");
+      assert.equal(await page.locator(".energy-dial .power-cell.overflow").count(),1);
+      assert.equal(await page.locator(".resonance .lit").count(),0);
+      for(const width of [681,768,820,940]){
+        await page.setViewportSize({width,height:800});
+        assert.ok(await page.evaluate(()=>{
+          const bounds=selector=>document.querySelector(selector).getBoundingClientRect();
+          const name=bounds(".enemy-headline h3"),hp=bounds(".enemy-unit .hp strong");
+          const firstParty=bounds(".combat-character"),bar=bounds(".combat-columns");
+          return name.right<hp.left && firstParty.left>=bar.left &&
+            Number(getComputedStyle(document.querySelector(".command-rail")).zIndex)>0;
+        }),`HP and finish-turn controls must stay clear at ${width}px`);
+      }
+      await page.setViewportSize({width:1440,height:900});
+    }
+    if(id==="alien-eggs"){
+      assert.equal(await page.locator(".hud-burst,.hud-wound").count(),0);
+      // A second attack on the same target keeps the first number legible.
+      await Promise.all([
+        page.waitForSelector('.hud-burst.previous[data-for="tanjiro-kamado"][data-value="−8"]',{state:"attached"}),
+        page.waitForSelector('.hud-burst[data-for="tanjiro-kamado"][data-value="−11"]',{state:"attached"}),
+        page.keyboard.press("r")
+      ]);
+      assert.equal(await first(".energy-glass").getAttribute("aria-label"),"能量 5 / 5");
+      assert.equal(await first('[data-unit="tanjiro-kamado"] .hp').getAttribute("aria-valuenow"),"73");
+    }
     assert.equal(await saved(),original);
   }
   await click("practice-hub");
@@ -256,6 +322,16 @@ try {
   phone.setDefaultTimeout(8000);
   phone.on("pageerror",e=>errors.push(e.message));
   await phone.goto(new URL("../index.html#formation",import.meta.url).href);
+  await phone.waitForSelector('.squad-stage[data-ready="4"][data-head-ratio="2.5"]');
+  await phone.locator('.top-tools [data-page="settings"]').tap();
+  await phone.locator('[name="head-ratio"][value="3.5"]').check();
+  await phone.locator("#journal [data-close]").tap();
+  await phone.goto(new URL("../index.html?reopen#formation",import.meta.url).href);
+  await phone.waitForSelector('.squad-stage[data-ready="4"][data-head-ratio="3.5"]');
+  await phone.locator('.top-tools [data-page="settings"]').tap();
+  await phone.locator('[name="head-ratio"][value="2.5"]').check();
+  await phone.locator("#journal [data-close]").tap();
+  await phone.waitForSelector('.squad-stage[data-head-ratio="2.5"]');
   const hand=phone.locator(".hand-card-grid .skill-card");
   await hand.first().tap();
   assert.equal(await hand.count(),6);
@@ -273,14 +349,18 @@ try {
   assert.ok(await phone.locator(".hand-card-grid").evaluate(row=>row.scrollLeft>100));
   await swipe(47,370);
   assert.equal(await hand.count(),6);
+  const rowTop=await phone.locator(".hand-card-grid").evaluate(el=>el.getBoundingClientRect().top);
   await hand.first().tap();
   assert.equal(await hand.count(),5);
   assert.equal(await phone.locator(".enemy-unit .hp").first().getAttribute("aria-valuenow"),"234");
+  assert.equal(await phone.locator(".energy-bank .power-cell.powered").count(),5);
+  assert.equal(await phone.locator(".hud-flux,.impact-fx,.hud-glint,.hud-wound,.hud-chip,.hud-wave").count(),0);
+  assert.equal(await phone.locator(".hand-card-grid").evaluate(el=>el.getBoundingClientRect().top),rowTop);
   assert.equal(await phone.locator('script[src$="queen-model.js"],video').count(),0);
   assert.equal(await phone.evaluate(()=>localStorage.getItem("main-god-card-mvp")),null);
   await phone.close();
   assert.deepEqual(errors,[]);
-  console.log("Browser playtest passed. Mobile swipe and tap, gallery, formations, skill movies, recruitment, story, Queen, combat, purchases, growth, equipment, motion and save isolation verified.");
+  console.log("Browser playtest passed. Mobile swipe and tap, cast proportions, staggered hits, shields, energy refunds and overflow, skill movies, recruitment, story, Queen, purchases, growth, equipment, motion and save isolation verified.");
 } finally {
   await browser.close();
 }

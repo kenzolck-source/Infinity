@@ -63,6 +63,9 @@
         ui.userMotion = e.target.value;
         ui.setMotion(ui.userMotion);
       });
+      dialog.querySelectorAll("[name=head-ratio]").forEach(input => input.onchange = () => {
+        global.BattleCast.setRatio(input.value);
+      });
       const title = dialog.querySelector("[data-title]");
       if (title) title.onclick = () => { dialog.close(); ui.title(); };
     }
@@ -85,9 +88,17 @@
 
   function settings(ui) {
     const { muted, volume } = audio.getState();
+    const ratio = global.BattleCast?.getRatio();
     return `<div class="settings-list">
       <section><h3>音效與音樂</h3><button data-mute>${muted ? "開啟聲音" : "靜音"}</button>
       <input type="range" min="0" max="1" step="0.01" value="${volume}" aria-label="音量"><output>${Math.round(volume*100)}%</output></section>
+      ${ratio ? `<section><h3 id="head-ratio-heading">戰鬥角色比例</h3>
+        <div class="motion-options" role="radiogroup" aria-labelledby="head-ratio-heading">
+          <label><input type="radio" name="head-ratio" value="2.5" ${ratio === "2.5" ? "checked" : ""}> 2.5 頭身</label>
+          <label><input type="radio" name="head-ratio" value="3.5" ${ratio === "3.5" ? "checked" : ""}> 3.5 頭身</label>
+        </div>
+        <p>戰鬥、整備大廳和「角色動作」共用這個比例。立繪和技能影片保留原貌。</p>
+      </section>` : ""}
       <section><h3>專屬技演出</h3>
         ${movies.renderChoice()}
         <p>零點、楚軒及複製體楚軒有專屬影片。開啟減少動效後，可到「技能影片」手動重播。</p>

@@ -1,5 +1,6 @@
 (function (global) {
   const core = global.MainGodCore;
+  const hud = global.CombatHud;
   const feedback = document.querySelector("#feedback");
   const active = new Map();
   const pool = [];
@@ -10,10 +11,11 @@
 
   function clear() {
     cancelDrag();
+    hud.clear();
     for (const release of Array.from(active.values())) release();
     clearTimeout(messageTimer);
     feedback.replaceChildren();
-    document.querySelectorAll(".impact-label, .cast-trail, .flight, .cut-in, .showpiece, .stat-float, .discard-trail, .tap-rune, .deck-farewell").forEach(el=>el.remove());
+    document.querySelectorAll(".cast-trail, .flight, .cut-in, .showpiece, .stat-float, .discard-trail, .tap-rune, .deck-farewell").forEach(el=>el.remove());
   }
 
   // Persist one set of motes across hand redraws. Animation stays on compositor transforms.
@@ -243,13 +245,16 @@
       unit.classList.add("heavy-hit", "finishing");
       const health = unit.querySelector(".hp");
       if (health) {
+        const maxHp=Number(health.getAttribute("aria-valuemax"));
+        const hp=Number(health.getAttribute("aria-valuenow"));
         health.setAttribute("aria-valuenow","0");
         health.querySelector(".meter-label strong").textContent = "0/"+health.getAttribute("aria-valuemax");
         health.querySelector(".meter-track").style.removeProperty("--preview");
         health.querySelector(".meter-track span").style.width = "0%";
+        hud.health(unit,{hp,maxHp},{hp:0,maxHp});
       }
       const result = lost ? "倒下" : finisher ? source+"擊破" : "擊破";
-      impactLabel(unit, damage ? `−${damage}` : result, "loss", damage ? result : "");
+      hud.impact(unit, damage ? `−${damage}` : result, "loss", damage ? result : "",true);
       emit(unit,lost ? "hurt" : finisher || strikeStyle(before?.card,pierce),true,true);
       if (source === "裂空") flight(app.querySelector('[data-action="resonate"][data-id="pierce"]'),unit,"pierce");
       if (source === "反擊") flight(app.querySelector(".party-combat"),unit,"aegis");
@@ -339,23 +344,6 @@
     removeOnEnd(el,600);
   }
 
-  function traceHealth(unit, old, entity, delay=0) {
-    if (reduced || entity.hp === old.hp || entity.phaseTwoTriggered !== old.phaseTwoTriggered) return;
-    const track = unit.querySelector(".hp .meter-track");
-    if (!track) return;
-    const value = track.querySelector("span");
-    const a = old.hp*100/old.maxHp+"%", b = entity.hp*100/entity.maxHp+"%";
-    if (entity.hp > old.hp) {
-      value.animate([{width:a},{width:b}],{duration:500,easing:"ease-out"});
-      return;
-    }
-    const echo = document.createElement("i");
-    echo.className = "wound";
-    track.prepend(echo);
-    const fall = echo.animate([{width:a,opacity:1},{width:b,opacity:.55}],{delay:165+delay,duration:475,fill:"both",easing:"ease-out"});
-    fall.onfinish = fall.oncancel = () => echo.remove();
-  }
-
   function strikeStyle(card, pierce) {
     if (card?.burnAll || card?.burnTarget) return "fire";
     if (card?.poisonAll || card?.poisonTarget) return "venom";
@@ -439,20 +427,6 @@
     }
   }
 
-  function impactLabel(unit, value, tone, secondary = "") {
-    const el = document.createElement("div");
-    el.className = `impact-label ${tone}`;
-    el.textContent = value;
-    if (secondary) {
-      const sub = document.createElement("small");
-      sub.textContent = secondary;
-      el.append(sub);
-    }
-    unit.append(el);
-    if (reduced) setTimeout(()=>el.remove(),820);
-    else el.onanimationend = () => el.remove();
-  }
-
   // Local surfaces bound overdraw, including a full party struck by a group attack.
   const colors = { slash:"#ffb060", scope:"#ffd497", breach:"#ffe39a", hurt:"#ff6545", guard:"#6cdcff", heal:"#62ffc0", hex:"#c497ff", venom:"#a2ff6a", fire:"#ff692d" };
 
@@ -461,6 +435,7 @@
     const canvas = pool.pop() || document.createElement("canvas");
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    unit=hud.surface(unit);
     canvas.className = "impact-fx";
     canvas.setAttribute("aria-hidden","true");
     const width = Math.max(1,unit.clientWidth), height = Math.max(1,unit.clientHeight);
@@ -483,6 +458,7 @@
       if (!active.delete(canvas)) return;
       cancelAnimationFrame(frameId);
       canvas.remove();
+      if(unit.classList.contains("hud-contact"))unit.remove();
       pool.push(canvas);
     }
     active.set(canvas, release);
@@ -654,9 +630,11 @@
       }
     }
     if (next.screen !== "combat") return;
+    hud.energy(app,before,prev,next,meta);
     moveHand(app,meta);
     const find = uid => Array.from(app.querySelectorAll("[data-unit]")).find(el=>el.dataset.unit === uid);
-    const isDeal = prev.screen !== "combat" || prev.turn !== next.turn;
+    const newBattle = prev.screen !== "combat" || meta.action === "formation-trial";
+    const isDeal = newBattle || prev.turn !== next.turn;
     if (!reduced) {
       app.querySelectorAll(".hand-zone .skill-card").forEach((card,i)=>{
         if (!isDeal && prev.hand.some(item=>item.uid===card.dataset.cardUid)) return;
@@ -665,7 +643,7 @@
         card.onanimationend = e => { if (e.target === card) card.classList.remove("dealt"); };
       });
     }
-    if (prev.screen !== "combat") {
+    if (newBattle) {
       const node = next.run?.map?.layers[next.run.currentLayer]?.find(n=>n.id===next.run.currentNodeId);
       const approach = core.routeApproach(next.run,node);
       if (app.querySelector(".boss-fight")) announce("強敵來襲", core.encountersById[next.activeEncounterId].name);
@@ -694,7 +672,6 @@
       const from = app.querySelector(`[data-action=resonate][data-id="${meta.id}"]`);
       if (meta.id === "pierce") flight(from, find(target),"pierce");
       if (meta.id === "aegis") core.getAliveActiveParty(next).forEach(m=>flight(from,find(m.id),"aegis"));
-      if (meta.id === "surge") flight(from,app.querySelector(".energy-glass"),"aegis");
       announce(`共鳴 · ${core.resonanceActions.find(c=>c.id===meta.id).name}`);
     }
     else if (!special && next.combatFlags.resonance === core.resonanceLimit && prev.combatFlags.resonance !== core.resonanceLimit) {
@@ -711,9 +688,26 @@
         Math.max(0,...received.map(hit=>meta.contacts?.get(hit.attackerUid)||0));
       const delay=meta.contact && (!foe || received.some(h=>h.source==="反擊") || entity.block>old.block) ?
         contactTime||meta.contact : (meta.strike || 0);
-      traceHealth(unit,old,entity,delay);
       const loss = received.reduce((sum,h)=>sum+h.loss,0);
-      const absorbed = received.reduce((sum,h)=>sum+h.absorbed,0);
+      // Enemies lunge at staggered times. Hits sharing the same contact stay
+      // together, but a second attacker gets its own number and HP notch.
+      const contacts = new Map();
+      for (const hit of received) {
+        const at = !reduced && !foe ? meta.contacts?.get(hit.attackerUid) ?? delay : delay;
+        if(!contacts.has(at))contacts.set(at,{delay:at,hits:[],loss:0,absorbed:0});
+        const group=contacts.get(at);
+        group.hits.push(hit);
+        group.loss+=hit.loss||0;
+        group.absorbed+=hit.absorbed||0;
+      }
+      const beats=Array.from(contacts.values()).sort((a,b)=>a.delay-b.delay);
+      if(!beats.length){
+        // Let a lunging swordsman return to the team before granting armour.
+        const home=meta.strike && before?.owner?.id===uid && !foe && entity.block>old.block;
+        beats.push({delay:home?delay+420:delay,hits:[],loss:0,absorbed:0});
+      }
+      const wounds=beats.filter(beat=>beat.loss>0);
+      hud.health(unit,old,entity,delay,old.hp-entity.hp===loss?wounds:[]);
       const phase = !old.phaseTwoTriggered && entity.phaseTwoTriggered;
       if (!reduced && foe && (loss || phase)) {
         const seal = app.querySelector(".boss-seal");
@@ -731,34 +725,38 @@
       const statuses = [["burn","燃燒","fire"],["poison","中毒","venom"],["weak","虛弱","hex"],["stun","封鎖","hex"]];
       const gained = statuses.find(([k])=>entity[k]>old[k]);
       const dot = received.find(h=>["燃燒","中毒","崩潰","反擊"].includes(h.source))?.source;
-      function contact() {
+      function contact({hits,loss,absorbed},last) {
         if (!unit.isConnected) return;
         if (dot === "反擊") flight(app.querySelector(".party-combat"),unit,"aegis");
-        const critical = loss >= 20 || phase || entity.hp === 0 || meta.action === "resonate";
+        const lethal=last && entity.hp===0;
+        const critical = loss >= 20 || phase || lethal || meta.action === "resonate";
         if (phase) announce("第二階段",entity.name);
         if (loss > 0) {
-          const pierce = received.some(h=>h.pierce);
+          const pierce = hits.some(h=>h.pierce);
           const word = phase ? "變身" : absorbed && !entity.block ? "破甲" : dot || (pierce ? "穿甲" : gained?.[1]) || "";
-          impactLabel(unit,`−${loss}`,"loss",word);
-          emit(unit, dot === "燃燒" ? "fire" : dot === "中毒" ? "venom" : !foe ? "hurt" : strikeStyle(before?.card,pierce),critical,entity.hp===0);
+          hud.impact(unit,`−${loss}`,"loss",word,critical);
+          emit(unit, dot === "燃燒" ? "fire" : dot === "中毒" ? "venom" : !foe ? "hurt" : strikeStyle(before?.card,pierce),critical,lethal);
           if(!reduced) unit.classList.add(critical ? "heavy-hit" : "hit");
-        } else if (absorbed || received.some(h=>h.evade)) {
+        } else if (absorbed || hits.some(h=>h.evade)) {
           emit(unit,"guard");
-          impactLabel(unit,absorbed ? `格擋 ${absorbed}` : "閃避","shield");
+          hud.impact(unit,absorbed ? `格擋 ${absorbed}` : "閃避","shield");
         } else if (gained) {
           emit(unit,gained[2]);
-          impactLabel(unit,gained[1],"status");
+          hud.impact(unit,gained[1],"status");
         } else if (heal > 0 || guard > 0) {
           const hp = heal > 0;
-          impactLabel(unit,hp ? `+${heal}` : `護甲 +${guard}`,hp ? "healing" : "shield",hp && guard>0 ? `護甲 +${guard}` : "");
+          hud.impact(unit,`+${hp?heal:guard}`,hp ? "healing" : "shield",hp && guard>0 ? `護甲 +${guard}` : "");
           emit(unit,hp ? "heal" : "guard");
         } else if (entity.stress !== old.stress && !foe) {
           const diff = entity.stress-old.stress;
-          impactLabel(unit,`壓力 ${diff>0 ? "+" : ""}${diff}`,diff>0 ? "status" : "healing");
+          hud.impact(unit,`壓力 ${diff>0 ? "+" : ""}${diff}`,diff>0 ? "status" : "healing");
         }
       }
-      if (delay) setTimeout(contact,delay);
-      else contact();
+      beats.forEach((beat,i)=>{
+        const last=i===beats.length-1;
+        if(beat.delay)setTimeout(()=>contact(beat,last),beat.delay);
+        else contact(beat,last);
+      });
     }
   }
 

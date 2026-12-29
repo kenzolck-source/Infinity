@@ -28,6 +28,7 @@
 .cast-gallery button:hover {color:#ffda95;background:#ae853620}
 .cast-gallery [aria-pressed=true] {border-color:#a88245;background:linear-gradient(#68431a36,#cb98562b);color:#ffdc9d}
 .gallery-sizes {display:flex;gap:3px}
+.gallery-sizes .eyebrow {align-self:center;margin-right:10px}
 .gallery-sizes button {padding:4px 13px;border-radius:3px;font-size:14px}
 .cast-gallery [data-dismiss] {font-size:27px;color:#f5ddb1;width:39px;line-height:1}
 .actor-show {display:grid; grid-template-rows:minmax(0,1fr) auto;min-width:0; min-height:0}
