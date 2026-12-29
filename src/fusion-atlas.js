@@ -53,14 +53,17 @@
     const mutations = new Set(state.playerGrowth?.mutations);
     const family = [...new Set(stars.list.map(r=>r.family))];
     const entries = stars.list.map((r,i)=>{
-      const d=cap.describe(state,{...r,personalityId:pick.personalityId || cap.origin(state)?.id || "calm"});
+      const gear=state.equipmentInventory.find(t=>t.equipmentId===r.gearType && state.playerGrowth?.supportEquipmentIds?.includes(t.instanceId))
+        ||state.equipmentInventory.find(t=>t.equipmentId===r.gearType);
+      const upgraded=!!gear?.upgraded;
+      const d=cap.describe(state,{...r,upgraded,personalityId:pick.personalityId || cap.origin(state)?.id || "calm"});
       const ok=[cap.known(state,r.mentorId),mutations.has(r.mutationId),owned.has(r.gearType)];
       const tags = d.mutation.requiredTags.map(key=>core.customTagsById[key].name);
       const picture = r.mentorId==="zhang-jie" ? "./src/assets/lobby/zhang-jie-train.webp"
         : portraitIds.has(r.mentorId) ? "./src/assets/lobby/"+r.mentorId+".webp" : art.characterArt(r.mentorId);
       const labels=[d.mentorName,d.mutation.name,d.gearName];
       const search=[r.name,...labels,...tags,d.skill.category,d.recipe.trigger,r.text].join(" ").toLowerCase();
-      return {r,i,g:family.indexOf(r.family),d,ok,ready:ok.every(Boolean),tags,picture,labels,search};
+      return {r,i,g:family.indexOf(r.family),d,ok,ready:ok.every(Boolean),tags,picture,labels,search,upgraded};
     });
     const secret=t=>t.r.secret&&!found.has(t.r.id)&&!reveals.has(t.r.id);
     const title=t=>secret(t)?"隱藏星":t.r.name;
@@ -109,14 +112,20 @@
       const hidden=secret(t);
       const discovered=found.has(r.id);
       const badge=hidden ? "線索" : discovered ? "已發現" : r.secret ? "隱藏配方" : "傳奇異化";
-      const srcs=[t.picture,d.mutation.art,art.equipmentArt(r.gearType)];
+      const key=d.mutation.art?.match(/generated\/(.+)\.png$/)?.[1];
+      const srcs=[t.picture,(key&&global.MainGodArt?.path(key))||d.mutation.art,art.equipmentArt(r.gearType)];
       const ingredients=["傳授","變異","裝備"];
       info.style.setProperty("--ray",colours[t.g]);
       info.dataset.star=r.id;
-      info.innerHTML=`<div class="sky-art ${hidden?"sealed":""}">${hidden ?
-         '<span aria-hidden="true" class="sky-seal">?</span>' : '<img src="'+h(t.picture)+'" alt="">'}
-        <div class="sky-number"><b>${h(r.family)}</b>　✦ ${r.id} <span>${badge}</span></div>
-        <h3 aria-live="polite">${h(title(t))}</h3>
+      info.innerHTML=`<div class="sky-art ${hidden?"sealed":"sky-print"}">${hidden ?
+         '<span aria-hidden="true" class="sky-seal">?</span>' : `<img src="${h(art.signatureArt(d.mentor.signatureCardId))}" alt="">
+          <button class="sky-card" data-sky="inspect" aria-label="放大牌面，${h(title(t))}">${global.MainGodLegend.print(d,art,{upgraded:t.upgraded})}</button>`}
+        <div class="sky-headline">
+          <div class="sky-number"><b>${h(r.family)}</b>　✦ ${r.id} <span>${badge}</span></div>
+          <h3 aria-live="polite">${h(title(t))}</h3>
+          ${hidden?"":`<div class="sky-lineage">${h(d.mentorName)} ・ ${h(d.technique)}</div>
+            <button class="sky-enlarge" data-sky="inspect" type="button">放大牌面 ＋</button>`}
+        </div>
       </div>
       <div class="sky-scroll" tabindex="0">
         ${hidden?`<blockquote>${h(r.hint)}</blockquote><p>正式遠征打出這張傳奇牌，星圖就會留下紀錄。揭開線索或試打都不會計入收集。</p>`:
@@ -236,6 +245,7 @@
         return groupBy(-1);
       }
       if (!selected) return;
+      if (sky==="inspect" && !secret(selected)) return global.MainGodLegend.inspect(selected.d,art,2,selected.upgraded);
       if (sky==="reveal") {
         reveals.add(selected.r.id);cue();paint();
         q('[data-sky="try"]')?.focus({preventScroll:true});
@@ -247,6 +257,7 @@
         if (sky==="try") root.querySelector('[data-cap-open="trial"]')?.click();
       }
     };
+    global.MainGodLegend.bind(ui);
     document.body.append(ui);
     ui.showModal();
     paint();

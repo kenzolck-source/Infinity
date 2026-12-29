@@ -13,7 +13,7 @@
     dialog.className="cast-gallery";
     dialog.setAttribute("aria-labelledby","gallery-title");
     dialog.innerHTML=`
-      <header><div><span class="eyebrow">演練場</span><h2 id="gallery-title">角色動作</h2></div>
+      <header><div><span class="eyebrow">主神空間</span><h2 id="gallery-title">角色動作</h2></div>
         <div class="gallery-sizes" role="group" aria-label="戰鬥角色比例" title="同步套用到戰鬥和整備大廳">
           <span class="eyebrow">戰鬥比例</span>
           <button data-ratio="2.5" aria-pressed="${ratio==="2.5"}">2.5 頭身</button>

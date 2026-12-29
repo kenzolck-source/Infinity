@@ -55,8 +55,11 @@
 .trace-done {stroke:#43b4c6; stroke-width:1.6; opacity:.6}
 .trace-ahead {stroke:#b2deff25; stroke-width:1.5; stroke-dasharray:5 8}
 .trace-ahead.lit {stroke:var(--trace); opacity:.9; stroke-dasharray:7 5}
-.trace-option {stroke:#f4fdfebe; stroke-width:2.3; stroke-dasharray:3 6}
-.trace-option.lit {stroke:var(--spark); stroke-width:3; stroke-dasharray:16 6; filter:drop-shadow(0 0 5px #4eefff)}
+.trace-option-shadow {stroke:#070816;stroke-width:5;opacity:.6}
+.trace-option-shadow.lit {stroke:#0396a2;stroke-width:8;opacity:.55;filter:drop-shadow(0 0 5px #4eefff)}
+.trace-option {stroke:#f4fdfebe;stroke-width:2.3;stroke-dasharray:3 6}
+.trace-option.lit {stroke:var(--spark);stroke-width:4;stroke-dasharray:none}
+.trace-option-core.lit {stroke:#fff;stroke-width:2;stroke-dasharray:14 42}
 .watch-lines .trace-touch {stroke:transparent; pointer-events:stroke; stroke-width:24; cursor:pointer}
 .watch-dot {position:absolute; width:8px; aspect-ratio:1; margin:-4px; rotate:45deg; background:#1b2d40; border:1px solid #c0e8ffab}
 .watch-dot.lit,.watch-dot.visited {background:var(--trace); box-shadow:0 0 10px #44eaff}
@@ -110,12 +113,20 @@
 }
 
 /* Poster and evidence share a fixed action, so an inspection can never trigger a move. */
-.watch-report {display:grid; position:relative; min-width:0; isolation:isolate; --action:clamp(53px,7.4svh,82px)}
-.watch-report::before,.watch-report::after {
-  content:""; position:absolute; inset:0 0 0 -9%; background:var(--signal);
+.watch-report {
+  display:grid;position:relative;min-width:0;isolation:isolate;--action:clamp(53px,7.4svh,82px);
+  --bolt:polygon(19% 0,100% 0,100% 100%,1% 100%,12% 60%,3% 65%,15% 32%,7% 37%);
 }
-.watch-report::before,.watch-target {clip-path:polygon(14% 0,100% 0,100% 100%,0 100%)}
-.watch-report::after {z-index:-1; left:-12%; bottom:50%; clip-path:polygon(20% 0,21% 0,4% 100%); background:var(--paper)}
+.watch-break {
+  position:absolute;inset:0 0 0 -7.8%;pointer-events:none;z-index:1;
+  --stroke:clamp(6px,.81vw,15px);
+}
+.watch-break svg {width:100%;height:100%;display:block;fill:none;overflow:visible;stroke-miterlimit:4}
+.watch-break svg:last-child {display:none}
+.watch-break .bolt-ink {stroke:var(--pitch);stroke-width:calc(var(--stroke) + 9px)}
+.watch-break .bolt-paper {stroke:var(--paper);stroke-width:calc(var(--stroke) + 4px)}
+.watch-break .bolt-spark {stroke:var(--signal);stroke-width:var(--stroke)}
+.watch-target {clip-path:var(--bolt)}
 .watch-target {
   position:relative; margin-left:-7.8%; display:flex; flex-direction:column-reverse;
   justify-content:space-between; background:var(--pitch); min-width:0;
@@ -132,7 +143,11 @@
 .watch-details {position:relative; z-index:1; padding:0 var(--pad) calc(var(--pad)*1.8 + var(--action)) 14%}
 .watch-category {font-weight:900; display:flex; gap:10px; align-items:center; font-size:clamp(13px,1.1vw,18px)}
 .watch-category b {background:var(--signal); color:#fff; transform:skew(-9deg); padding:2px 10px; font-weight:900}
-.watch-details h3 {font-size:clamp(28px,3.15vw,60px); font-weight:1000; letter-spacing:.04em; line-height:1.16; padding:.18em 0; transform:skew(-7deg); text-shadow:2px 3px #030406}
+.watch-details h3 {
+  font-size:clamp(28px,3.15vw,60px);font-weight:1000;letter-spacing:.04em;line-height:1.16;
+  padding:.23em 0 .3em;transform:skew(-8deg);transform-origin:left center;
+  -webkit-text-stroke:.1em var(--pitch);paint-order:stroke;text-shadow:1px 2px var(--pitch),2px 3px var(--signal);
+}
 .watch-details h3.long {font-size:clamp(20px,1.88vw,32px)}
 .watch-contact,.watch-terms {font-size:clamp(14px,1.15vw,19px); font-weight:650; line-height:1.55}
 .watch-details .watch-terms {display:flex; align-items:center; gap:8px; margin-top:.52em; color:var(--spark)}
@@ -140,13 +155,15 @@
 .watch-clue summary {
   list-style:none; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; margin-left:auto;
   min-height:42px; width:max-content; padding:4px 13px; background:#0a0e17e8; color:var(--paper);
-  font-size:clamp(13px,1.1vw,17px); font-weight:900; transform:skew(-7deg); border:1px solid #fff9;
+  font-size:clamp(13px,1.1vw,17px);font-weight:900;transform:skew(-7deg);border:1px solid #78efed;
+  box-shadow:3px 3px var(--spark);
 }
 .watch-clue summary::-webkit-details-marker {display:none}
 .watch-clue summary b {font-weight:700}
 .watch-clue summary .sigil:first-child {color:var(--spark); width:1.55em; height:1.55em}
 .watch-clue summary::after {border-color:currentColor}
-.watch-clue summary:hover,.watch-clue[open] summary {border-color:var(--spark); color:var(--spark)}
+.watch-clue summary:hover,.watch-clue[open] summary {border-color:var(--spark);color:var(--pitch);background:var(--spark);box-shadow:3px 3px var(--paper)}
+.watch-clue:is([open],:hover) summary .sigil:first-child {color:currentColor}
 .watch-clue>div {position:relative; margin-top:10px; padding:12px; width:100%; background:#090c14f7; border-left:4px solid var(--spark); box-shadow:0 6px 36px #0008}
 .watch-clue h4 {color:var(--spark); font-size:clamp(16px,1.3vw,22px); font-weight:850}
 .watch-clue p {font-size:clamp(14px,1.12vw,18px); margin-top:.4em; line-height:1.7}
@@ -173,6 +190,52 @@
 .final .watch-end {background:var(--signal); font-size:17px; transform:translate(-50%,-50%) skew(-8deg)}
 .final .watch-portrait {height:84%; filter:brightness(1.4) contrast(1.09)}
 
+/* The living squad and their current terms remain alongside the decision. */
+.route-print .run-power-strip {justify-content:flex-start}
+.route-print .run-power-strip span {
+  display:inline-flex;align-items:center;gap:.7em;background:#1a1d28;color:var(--paper);
+  padding:6px 13px;border:0;border-radius:0;border-left:4px solid var(--signal);
+  font:650 clamp(13px,1.03vw,18px)/1.4 var(--print);
+}
+.route-print .run-power-strip b {white-space:nowrap;color:var(--spark)}
+.route-print>.panel {background:none;padding:7px 0 0;border:0;border-radius:0;box-shadow:none}
+.route-print>.panel .section-heading {margin:0 0 15px}
+.route-print>.panel .section-heading h2 {
+  padding:1px 15px;background:var(--paper);color:var(--pitch);
+  font:950 clamp(18px,1.37vw,26px)/1.4 var(--print);transform:skew(-8deg) rotate(-1deg);
+  box-shadow:4px 4px 0 var(--signal);
+}
+.route-print .run-party-grid {grid-template-columns:repeat(auto-fit,minmax(218px,1fr))}
+.route-print .run-party-grid article {
+  position:relative;isolation:isolate;grid-template-columns:30% minmax(0,1fr);padding:0 5% 0 0;
+  gap:4px 6%;border:none;border-radius:0;color:var(--paper);background:#191c27;
+  clip-path:polygon(4% 0,100% 0,100% 89%,96% 100%,0 100%);
+}
+.route-print .run-party-grid article::before {
+  content:"";position:absolute;z-index:-1;inset:0;background:var(--signal);
+  clip-path:polygon(20% 0,33% 0,23% 100%,0 100%);
+}
+.route-print .run-party-grid article>div:nth-child(2) {padding-top:7px;overflow-wrap:anywhere;line-height:1.24}
+.route-print .run-party-grid article>div:nth-child(2) strong {font:950 clamp(16px,1.22vw,22px)/1.22 var(--print);color:var(--paper)}
+.route-print .run-party-art {
+  width:110%;height:100%;min-height:108px;max-height:150px;object-position:50% 22%;filter:brightness(1.22);
+  clip-path:polygon(0 0,93% 0,63% 100%,0 100%);
+}
+.route-print .run-party-grid .meter {gap:3px}
+.route-print .run-party-grid .meter:last-child {padding-bottom:9px}
+.route-print .run-party-grid .meter-label {color:#dadbe2;font:700 clamp(12px,1vw,17px)/1.2 var(--print)}
+.route-print .meter-label strong {color:var(--paper);font-variant-numeric:tabular-nums}
+.route-print .meter-track {border-radius:0;transform:skew(-16deg);height:6px;background:#353749}
+.route-print .meter.hp .meter-track span {background:var(--spark)}
+.route-print .meter.stress .meter-track span {background:#ff3951}
+@media(max-width:750px) {
+  .route-print .run-party-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .route-print .run-party-grid article>div:nth-child(2) strong {font-size:14px}
+  .route-print .run-party-grid .meter-label {font-size:11px;gap:2px}
+  .route-print .run-party-grid article {padding-right:6%}
+  .route-print .run-party-art {min-height:94px}
+}
+
 @media (max-width:1020px) {
   .watch-route {--pad:17px; --mark-size:34px; grid-template-columns:minmax(0,1fr) 42%}
   .watch-label {font-size:12px}
@@ -197,10 +260,14 @@
   .watch-pin {width:33%}
   .watch-label b {margin-right:3px; padding:4px 3px}
   .watch-sealed {font-size:11px}
-  .watch-report {--action:46px; min-height:clamp(260px,36svh,375px)}
-  .watch-report::before,.watch-target {inset:0; clip-path:polygon(0 5%,100% 0,100% 100%,0 100%)}
-  .watch-report::after {display:none}
-  .watch-target {margin:4px 0 0; display:grid; justify-content:stretch}
+  .watch-report {
+    --action:46px;min-height:clamp(260px,36svh,375px);
+    --bolt:polygon(0 6%,39% 1%,33% 6%,69% 0,65% 4%,100% 0,100% 100%,0 100%);
+  }
+  .watch-break {inset:0;--stroke:5px}
+  .watch-break svg:first-child {display:none}
+  .watch-break svg:last-child {display:block}
+  .watch-target {inset:0;margin:0;display:grid;justify-content:stretch}
   .watch-portrait,.final .watch-portrait {width:66%; height:100%; object-position:50% 43%}
   .watch-target::after {background:linear-gradient(90deg,#090a1011,#090a1088 38%,#090a10ed 60%,var(--pitch)),linear-gradient(0deg,#090a10 6%,transparent 44%)}
   .watch-details {grid-area:1/1; align-self:end; padding:60px var(--pad) calc(var(--action) + var(--pad)*1.8) 40%; text-shadow:0 1px 4px #000}
@@ -210,7 +277,7 @@
   .watch-details .watch-terms {gap:4px; margin-top:5px}
   .watch-category {font-size:12px; gap:6px}
   .watch-category b {padding:1px 6px}
-  .watch-clue {grid-area:1/1; margin:12px var(--pad) calc(var(--action) + var(--pad)*1.9); align-self:start}
+  .watch-clue {grid-area:1/1; margin:19px var(--pad) calc(var(--action) + var(--pad)*1.9); align-self:start}
   .watch-clue summary {font-size:12px; min-height:38px}
   .watch-clue>div {margin-top:4px; padding:7px 9px}
   .watch-clue h4 {line-height:1.35}
@@ -231,7 +298,7 @@
   .watch-report {--action:42px; min-height:222px}
   .watch-details {padding-top:52px; padding-bottom:calc(var(--action) + var(--pad)*1.7)}
   .watch-details h3 {font-size:21px}
-  .watch-clue {margin-top:9px}
+  .watch-clue {margin-top:13px}
   .watch-clue summary {min-height:34px}
 }
 @media (min-width:621px) and (max-height:520px) {
@@ -263,15 +330,19 @@
   :root:not([data-motion="reduced"]) .watch-portrait {animation:watchReveal .36s ease-out}
   :root:not([data-motion="reduced"]) .watch-details,
   :root:not([data-motion="reduced"]) .watch-clue[open]>div {animation:watchRead .24s ease-out}
-  :root:not([data-motion="reduced"]) .trace-option.lit {animation:watchTrace 1.6s linear infinite}
+  :root:not([data-motion="reduced"]) .trace-option-core.lit {animation:watchTrace .65s linear infinite}
+  :root:not([data-motion="reduced"]) .trace-ahead.lit {animation:watchSignal .6s linear infinite}
+  :root:not([data-motion="reduced"]) .watch-report.is-switching .bolt-spark {animation:watchBreak .32s ease-out}
   :root:not([data-motion="reduced"]) .watch-pin[aria-pressed="true"] .watch-mark::before {animation:watchPulse 1.5s ease-in-out infinite alternate}
   :root:not([data-motion="reduced"]) .watch-redkey,
   :root:not([data-motion="reduced"]) .watch-glint {animation:watchBeacon 1.06s ease-in-out infinite alternate}
   :root:not([data-motion="reduced"]) .watch-wave {transform-origin:center; animation:watchWave .5s ease-in-out infinite alternate}
 }
+@keyframes watchSignal {to {stroke-dashoffset:-12}}
+@keyframes watchBreak {from {stroke:var(--spark)} to {stroke:var(--signal)}}
 @keyframes watchWave {to {transform:scaleY(.2)}}
 @keyframes watchBeacon {to {filter:brightness(1.55) drop-shadow(0 0 5px currentColor)}}
 @keyframes watchReveal {from {opacity:.55; clip-path:polygon(0 0,15% 0,0 100%,0 100%)} to {opacity:1; clip-path:polygon(0 0,124% 0,100% 100%,0 100%)}}
 @keyframes watchRead {from {opacity:.25; transform:translateX(15px)}}
-@keyframes watchTrace {to {stroke-dashoffset:-44}}
+@keyframes watchTrace {to {stroke-dashoffset:-56}}
 @keyframes watchPulse {to {transform:scale(1.12); opacity:.65}}

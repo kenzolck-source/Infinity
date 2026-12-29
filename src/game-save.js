@@ -221,7 +221,7 @@
   }
 
   function markup() {
-    return `<section class="save-transfer" aria-labelledby="save-transfer-title">
+    return `${global.MainGodCloudView?.entry() || ""}<section class="save-transfer" aria-labelledby="save-transfer-title">
       <h3 id="save-transfer-title">存檔備份 <small>JSON</small></h3>
       <div class="save-tools">
         <label>匯出範圍<select data-save-range></select></label>
@@ -229,7 +229,7 @@
         <button type="button" data-save-pick>選檔匯入</button>
         <input type="file" data-save-import hidden accept=".json,application/json" aria-label="選擇 JSON 備份">
       </div>
-      <p>進度只存於此瀏覽器。換手機或加入主畫面前，請先下載備份。新入口若沒有進度，可選檔匯入，每次還原一個欄位。</p>
+      <p>備份只含遊戲進度，不含雲端連接資料。還原時每次匯入一個欄位。</p>
       <div class="save-check" hidden>
         <div class="save-pair">
           <label>備份來源<select data-save-source></select><span data-save-preview></span></label>
@@ -429,5 +429,5 @@
     };
   }
 
-  global.MainGodSave = {key, read, pack, unpack, write, markup, mount};
+  global.MainGodSave = {key, read, pack, unpack, write, markup, mount, download};
 })(typeof window !== "undefined" ? window : globalThis);

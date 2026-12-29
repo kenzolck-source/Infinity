@@ -797,12 +797,26 @@
   function countUp(el, from, to) {
     if (!el || reduced || !Number.isFinite(from) || !Number.isFinite(to) || from === to) return;
     const start = performance.now();
-    el.textContent = from;
+    const token=el.closest(".prize");
+    const format=n=>token?n.toLocaleString("en-US"):String(n);
+    el.textContent = format(from);
     el.classList.add("counting");
+    if (token) {
+      token.classList.add(to>from?"prize-gain":"prize-spend");
+      const delta=document.createElement("i");
+      delta.className="prize-delta";
+      delta.setAttribute("aria-hidden","true");
+      delta.textContent=(to>from?"+":"−")+format(Math.abs(to-from));
+      token.append(delta);
+      setTimeout(()=>{
+        token.classList.remove("prize-gain","prize-spend");
+        delta.remove();
+      },1200);
+    }
     const tick = now => {
       if (!el.isConnected) return;
       const t = reduced ? 1 : Math.min(1,Math.max(0,now-start)/560);
-      el.textContent = Math.round(from + (to-from)*(1-(1-t)**3));
+      el.textContent = format(Math.round(from + (to-from)*(1-(1-t)**3)));
       if (t < 1) requestAnimationFrame(tick);
       else el.classList.remove("counting");
     };

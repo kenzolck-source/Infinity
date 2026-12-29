@@ -108,7 +108,7 @@ dialog.fusion-atlas {
   box-shadow:0 15px 30px #02040a70,inset 0 0 43px #cab37b06
 }
 .sky-art {isolation:isolate;position:relative;overflow:hidden;background:radial-gradient(ellipse at 65% 46%,color-mix(in srgb,var(--ray) 28%,#0e1117),#060b16 82%)}
-.sky-art img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;z-index:-2}
+.sky-art>img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%;z-index:-2}
 .sky-art:before {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#090e19 0%,#090e19bd 11%,transparent 53%),linear-gradient(152deg,#040819eb,transparent 45%);z-index:-1}
 .sky-seal {position:absolute;left:57%;top:48%;translate:-50% -50%;color:var(--ray);font:italic 900 clamp(70px,15dvh,215px)/1 Georgia;text-shadow:0 0 40px var(--ray)}
 .sky-seal:before,.sky-seal:after {content:"";position:absolute;inset:5% -44%;border:1px solid var(--ray);rotate:45deg;opacity:.55}
@@ -193,7 +193,7 @@ html[data-motion=full] .sky-core:before {animation:sky-revolve 36s linear infini
  .sky-tools label svg {width:14px}
  .sky-legends {font-size:11px;padding:4px 0 1px;justify-content:space-between;gap:4px}
  .sky-info {margin:7px 0 0;grid-template-rows:minmax(60px,25%) minmax(0,1fr) auto}
- .sky-info .sky-art img {object-position:50% 23%}
+ .sky-info .sky-art>img {object-position:50% 23%}
  .sky-art h3 {font-size:clamp(20px,5.8vw,28px);bottom:6px;left:4%}
  .sky-number {font-size:12px;top:6px;left:4%}
  .sky-number b {font-size:15px}
@@ -225,4 +225,44 @@ html[data-motion=full] .sky-core:before {animation:sky-revolve 36s linear infini
 @media(max-height:510px) and (orientation:landscape){
  .sky-tools label svg {display:none}
  .sky-tools input::placeholder {font-size:12px}
+}
+
+/* Focusing a star shows its actual card. Hidden stars keep only the clue. */
+.sky-info:has(.sky-print) {grid-template-rows:min(44%,38dvh) minmax(0,1fr) auto}
+.sky-info .sky-print {
+  container-type:size;display:grid;grid-template-columns:46% 1fr;align-items:center;gap:2%;padding:0 3%;
+}
+.sky-print>img {opacity:.43}
+.sky-print::before {
+  background:linear-gradient(100deg,transparent,#070d19c9 56%,#080e1ada),
+    linear-gradient(transparent 55%,#090e19);
+}
+.sky-print .sky-card {
+  display:block;justify-self:center;width:min(100%,63cqh);overflow:visible;
+  cursor:zoom-in;transform-origin:bottom center;
+}
+.sky-print .sky-number {
+  position:static;display:block;font-size:clamp(12px,3.1cqw,17px);line-height:1.3;
+}
+.sky-print .sky-number b {font-size:1.1em}
+.sky-print .sky-number span {display:table;padding:2px 5px;margin:8px 0 0;font-size:.88em}
+.sky-print h3 {position:static;font-size:clamp(20px,7.3cqw,48px);line-height:1.23;margin:3cqw 0 1.5cqw;text-wrap:balance}
+.sky-print .sky-lineage {font-size:clamp(12px,3.2cqw,20px);color:var(--sky-fog)}
+.sky-print .sky-enlarge {color:var(--sky-gold);border-bottom:1px solid #efd18d66;padding:.6em 0;margin-top:2cqw;font-size:clamp(13px,3.15cqw,19px)}
+@media(max-height:620px) and (orientation:landscape) {
+  .sky-info:has(.sky-print) {grid-template-rows:min(39%,33dvh) minmax(0,1fr) auto}
+}
+@container (height < 218px) {
+  .sky-print .sky-number span {margin:0 0 0 7px;display:inline;font-size:11px}
+  .sky-print .sky-number {font-size:12px}
+  .sky-print h3 {margin:.34em 0 .1em;font-size:clamp(19px,6.2cqw,30px)}
+  .sky-print .sky-enlarge {margin:0;padding:.44em 0;font-size:12px}
+}
+@container (height < 155px) {
+  .sky-print .sky-lineage {display:none}
+  .sky-print h3 {font-size:clamp(18px,5.2cqw,23px);margin:.26em 0 .1em}
+}
+@container (height < 101px) {
+  .sky-print .sky-enlarge {padding:.18em 0;font-size:12px}
+  .sky-print .sky-number span {display:none}
 }

@@ -122,30 +122,11 @@
 .cap-tabs button { padding:7px 0;flex:1;font-size:.94em;min-height:34px;border-bottom:2px solid transparent;color:var(--hint) }
 .cap-tabs button[aria-pressed="true"] { color:var(--gold);border-color:var(--gold);background:linear-gradient(transparent,#d7ae4233) }
 .cap-preview .cap-face {
-  display:block;border:2px solid #eccf89;outline:1px solid #735b38;outline-offset:3px;
-  position:relative;width:min(94%,max(236px,calc(var(--sky)*.61)));aspect-ratio:.735;
-  color:#fff;box-shadow:0 0 0 2px #040712,0 12px 38px #000d,0 0 36px color-mix(in srgb,var(--glow) 14%,transparent);
-  background:#0d1221;text-align:left;overflow:hidden;isolation:isolate;border-radius:10px;margin-top:7px;
-  animation:cap-in .42s ease-out both;
+  display:block;position:relative;width:min(97%,max(224px,calc(var(--sky)*.55)));
+  overflow:visible;isolation:isolate;animation:cap-in .42s ease-out both;
 }
-.cap-foil-art,.cap-face::before,.cap-face::after { position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2 }
-.cap-face::before { content:"";z-index:-1;background:linear-gradient(transparent 23%,#03081550 45%,#05080fec 70%,#060610) }
-.cap-face::after { content:"";z-index:1;background:linear-gradient(124deg,transparent 38%,#fff8c865 46%,#94ebff42 49%,transparent 58%);mix-blend-mode:screen;translate:-140% 0;transition:translate .6s }
-.cap-face:hover::after { translate:115% 0 }
-.cap-foil-edge { position:absolute;inset:6px;pointer-events:none;border:1px solid #ffdf8370;border-radius:5px;background:linear-gradient(135deg,#fbd884 0 3%,transparent 3% 97%,#fbd884 97%) }
-.cap-foil-edge::before,.cap-foil-edge::after { content:"";position:absolute;width:10px;height:10px;background:#fff0ad;rotate:45deg;top:49%;left:-5px;box-shadow:0 0 6px #ffca7466 }
-.cap-foil-edge::after { left:auto;right:-5px }
-.cap-cost { position:absolute;top:4%;left:6%;width:18%;aspect-ratio:1;display:grid;place-items:center;
-  font:bold italic clamp(23px,2vw,43px)/1 Georgia,serif;border:1px solid #fff2bf;border-radius:50%;
-  background:radial-gradient(circle at 48% 18%,#22527d,#07122b 70%);box-shadow:0 0 0 2px #352516,0 0 0 3px #a08249,0 3px 10px #000 }
-.cap-face-tag { position:absolute;top:6%;right:0;background:#0d1018ed;color:#ffe19b;padding:.3em .9em .3em 1.2em;clip-path:polygon(10% 0,100% 0,100% 100%,0 100%);font-weight:bold;font-size:.87em;letter-spacing:.1em }
-.cap-face-copy { position:absolute;bottom:6.3%;left:8%;right:8%;text-shadow:0 1px 3px #000,0 0 7px #000;line-height:1.45 }
-.cap-face-copy small { color:var(--gold);font-size:.85em }
-.cap-face-copy strong { display:block;font:900 clamp(19px,1.68vw,33px)/1.32 var(--cap-serif);margin:.12em 0 .28em;color:white }
-.cap-face-copy>span { display:block;font-size:clamp(12px,.985vw,18px) }
-.cap-face-copy em { display:block;color:#ffb197;font:700 .92em var(--cap-face);margin-top:.32em }
-.cap-face.cap-tier-2 { border-color:#ffe4a6;box-shadow:0 0 0 2px #040712,0 12px 36px #000e,0 0 26px #ffc55554 }
-.cap-tier-2 .cap-face-tag { background:linear-gradient(110deg,#866542,#ffedbd 67%);color:#19111b }
+.cap-face-note {max-width:330px;text-align:center;color:#dce2ee;text-wrap:balance;line-height:1.48;font-size:clamp(13px,.95vw,17px)}
+.cap-face-note em {color:#ffbd9e;font-style:normal;display:block;margin-top:3px}
 .cap-preview .cap-more { color:var(--gold);font-size:.91em;padding:5px 15px;letter-spacing:.12em }
 .cap-actionbar { position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid #edd6984f;padding:13px 2%;background:#060910ec }
 .cap-actions,.cap-examples { display:flex;gap:7px;align-items:stretch;flex-wrap:wrap }
@@ -184,7 +165,7 @@ body:has(.cap-dialog[open]) { overflow:hidden }
 }
 .cap-dialog .cap-search::placeholder { color:#a6b0c0 }
 .cap-options { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:52svh;overflow-y:auto;overscroll-behavior:contain }
-.cap-options .cap-choice,.cap-dialog .cap-compare>div {
+.cap-options .cap-choice {
   display:grid;grid-template-columns:74px minmax(0,1fr);align-items:center;gap:14px;border:1px solid #314359;
   background:#121a28;color:#e8efff;text-align:left;padding:9px;font-size:.97em;
 }
@@ -192,15 +173,31 @@ body:has(.cap-dialog[open]) { overflow:hidden }
 .cap-options:not(:has(.cap-choice:not([hidden])))::after { content:"找不到相符的項目";color:#ffdf97;padding:1em }
 .cap-options .cap-choice[aria-pressed=true],.cap-options .cap-choice:hover { border-color:#ffe097;background:linear-gradient(115deg,#43381f99,#242531) }
 .cap-options .cap-choice:focus-visible { outline-offset:-2px }
-.cap-options .cap-choice img,.cap-compare img { display:block;width:74px;height:88px;object-fit:cover;object-position:50% 12%;background:#11192a }
+.cap-options .cap-choice img { display:block;width:74px;height:88px;object-fit:cover;object-position:50% 12%;background:#11192a }
 .cap-choice b,.cap-compare b { display:block;color:var(--bone);font-size:1.08em;margin-bottom:1px }
 .cap-choice small,.cap-compare small { display:block;color:var(--gold);font-size:.88em;margin-bottom:4px }
 .cap-choice .cap-note { display:block;font-size:.92em;color:#c0cee0 }
 .cap-dialog .cap-link { margin:14px 0 0 auto }
-.cap-dialog .cap-compare>div { grid-template-columns:62px minmax(0,1fr);background:#101a29;border-width:1px 0 0;padding:10px 14px }
-.cap-dialog .cap-compare { border-bottom:1px solid #314359;margin:10px 0 }
-.cap-compare img { width:62px;height:68px }
-.cap-compare>div:nth-child(3):last-child { background:linear-gradient(105deg,#37261ab0,#181e2c);border-color:#ffe09766 }
+.cap-dialog[data-kind="origin"] {width:min(1080px,96vw)}
+.cap-dialog .cap-compare {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2%;
+  padding-bottom:16px;border-bottom:1px solid #314359;margin:10px 0;
+}
+.cap-compare article {
+  display:grid;align-content:start;align-items:start;gap:12px;min-width:0;padding:min(1.2vw,14px);
+  background:linear-gradient(152deg,#27466c70,transparent 78%);border-top:1px solid #77abc355;
+}
+.cap-compare article:last-child {background:linear-gradient(148deg,#c6903540,transparent 78%);border-color:#fdd460}
+.cap-compare article>div {line-height:1.55;font-size:clamp(13px,1vw,17px)}
+.cap-compare article>button {
+  display:block;width:min(100%,28dvh,280px);min-width:min(100%,130px);justify-self:center;position:relative;
+  cursor:zoom-in;overflow:visible;
+}
+.cap-compare article>button::after {
+  content:"";position:absolute;right:8%;bottom:11%;width:14px;height:14px;
+  background:center /contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='%23fff9e6' stroke-width='2'%3E%3Ccircle cx='9' cy='9' r='7'/%3E%3Cpath d='M9 5v8M5 9h8m2 6 6 6'/%3E%3C/svg%3E");
+  filter:drop-shadow(0 1px 3px #000);
+}
 .cap-dialog .cap-select { display:block;margin:12px 0 }
 .cap-dialog .cap-select select { display:block;margin-top:7px }
 .cap-target { position:relative;display:grid;grid-template-columns:108px minmax(0,1fr) auto;align-items:center;gap:14px;background:#030711a6;padding-right:15px }
@@ -214,22 +211,33 @@ body:has(.cap-dialog[open]) { overflow:hidden }
 .cap-health { margin:5px 0;background:#5f2b35;height:6px }
 .cap-health i { display:block;height:100%;background:linear-gradient(90deg,#e3544b,#ffb876) }
 .cap-dialog .cap-guide { color:var(--gold);margin:12px 0;text-align:center;font-size:1.1em;font-weight:bold }
-.cap-sequence { display:flex;justify-content:center;gap:15px }
+.cap-sequence {display:flex;justify-content:center;gap:15px;margin-top:6px}
 .cap-sequence button {
-  flex:0 1 165px;aspect-ratio:.9;position:relative;isolation:isolate;
-  overflow:hidden;border-radius:5px;border:1px solid #fff2a0;box-shadow:0 0 24px #dcb25145;
-  display:flex;align-items:flex-end;justify-content:center;color:white;
+  flex:0 1 min(23dvh,188px);display:grid;justify-items:stretch;gap:6px;
+  min-width:0;overflow:visible;position:relative;
 }
-.cap-sequence button:disabled { cursor:default;filter:grayscale(.48);border-color:#a7c5dc66;opacity:.72;box-shadow:none }
-.cap-sequence button.done { filter:grayscale(.9);opacity:.52 }
-.cap-sequence button.flipped:enabled { animation:cap-flip .6s cubic-bezier(.1,.7,.3,1);border:2px solid #ebcd87;box-shadow:0 0 30px #ffaf5377 }
-.cap-sequence button span { padding:36px 4px 10px;width:100%;background:linear-gradient(transparent,#070910d9 42%,#0a0d17) }
-.cap-sequence b,.cap-sequence small { display:block }
-.cap-sequence small { color:var(--gold) }
-.cap-sequence button img { position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover }
+.cap-sequence button:disabled {cursor:default;filter:grayscale(.55);opacity:.7}
+.cap-sequence button.done {filter:grayscale(.9);opacity:.52}
+.cap-sequence button.flipped:enabled {animation:cap-flip .6s cubic-bezier(.1,.7,.3,1)}
+.cap-sequence button:enabled .ly-card {filter:drop-shadow(0 0 8px #93dcfc66)}
+.cap-sequence button.flipped:enabled .ly-card {filter:drop-shadow(0 0 10px #ffbc5d88)}
+.cap-sequence small {color:#b1c5dc;line-height:1.2;font-weight:bold;padding:7px 0;font-size:.93em}
+.cap-sequence button:enabled small {
+  color:#170f14;background:linear-gradient(115deg,#c99649,#ffedb0,#c99649);
+  clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);
+}
 .cap-report { color:#e1eafa;font-size:.98em;margin-top:15px;background:#0307119f;padding:10px 14px;border-left:3px solid #947547 }
 .cap-report strong { display:block;color:#9cdec6;margin-top:5px }
-.cap-face-copy>span { text-wrap:balance }
+.cap-dialog .cap-report.cap-impact {
+  position:relative;isolation:isolate;overflow:hidden;display:grid;align-content:center;
+  padding-left:22%;min-height:84px;border-color:#f3be67;background:linear-gradient(120deg,#49222d66,#181527);
+}
+.cap-impact img {
+  position:absolute;z-index:-1;inset:0;width:24%;height:100%;object-fit:cover;object-position:50% 20%;
+  mask-image:linear-gradient(98deg,#000 65%,transparent);animation:cap-strike .4s ease-out;
+}
+.cap-dialog .cap-impact strong {color:#ffe2a1;font-size:1.08em}
+@keyframes cap-strike {from {filter:brightness(2);translate:-30% 0}to{translate:0 0}}
 .cap-actions .cap-primary,.cap-mentor-copy .cap-change,.cap-examples button { min-height:44px }
 
 /* Reserve the combat header for a single, compact callout. */
@@ -265,7 +273,6 @@ body:has(.cap-dialog[open]) { overflow:hidden }
   .cap-stage { grid-template-columns:27fr 45fr 28fr;min-height:435px }
   .cap-mentor-copy .cap-change { gap:6px;padding:9px }
   .cap-plate b { max-width:31cqw }
-  .cap-face-copy { left:7%;right:7%;bottom:6% }
   .cap-preview { padding-right:7%;gap:7px }
   .combat-status-bar .captain-call { position:absolute;top:100%;left:0;z-index:3;padding:2px 9px;color:#ffe6a4;background:#040913c0;max-width:100%;pointer-events:none }
   .formation .cap-learned { top:calc(100% + 25px) }
@@ -282,18 +289,20 @@ body:has(.cap-dialog[open]) { overflow:hidden }
   .cap-mentor-copy .cap-change span { display:none }
   .cap-kicker { font-size:12px;top:7px;padding:5px 14px }
   .cap-preview { display:grid;grid-template-columns:1fr;align-self:start;padding:4px 7% 4px 5%;gap:5px }
-  .cap-preview .cap-face { width:100%;aspect-ratio:auto;min-height:150px;margin-top:3px }
-  .cap-foil-art { object-position:center 35% }
-  .cap-face::before { background:linear-gradient(90deg,transparent,#060918cc 43%,#070914f5) }
-  .cap-face-copy { left:29%;right:7%;bottom:50%;translate:0 50%;text-align:right }
-  .cap-face-copy strong { font-size:18px }
-  .cap-face-tag { display:none }
-  .cap-cost { width:36px;left:7%;top:13% }
+  .cap-preview .cap-face {width:min(87%,186px)}
+  .cap-preview .cap-face-note {font-size:13px}
   .cap-primary b { margin-left:.4em }
   .cap-options .cap-choice { grid-template-columns:54px minmax(0,1fr);gap:8px;padding:7px }
   .cap-choice img { width:54px;height:72px }
   .cap-actionbar { padding-inline:12px;gap:8px }
   .cap-actions button,.cap-examples button { padding:8px 10px }
+}
+@media (min-width:641px) and (max-width:840px) and (orientation:portrait) {
+  .cap-mentor-art {min-height:190px}
+  .cap-mentor-art.cutout>img {width:72%;left:auto;right:0;object-position:center 10%;mask-image:linear-gradient(90deg,transparent,#000 27%,#000 82%,transparent)}
+  .cap-mentor-copy {bottom:5%;max-width:72%}
+  .cap-mentor-copy p {font-size:12px}
+  .cap-preview .cap-face {width:min(87%,175px)}
 }
 @media (max-width:640px) {
   .screen-hub .growth-console > .market-nav button { flex:1;letter-spacing:0;padding:5px 1px;font-size:13px;min-height:41px;white-space:nowrap }
@@ -320,9 +329,7 @@ body:has(.cap-dialog[open]) { overflow:hidden }
   .cap-preview { display:grid;width:100%;padding:0 14px 5px;gap:7px;align-self:auto }
   .cap-preview .cap-tabs { width:100%;max-width:420px }
   .cap-preview .cap-tabs button { min-height:39px }
-  .cap-preview .cap-face { width:min(100%,420px);min-height:138px }
-  .cap-preview .cap-foil-art { width:64%;object-position:center 36%;mask-image:linear-gradient(90deg,#000 63%,transparent) }
-  .cap-face-copy { left:37%;right:6%;bottom:50% }
+  .cap-preview .cap-face {width:min(85%,257px)}
   .cap-preview .cap-more { padding:8px 15px }
   .cap-actionbar { position:sticky;bottom:0;z-index:4;display:grid;grid-template-columns:1fr;gap:6px;padding:8px 8px max(8px,env(safe-area-inset-bottom));box-shadow:0 -5px 16px #04081330 }
   .cap-examples,.cap-actions { gap:4px;flex-wrap:nowrap }
@@ -337,21 +344,22 @@ body:has(.cap-dialog[open]) { overflow:hidden }
   .cap-target b,.cap-target>strong { font-size:13px }
   .cap-target span { font-size:11px }
   .cap-sequence { gap:7px }
-  .cap-sequence button { min-height:120px;aspect-ratio:.83 }
-  .cap-sequence b { font-size:12px }
-  .cap-sequence button span { padding:28px 3px 6px }
+  .cap-sequence button {flex-basis:min(42%,164px)}
+  .cap-sequence button small {font-size:12px}
   .cap-report { padding:7px 8px;font-size:13px;margin-top:8px }
   .cap-dialog .cap-guide { margin:8px 0;font-size:14px }
   .cap-dialog .cap-search,.cap-select select { font-size:16px }
-  .cap-dialog .cap-compare>div { grid-template-columns:48px minmax(0,1fr);padding:7px;gap:10px;font-size:13px }
-  .cap-compare img { width:48px;height:58px }
+  .cap-dialog .cap-compare {grid-template-columns:1fr;gap:9px}
+  .cap-compare article {grid-template-columns:34% 1fr;align-items:center;gap:11px;padding:7px}
+  .cap-compare article>button {width:100%}
+  .cap-compare article>button::after {right:7%;width:11px;height:11px}
+  .cap-compare article small {font-size:12px}
   .combat-status-bar .captain-call { font-size:11px;top:calc(100% - 1px) }
 }
 @media (max-width:370px) {
   .cap-mentor-copy .cap-change span { display:none }
   .cap-plate small { font-size:10px }
   .cap-plate b { font-size:11px }
-  .cap-face-copy { left:25% }
   .cap-chart .cap-tag { width:30px }
   .cap-actions button,.cap-examples button { font-size:12px }
 }
@@ -389,14 +397,12 @@ body:has(.cap-dialog[open]) { overflow:hidden }
 
 
 .cap-track .cap-balance { color:#f4cd8a }
-.cap-face-copy small { display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis }
 .cap-mentor-copy h2 { max-width:100%;overflow-wrap:anywhere }
 @media (max-width:840px) {
-  .cap-face-copy strong { font-size:clamp(15px,2.3vw,18px);overflow-wrap:anywhere }
   .cap-mentor-copy h2 { max-width:95%;font-size:clamp(21px,4vw,28px) }
 }
 
-/* A full fusion uses the same chart, with a second band on the foil. */
+/* The in-battle tooltip stays compact. */
 .combat-status-bar .cap-battle-star { position:relative;min-width:0;max-width:32%;z-index:5 }
 .cap-battle-star summary {
   display:flex;align-items:center;gap:.55em;color:#ffdfa1;cursor:pointer;font-size:clamp(12px,.99vw,15px);
@@ -426,11 +432,8 @@ body:has(.cap-dialog[open]) { overflow:hidden }
   color:#cfefff;box-shadow:inset 3px 0 #83daff;font-weight:800;
 }
 .cap-examples [data-cap-open="atlas"] span { color:#b8ebff;margin-right:.28em }
-.captain-lab:not([data-star=""]) .cap-tier-2 {
-  box-shadow:0 0 0 2px #060812,0 9px 28px #000a,0 0 34px color-mix(in srgb,var(--glow) 42%,transparent);
-}
-.captain-lab:not([data-star=""]) .cap-tier-2 .cap-foil-edge {
-  border-color:color-mix(in srgb,var(--glow) 54%,#fff3);
+.captain-lab:not([data-star=""]) .cap-tier-2 .ly-card {
+  filter:drop-shadow(0 0 15px color-mix(in srgb,var(--glow) 26%,transparent));
 }
 .cap-dialog .cap-star-note {
   padding:12px 15px;margin:12px 0 0;background:linear-gradient(106deg,#193959,#12182a 72%);color:#dfebf5;
@@ -470,6 +473,42 @@ body:has(.cap-dialog[open]) { overflow:hidden }
 .cap-dialog .cap-trial-buttons { position:sticky;bottom:-22px;background:#071122ee;padding-block:6px;margin-top:8px;z-index:2 }
 .cap-trial-buttons [data-cap-do="turn"] { margin-left:auto }
 .cap-dialog .cap-report strong:first-child { margin-top:0 }
+@media (orientation:landscape) and (max-height:560px) {
+  .cap-dialog[data-kind="trial"] {width:97vw;max-height:96dvh;font-size:13px}
+  .cap-dialog[data-kind="trial"]>header {padding:1px 12px}
+  .cap-dialog[data-kind="trial"] h3 {font-size:17px}
+  .cap-dialog[data-kind="trial"] .cap-content {padding:6px 10px 14px}
+  .cap-dialog .cap-content:has(.cap-sequence) {
+    display:grid;grid-template-columns:1fr 1fr;
+    grid-template-areas:
+      "enemy cards"
+      "foes cards"
+      "party cards"
+      "guide cards"
+      "controls cards"
+      "status status"
+      "details details"
+      "extra extra";
+    gap:5px 10px;
+  }
+  .cap-dialog .cap-content:has(.cap-sequence)>.cap-help {grid-area:extra;margin:2px auto;font-size:12px}
+  .cap-dialog .cap-target {grid-area:enemy;grid-template-columns:54px 1fr auto;gap:4px;padding-right:5px}
+  .cap-dialog .cap-target img {height:54px}
+  .cap-dialog .cap-foes {grid-area:foes;margin:0}
+  .cap-dialog .cap-foes button {min-height:32px;padding:3px 0;font-size:11px}
+  .cap-dialog .cap-allies {grid-area:party;margin:0;font-size:11px}
+  .cap-dialog .cap-allies div {padding:3px 0}
+  .cap-dialog .cap-guide {grid-area:guide;margin:0;align-self:center;font-size:14px}
+  .cap-dialog .cap-sequence {grid-area:cards;align-self:center;gap:5px;margin:0}
+  .cap-dialog .cap-sequence button {flex-basis:31dvh;gap:2px}
+  .cap-dialog .cap-sequence small {font-size:12px}
+  .cap-dialog .cap-content:has(.cap-sequence) .cap-trial-buttons {
+    grid-area:controls;align-self:end;position:static;background:none;justify-content:center;margin:0;padding:0;gap:4px;
+  }
+  .cap-dialog[data-kind="trial"] .cap-trial-buttons button {min-height:34px;padding:4px 9px;font-size:12px}
+  .cap-dialog .cap-report {grid-area:status;margin-top:3px;padding-block:7px}
+  .cap-dialog .cap-star-note {grid-area:details;margin-top:3px}
+}
 @media (max-width:920px) {
   .cap-actionbar .cap-actions button,.cap-actionbar .cap-examples button { padding-inline:8px;font-size:13px }
   .cap-examples [data-cap-open="atlas"] span { display:none }

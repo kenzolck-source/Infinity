@@ -1,0 +1,317 @@
+/* Scenario arrival and the four optional expedition terms. */
+.boarding-brief.projection {
+  --gutter:clamp(14px,2.4vw,46px);
+  display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(14px,2svh,26px);
+  font-family:var(--print);color:var(--paper);
+}
+.drop-stage {
+  position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;justify-content:center;
+  min-height:clamp(326px,45svh,640px);padding:var(--gutter);gap:16px;background:var(--pitch);
+}
+.drop-stage .scenario-intro-art {width:100%;height:100%;object-fit:cover;object-position:48% 40%;filter:saturate(.87) contrast(1.16)}
+.drop-stage::before,.drop-stage::after {content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+.drop-stage::before {
+  background:linear-gradient(100deg,#08090dfc,#0a0a10c4 34%,#0a0a1000 66%),
+    linear-gradient(0deg,#07070deb,transparent 69%),radial-gradient(circle at 77% 50%,#ff293757,transparent 28%);
+}
+.drop-stage::after {
+  background:radial-gradient(circle,#fff4 1px,transparent 1.4px) 0 0/6px 6px;
+  mask-image:linear-gradient(156deg,#000,transparent 28%,transparent 75%,#000);
+}
+.drop-stage .drop-script {display:grid;justify-items:start;align-content:center;position:relative;z-index:2;width:55%;gap:.45em;flex:1 1 auto}
+.drop-script>span {
+  display:flex;align-items:center;gap:.4em;transform:rotate(-3deg) skew(-8deg);
+  font-weight:950;font-size:clamp(13px,1vw,20px);letter-spacing:.12em;
+  background:var(--spark);padding:3px 16px 3px 10px;color:var(--pitch);
+  clip-path:polygon(0 0,100% 0,93% 60%,98% 60%,94% 100%,0 100%);
+}
+.drop-script>span .sigil {width:1.22em;height:1.22em}
+.projection .drop-script h2 {
+  isolation:isolate;position:relative;transform:rotate(-4deg) skew(-10deg);transform-origin:left center;
+  font:1000 clamp(52px,min(7.1vw,10.8svh),148px)/1.21 var(--print);color:var(--paper);letter-spacing:-.045em;
+  margin:.13em 0 .02em;overflow-wrap:anywhere;paint-order:stroke;-webkit-text-stroke:.103em var(--pitch);
+  text-shadow:.048em .055em 0 var(--pitch),.071em .095em 0 var(--signal);
+}
+.projection .drop-script .mid-title {font-size:clamp(39px,min(5.3vw,8.1svh),98px)}
+.projection .drop-script .long-title {font-size:clamp(29px,min(4.3vw,7.3svh),74px)}
+.drop-script h2::before,.drop-script h2::after {
+  content:"";position:absolute;inset:0 -.37em 0 -.37em;z-index:-1;background:var(--signal);
+  clip-path:polygon(0 87%,15% 60%,2% 60%,36% 28%,96% 7%,87% 32%,100% 30%,74% 81%,0 100%);
+}
+.drop-script h2::after {inset:0 -.27em 0 -.2em;background:var(--pitch);transform:rotate(5deg)}
+.drop-script>strong {
+  font-size:clamp(18px,1.7vw,32px);line-height:1.32;font-weight:950;
+  padding-left:.08em;letter-spacing:.08em;text-shadow:2px 2px #06080e;
+}
+.drop-script>p {
+  margin:0;max-width:34em;font:600 clamp(14px,1.12vw,22px)/1.65 var(--print);
+  color:#f3f3f6;text-shadow:1px 1px 3px #000,0 0 9px #080711;text-wrap:pretty;
+}
+
+/* The actor belongs to the active line but is composed against the whole scene. */
+.projection .drop-stage .transmission,.projection .drop-stage .transmission-lines,
+.projection .drop-stage .radio-line {position:static;animation:none;transform:none}
+.projection .drop-stage .transmission {
+  display:flex;align-items:center;justify-content:flex-start;gap:14px;
+  width:66%;padding:0;margin:0;min-height:0;border:0;background:none;box-shadow:none;
+}
+.projection .drop-stage .radio-line:not([hidden]) {display:block}
+.drop-actor {
+  position:absolute;display:block;inset:0 0 0 auto;width:47%;pointer-events:none;z-index:0;
+}
+.drop-actor::before,.drop-actor::after {
+  content:"";position:absolute;inset:0 -6% 0 -7%;
+  background:radial-gradient(circle,#27041370 1px,transparent 1.7px) 0 0/6px 6px,linear-gradient(126deg,var(--signal),#b9071a);
+  clip-path:polygon(0 66%,9% 51%,7% 48%,70% 0,86% 0,72% 15%,100% 5%,99% 77%,77% 100%,7% 100%,29% 69%,0 81%,19% 53%);
+}
+.drop-actor::after {
+  background:var(--paper);clip-path:polygon(14% 39%,48% 7%,31% 27%,76% -4%,40% 24%,41% 20%,20% 39%,25% 30%);
+}
+.drop-photo {
+  display:block;position:absolute;top:4%;right:-1%;object-fit:cover;object-position:center top;
+  width:100%;height:104%;z-index:1;
+  filter:contrast(1.06) brightness(1.16) drop-shadow(-3px -2px 0 #fff7e7) drop-shadow(-8px 4px #0a0810);
+}
+.drop-actor.standing .drop-photo {object-fit:contain;height:157%;width:100%;right:0;top:-3%}
+.drop-actor.frame .drop-photo {
+  clip-path:polygon(18% 4%,100% 0,100% 100%,0 100%,15% 51%,7% 56%);
+  width:97%;top:0;height:100%;object-position:center 21%;filter:brightness(1.2) contrast(1.04);
+}
+.drop-actor.frame::after {inset:0;background:var(--paper);clip-path:polygon(22% 0,10% 55%,18% 49%,1% 100%,15% 52%,8% 58%)}
+.projection .drop-stage .radio-line>div {
+  position:relative;z-index:2;background:var(--paper);color:var(--pitch);box-shadow:5px 4px 0 var(--pitch);
+  padding:1.1em 1.15em .68em 1.05em;margin:13px 0 3px 5px;
+  transform:skew(-6deg) rotate(-1deg);font-size:clamp(15px,1.3vw,24px);
+}
+.projection .drop-stage .radio-line>div::after {
+  content:"";position:absolute;right:-1.45em;top:.42em;background:var(--paper);width:1.6em;height:1em;
+  clip-path:polygon(0 40%,100% 0,0 100%);
+}
+.projection .drop-stage .radio-line>div strong {
+  position:absolute;top:-.8em;left:-.5em;display:flex;align-items:center;gap:.6em;
+  background:var(--signal);color:#fff;padding:.14em .72em;max-width:none;
+  font:950 .95em/1.3 var(--print);box-shadow:4px 3px 0 var(--pitch);transform:rotate(-1.8deg);
+}
+.projection .drop-stage .radio-line strong::after {
+  content:"";background:currentColor;width:1.3em;height:.85em;
+  clip-path:polygon(0 40%,10% 40%,10% 70%,0 70%,0 40%,24% 40%,24% 20%,34% 20%,34% 85%,24% 85%,24% 41%,46% 41%,46% 0,56% 0,56% 100%,46% 100%,46% 40%,70% 40%,70% 17%,80% 17%,80% 81%,70% 81%,70% 41%,90% 41%,90% 34%,100% 34%,100% 71%,90% 71%,90% 40%);
+}
+.projection .drop-stage .radio-line p {
+  font:850 1em/1.45 var(--print);color:var(--pitch);margin:0;transform:skew(6deg);
+}
+.projection .drop-stage .transmission .radio-nav {
+  position:relative;inset:auto;display:grid;grid-template-columns:repeat(3,auto);gap:3px;z-index:2;
+  margin:0 0 0 10px;padding:3px;background:var(--pitch);transform:skew(-6deg);font-size:13px;color:#fff;
+}
+.drop-stage .transmission .radio-nav span {margin:0 4px}
+.drop-stage .transmission .radio-nav b {color:var(--spark);font-size:15px}
+.drop-stage .transmission .radio-nav button,
+.projection .drop-stage .transmission .radio-nav button[data-read=auto] {
+  border:0;margin:0;min-height:34px;font:850 14px var(--print);background:#242733;color:var(--paper);letter-spacing:.1em;
+}
+.drop-stage .transmission .radio-nav button .sigil {width:1.35em;height:1.35em}
+.projection .drop-stage .transmission .radio-nav button:is([aria-pressed=true],:hover,:focus-visible) {background:var(--spark);color:var(--pitch)}
+
+/* Perforated paper edge, stamped icon and reward stay visible before choosing. */
+.pact {position:relative;color:var(--paper);font-family:var(--print)}
+.pact>header {display:flex;align-items:center;gap:10px clamp(16px,2vw,38px);margin-bottom:17px}
+.pact>header::after {content:"";height:5px;flex:1;background:repeating-linear-gradient(-56deg,var(--paper) 0 3px,transparent 3px 7px);opacity:.36}
+.contracts.pact h3 {
+  position:relative;isolation:isolate;margin:0 .15em;transform:rotate(-3deg) skew(-10deg);
+  color:var(--paper);font:1000 clamp(23px,2.1vw,42px)/1.22 var(--print);
+  -webkit-text-stroke:.13em var(--pitch);paint-order:stroke;text-shadow:2px 2px #05050a;
+}
+.contracts.pact h3::before {
+  content:"";position:absolute;z-index:-1;inset:19% -10% -9%;background:var(--signal);
+  clip-path:polygon(6% 0,100% 27%,93% 53%,100% 56%,0 100%,7% 67%,1% 70%);
+}
+.contracts.pact header p {font:650 clamp(13px,1.06vw,19px)/1.45 var(--print);color:#d7d9e3;margin:0}
+.pact header strong {color:var(--spark);white-space:nowrap}
+.pact .contract-list {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.1vw,24px);padding:0 .65%}
+.pact .contract-list button,.pact .contract-list button[aria-pressed] {
+  --seal:#1d1f2b;--crest:#b8dae3;--boon:var(--spark);--risk:#ff96a3;--fg:var(--paper);
+  position:relative;isolation:isolate;overflow:visible;clip-path:none;
+  display:grid;grid-template-rows:1fr auto auto auto;align-items:center;gap:.22em;
+  padding:0 clamp(10px,1.5vw,32px) .7em;margin:0;
+  text-align:left;background:none;color:var(--fg);border:0;border-radius:0;box-shadow:none;
+  font:750 clamp(13px,1.08vw,21px)/1.35 var(--print);
+  cursor:pointer;transition:transform .17s ease-out;
+}
+.pact .contract-list button[data-id=siege] {--crest:#ff776e}
+.pact .contract-list button[data-id=haste] {--crest:#ffc862}
+.pact .contract-list button[data-id=night] {--crest:#b9a0ff}
+.pact .contract-list button[aria-pressed=true] {
+  --seal:var(--paper);--crest:var(--signal);--fg:var(--pitch);--boon:#055d5b;--risk:#b30a24;
+  transform:translateY(-3px) rotate(-1.5deg);color:var(--fg);
+}
+.contracts.pact .contract-list button::before,.contracts.pact .contract-list button::after {
+  content:"";position:absolute;pointer-events:none;z-index:-2;inset:0;transform:skew(-4deg);
+  background:#535563;clip-path:polygon(0 1.6%,100% 0,100% 90%,93% 100%,0 99%);width:auto;height:auto;
+  border:none;outline:none;transition:background-color .15s;
+}
+.contracts.pact .contract-list button::after {
+  z-index:-1;inset:1px;
+  background:linear-gradient(107deg,var(--seal) 59%,transparent 85%),
+    radial-gradient(circle,color-mix(in srgb,var(--crest) 30%,transparent) 1px,transparent 1.5px) 0 0/5px 5px,
+    linear-gradient(-40deg,var(--seal) 94%,var(--crest) 94%);
+}
+.contracts.pact .contract-list button[aria-pressed=true]::before {background:var(--signal);inset:-2px -4px -5px -2px}
+.contracts.pact .contract-list button[aria-pressed=true]::after {inset:1px}
+.contracts.pact .contract-list button:focus-visible {outline:3px solid var(--spark);outline-offset:5px}
+.pact .contract-list .pact-banner {
+  position:relative;display:flex;align-items:center;margin:0 0 .15em;min-height:clamp(58px,5.8vw,106px);
+  color:var(--fg);
+}
+.contracts.pact .contract-list button .pact-banner strong {
+  position:relative;z-index:1;transform:rotate(-4deg) skew(-8deg);font:1000 clamp(22px,2.2vw,46px)/1.15 var(--print);
+  -webkit-text-stroke:.19em var(--seal);paint-order:stroke;letter-spacing:.02em;white-space:nowrap;color:var(--fg);
+}
+.pact-banner .pact-mark {position:absolute;top:8%;right:-3%;height:88%;width:auto;color:var(--crest);transform:rotate(9deg);transition:transform .22s}
+.pact-banner i {display:none}
+.pact [aria-pressed=true] .pact-banner i {
+  display:grid;place-items:center;position:absolute;right:-1.2em;top:-.67em;width:2.2em;height:2em;
+  background:var(--signal);transform:rotate(9deg) skew(-6deg);box-shadow:3px 2px var(--pitch);z-index:2;
+}
+.pact .pact-banner i .sigil {color:white;width:1.65em;height:1.65em;margin:0;stroke-width:3.4}
+.pact .contract-list button .pact-boon,.pact .contract-list button:first-child .pact-boon {margin:0;color:var(--boon)}
+.pact .contract-list button em,.pact .contract-list button:first-child em {color:var(--risk)}
+.pact .contract-list button:first-child em {color:var(--fg);opacity:.77}
+.pact .contract-list button small {
+  display:flex;align-items:center;gap:.48em;padding:.55em 0 0;margin:.42em 0 0;
+  border-top:1px dashed #94959f95;color:var(--fg);font:900 1em/1.44 var(--print);
+}
+.pact .contract-list button small b {padding:0 .45em;background:var(--fg);color:var(--seal);font-size:.88em;transform:skew(-6deg)}
+@media(hover:hover) {
+  .contracts.pact .contract-list button:hover {transform:translateY(-6px) rotate(-1.6deg)}
+  .contracts.pact .contract-list button:hover::before {background:var(--spark)}
+  .pact button:hover .pact-mark {transform:rotate(0) scale(1.12)}
+}
+.projection .briefing-actions {padding:2px 6px;display:flex;gap:clamp(12px,2vw,40px)}
+.projection .briefing-actions .replay-entrance {border:0;color:var(--paper);background:#242632;min-height:46px;box-shadow:3px 3px 0 #474853}
+.projection .briefing-actions .replay-entrance:hover {background:var(--paper);color:var(--pitch)}
+.projection .briefing-actions .intro-action {
+  position:relative;display:flex;align-items:center;justify-content:center;gap:.5em;width:max-content;
+  min-height:clamp(51px,6.6svh,84px);padding:.36em 1.1em;
+  font-size:clamp(21px,1.82vw,36px);transform:rotate(-1.6deg) skew(-8deg);
+  box-shadow:5px 4px 0 var(--paper);
+}
+.projection .intro-action small {font-size:.72em;letter-spacing:.05em}
+.projection .intro-action .sigil {margin-left:auto;stroke-width:3;transition:translate .17s}
+.projection .intro-action:hover .sigil {translate:4px 0}
+.projection .intro-action small {padding-left:.85em;border-left:2px solid #fff8}
+.route-print .briefing,.projection .mission-notes {
+  background:#11131c;border-radius:0;border:0;border-left:4px solid #414352;
+}
+.route-print .briefing>summary,.projection .mission-notes>summary {
+  display:flex;align-items:center;gap:10px;list-style:none;font:800 clamp(14px,1.1vw,20px)/1.45 var(--print);color:var(--paper);
+}
+.route-print .briefing summary::-webkit-details-marker,.projection .mission-notes summary::-webkit-details-marker {display:none}
+.route-print .briefing>summary .sigil,.projection .mission-notes>summary .sigil {width:1.25em;height:1.25em;color:var(--spark)}
+.route-print .briefing>summary::after,.projection .mission-notes>summary::after {
+  content:"";margin-left:auto;width:.55em;height:.55em;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+.route-print .briefing[open]>summary::after,.projection .mission-notes[open]>summary::after {transform:rotate(225deg)}
+.route-print .briefing>summary:hover,.projection .mission-notes>summary:hover {color:var(--spark)}
+.route-print .briefing.change-contract {border-left-color:var(--signal)}
+.route-print .change-contract>summary span {flex:1;font-weight:600;color:#bdbec9;font-size:.92em}
+.route-print .change-contract>summary::after {margin-left:4px}
+.drop-actor.close .drop-photo {clip-path:polygon(0 0,100% 0,100% 100%,10% 100%,14% 73%,0 79%)}
+.drop-stage .transmission .radio-nav button[data-read=auto] {text-indent:.12em}
+@media(min-width:1000px) {
+  .boarding-brief.projection {--gutter:clamp(23px,2.05vw,52px);gap:clamp(14px,1.7svh,24px)}
+  .drop-stage {min-height:clamp(337px,44svh,620px);gap:12px}
+  .projection .drop-stage .transmission {width:min(65%,890px)}
+}
+@media(max-width:895px) {
+  .projection .drop-stage .transmission {width:69%}
+  .pact .contract-list button[aria-pressed] {padding-inline:10px}
+  .pact [aria-pressed=true] .pact-banner i {right:-.8em}
+}
+@media(max-width:749px) {
+  .pact .contract-list {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .pact .contract-list .pact-banner {min-height:45px}
+  .pact>header::after {display:none}
+  .pact .contract-list button small {margin-top:.27em;padding-top:.36em}
+  .drop-stage .drop-script {width:61%}
+  .projection .drop-stage .transmission {width:82%}
+  .drop-actor {inset:3% -3% 0 auto;width:48%}
+}
+@media(max-width:580px) {
+  .boarding-brief.projection {gap:15px;--gutter:13px}
+  .drop-stage {padding:15px var(--gutter) 11px;gap:8px;min-height:clamp(272px,36svh,390px)}
+  .drop-stage .drop-script {width:100%;align-content:end;gap:7px}
+  .drop-stage::before {background:linear-gradient(94deg,#060710eb 1%,#07081285 54%,transparent 76%)}
+  .drop-stage .drop-script>span {font-size:12px;letter-spacing:.05em}
+  .projection .drop-script h2 {font-size:clamp(39px,12vw,57px);max-width:61%;margin:.12em 0 .05em}
+  .projection .drop-script .mid-title {font-size:clamp(27px,7vw,38px)}
+  .projection .drop-script .long-title {font-size:clamp(22px,6.2vw,32px)}
+  .drop-script>strong {font-size:16px;max-width:55%;letter-spacing:.02em}
+  .drop-script>p {
+    font-size:13px;line-height:1.52;text-wrap:balance;
+    background:linear-gradient(100deg,#06081380,#060813bd 58%,#07091280);
+    box-shadow:0 0 8px 3px #07091282;
+  }
+  .drop-actor {inset:0 -4% 0 auto;width:63%;height:clamp(165px,23svh,236px)}
+  .drop-actor .drop-photo {top:2%}
+  .drop-actor.standing .drop-photo {height:150%;top:-3%;right:-1%}
+  .drop-actor.frame .drop-photo {clip-path:polygon(24% 0,100% 0,100% 100%,6% 100%,20% 39%,10% 49%);object-position:center 18%}
+  .drop-actor {mask-image:linear-gradient(0deg,transparent,#000 44%)}
+  .drop-actor.standing {height:clamp(210px,30svh,300px);mask-image:linear-gradient(0deg,transparent 14%,#000 59%)}
+  .drop-actor.standing .drop-photo {height:114%}
+  .drop-actor::before {inset:0}
+  .drop-actor::after {inset:0 0 0 -3%}
+  .projection .drop-stage .transmission {width:100%;gap:1.3em}
+  .projection .drop-stage .transmission .radio-nav {gap:2px;padding:0;margin:0;font-size:11px}
+  .drop-stage .transmission .radio-nav button,
+  .projection .drop-stage .transmission .radio-nav button[data-read=auto] {min-height:32px;min-width:31px;font-size:13px}
+  .drop-stage .transmission .radio-nav span {margin:0 1px}
+  .drop-stage .transmission .radio-nav b {font-size:12px}
+  .projection .drop-stage .radio-line>div {font-size:14px;padding:1em .62em .55em;margin-left:3px}
+  .projection .drop-stage .transmission .radio-line>div strong {font-size:13px;max-width:none;white-space:nowrap}
+  .projection .drop-stage .radio-line>div::after {right:-1em;width:1.08em}
+  .pact>header {margin:0 0 13px;gap:16px}
+  .contracts.pact h3 {font-size:21px}
+  .contracts.pact header p {font-size:12px}
+  .contracts.pact header strong {display:block}
+  .pact .contract-list {gap:11px;padding-inline:3px}
+  .pact .contract-list .pact-banner {min-height:41px}
+  .contracts.pact .contract-list button .pact-banner strong {font-size:clamp(18px,5vw,22px)}
+  .pact .contract-list button[aria-pressed] {gap:.12em;font-size:clamp(12px,3.33vw,15px);padding-bottom:.62em}
+  .pact [aria-pressed=true] .pact-banner i {width:1.9em;height:1.6em;top:-.55em;right:-.9em}
+  .pact .pact-banner i .sigil {width:1.27em;height:1.27em}
+  .projection .briefing-actions {display:grid;grid-template-columns:auto 1fr;gap:10px;padding-inline:3px 5px}
+  .projection .briefing-actions .replay-entrance {padding-inline:7px;font-size:13px;min-width:0;min-height:40px}
+  .projection .briefing-actions .intro-action {font-size:clamp(17px,4.8vw,24px);width:100%;min-width:0;min-height:45px;gap:.4em;padding-inline:.66em}
+  .projection .briefing-actions .intro-action:only-child {grid-column:1/-1}
+  .projection .intro-action small {font-size:.68em;padding-left:.6em}
+  .projection .mission-notes>summary,.route-print .briefing>summary {padding-block:11px}
+  .route-print .change-contract>summary {display:grid;grid-template-columns:auto 1fr auto auto;gap:3px 8px}
+  .route-print .change-contract>summary span {grid-area:2/2/3/-1;font-size:12px}
+}
+@media(max-width:355px) {
+  .pact .contract-list button[aria-pressed] {padding-inline:8px}
+  .pact .contract-list button em {font-size:11px}
+  .pact-banner .pact-mark {height:78%}
+  .pact .contract-list button small {gap:4px}
+  .projection .briefing-actions .intro-action {font-size:15px}
+}
+@media(max-height:510px) and (min-width:621px) {
+  .boarding-brief.projection {--gutter:12px;gap:14px}
+  .drop-stage {min-height:0;gap:5px}
+  .drop-stage .drop-script {gap:4px;width:60%}
+  .projection .drop-script h2 {font-size:39px}
+  .projection .drop-script .long-title {font-size:28px}
+  .drop-script>strong {font-size:16px}
+  .drop-script>p {font-size:13px;line-height:1.42}
+  .projection .drop-stage .radio-line>div {font-size:14px}
+  .drop-stage .transmission .radio-nav button,
+  .projection .drop-stage .transmission .radio-nav button[data-read=auto] {min-height:30px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  :root[data-motion=full] .drop-actor {animation:dropActor .32s cubic-bezier(.1,.7,.24,1)}
+  :root[data-motion=full] .drop-stage .radio-line>div {animation:dropCaption .2s ease-out}
+  :root[data-motion=full] .pact [aria-pressed=true] .pact-banner i {animation:dropSeal .24s cubic-bezier(.22,1.85,.4,.75)}
+}
+@keyframes dropActor {from {opacity:.3;translate:12% 0}}
+@keyframes dropCaption {from {opacity:.3;translate:0 12px}}
+@keyframes dropSeal {from {opacity:0;scale:1.75;rotate:-18deg}}

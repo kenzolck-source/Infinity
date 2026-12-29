@@ -22,7 +22,9 @@ import "../src/game-art.js";
 import "../src/game-scenes.js";
 import "../src/game-cinematics.js";
 import { verifyExpedition } from "./expedition-test.mjs";
+import { verifyBonds } from "./bonds-test.mjs";
 import { verifyFusions } from "./fusion-test.mjs";
+import { verifyCloudStore } from "./cloud/store-test.mjs";
 import { verifySaves } from "./save-test.mjs";
 import { verifyCaptain } from "./captain-test.mjs";
 import { verifyStory } from "./story-test.mjs";
@@ -2124,7 +2126,9 @@ globalThis.document = {
     querySelectorAll: () => []
   })
 };
+await import("../src/rewards.js");
 await import("../src/game-ui.js");
+assert(renderedHtml.includes("prize-rewardPoints") && renderedHtml.includes("prize-sideStories"), "The hub should display reward currencies.");
 assert(["出戰部署", "角色整備", "隊長強化", "強化商店"].every((label) => renderedHtml.includes(label)), "The hub should render all separated tabs.");
 assert(renderedHtml.includes("張恆") && renderedHtml.includes("伊莫頓") && renderedHtml.includes("濕婆·甘天") && renderedHtml.includes("灶門炭治郎") && renderedHtml.includes("米卡莎") && renderedHtml.includes("富岡義勇") && renderedHtml.includes("里昂·S·甘迺迪") && renderedHtml.includes("艾達·王") && renderedHtml.includes("褪色者") && renderedHtml.includes("菈妮"), "The roster preparation tab should render the expanded roster.");
 assert(["惡魔隊", "天神隊", "北冰洲隊", "印洲隊", "西海隊", "森洲隊", "傳說主角", "生化危機6", "艾爾登法環"].every((label) => renderedHtml.includes(label)), "Rival, legendary, and game crossover characters should display their faction labels.");
@@ -2380,6 +2384,8 @@ verifyStory({ core, data, launchEventForScenario, launchOpeningFateEvent });
 verifyStorySetting(core);
 verifyCaptain({core,data});
 await verifyFusions();
+await verifyBonds();
 await verifySaves();
+await verifyCloudStore();
 verifyExpedition({ core, data, createCreatedPlayerState, createCompletedTutorialState, finishScenario, winCombat, addCharacter });
 console.log("Campaign, factions, rival mechanics, bloodlines, combat statuses, equipment, hub tabs, migration, direct HTML, expedition contracts, resonance, art and recovery tests passed.");

@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import vm from "node:vm";
 
-function exampleSlots(core) {
+export function exampleSlots(core) {
   const start = core.createInitialState();
   start.onboarding = {stage:"confirm", completed:false, draft:{
     name:"遠征者", gender:"male", professionId:"emergency-medic", personalityId:"calm"
