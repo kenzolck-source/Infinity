@@ -1,0 +1,247 @@
+/* Keep the title, close control and complete tab strip in reach on long pages. */
+#journal {
+  --pad:clamp(16px,2.1vw,28px);
+  --panel:#1c1e28;
+  --subtle:#d0d1db;
+  --cut:polygon(10px 0,100% 0,100% calc(100% - 13px),calc(100% - 13px) 100%,0 100%,0 10px);
+  --slant:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);
+  width:min(1100px,96vw); max-width:96vw; max-height:94svh; max-height:94dvh;
+  color:var(--paper); background:#10111a; font-family:var(--print);
+  border:0; border-radius:0; box-shadow:0 22px 72px #000c,0 0 0 1px #fff3;
+}
+#journal::backdrop {background:#04050be0; backdrop-filter:blur(6px)}
+#journal>header {
+  flex:none; padding:10px var(--pad); background:var(--pitch);
+  position:relative; isolation:isolate;
+}
+#journal>header::before {
+  content:""; position:absolute; inset:0 auto 0 0; z-index:-1; width:clamp(235px,30%,315px);
+  background:var(--signal); clip-path:polygon(0 0,100% 0,86% 77%,91% 71%,83% 100%,0 100%);
+}
+#journal #journal-title {
+  margin:0; font:1000 clamp(26px,2.6vw,37px)/1.1 var(--print);
+  color:var(--paper); letter-spacing:-.05em; transform:skewX(-10deg) rotate(-2deg);
+  -webkit-text-stroke:.12em var(--pitch); paint-order:stroke; text-shadow:2px 3px var(--pitch);
+}
+#journal [data-close] {
+  display:grid; place-items:center; padding:0; width:52px; height:44px;
+  background:var(--paper); color:var(--pitch); border:0; border-radius:0; clip-path:var(--slant);
+}
+#journal [data-close] .sigil {width:23px; height:23px; stroke-width:3; color:currentColor}
+#journal>nav {
+  gap:2px; padding:9px calc(var(--pad) - 5px); background:var(--pitch);
+  border-bottom:1px solid #ffffff24; overflow-x:auto; overscroll-behavior-inline:contain;
+}
+#journal>nav [data-tab] {
+  min-height:42px; padding:6px clamp(11px,1vw,16px); flex:1 0 auto; border:0;
+  border-radius:0; clip-path:var(--slant); background:#20222d; color:var(--subtle);
+  font:800 clamp(14px,1.1vw,16px)/1.25 var(--print);
+}
+#journal>nav [data-tab][aria-pressed=true] {color:var(--pitch); background:var(--paper); box-shadow:inset 0 -4px var(--signal)}
+#journal .journal-content {padding:var(--pad); min-height:0; scroll-padding-block:10px; overflow-wrap:anywhere}
+#journal :is(nav,.journal-content) {scrollbar-width:thin; scrollbar-color:var(--spark) var(--pitch)}
+#journal .journal-content :where(.manual,.settings-list,.film-library,.run-list,.pile-list) h3 {
+  font:1000 clamp(18px,1.45vw,22px)/1.26 var(--print); letter-spacing:-.025em;
+  color:var(--paper); transform:skewX(-7deg);
+}
+#journal .journal-content>p,#journal :is(.manual,.settings-list,.film-library,.run-list,.pile-list,.worlds) p {
+  font:500 clamp(14px,1.02vw,16px)/1.65 var(--print); color:var(--subtle);
+}
+#journal :is([data-close],[data-tab],.settings-list button,.slot-list button,.film-library button,.motion-options label) {
+  cursor:pointer; transition:background-color .16s,color .16s,translate .16s,scale .16s;
+}
+#journal :is([data-close],nav [data-tab],.settings-list button,.slot-list button,.film-trial):enabled:hover {
+  color:var(--pitch); background:var(--spark); filter:none; box-shadow:none;
+}
+#journal :is([data-close],[data-tab],.settings-list button,.slot-list button,.film-library button):enabled:active {scale:.96}
+#journal :is([data-close],[data-tab],.journal-content>:not(.hand-details) :is(button,summary,input)):focus-visible,
+#journal .motion-options label:has(:focus-visible) {
+  outline:3px solid var(--spark); outline-offset:-3px; box-shadow:inset 0 0 0 5px var(--pitch);
+}
+#journal :is([data-close],[data-tab][aria-pressed=true],.settings-list [data-mute]):focus-visible {outline-color:var(--pitch)}
+
+/* Mixer and display preferences. Keep native controls and their keyboard semantics. */
+#journal .settings-list {display:grid; grid-template-columns:minmax(290px,.83fr) minmax(0,1.17fr); gap:0 var(--pad)}
+#journal .settings-list section {
+  padding:15px 0; min-width:0; gap:7px 10px; border:0; border-top:1px solid #fff2;
+  border-radius:0; background:none;
+}
+#journal .settings-list section:nth-child(2) {border-top:0; padding-top:0}
+#journal .settings-list h3 {flex:1 0 auto; margin:0}
+#journal .settings-list h3::before {
+  content:""; display:inline-block; width:5px; height:.94em; background:var(--signal);
+  margin-right:9px; vertical-align:-.05em;
+}
+#journal .settings-list p {margin:0; text-wrap:pretty}
+#journal .settings-list section:last-child {grid-column:1/-1; padding:16px 0 0; margin-top:12px; gap:8px 18px}
+#journal .settings-list section:last-child h3 {flex:0 0 auto}
+#journal .settings-list section:last-child p {flex:1 1 220px}
+#journal .settings-list button {
+  min-height:42px; border:0; border-radius:0; background:var(--paper); color:var(--pitch);
+  font:900 15px/1.3 var(--print); padding:7px 23px; clip-path:var(--slant);
+}
+#journal .settings-list [data-title] {background:#2c2d3a; color:var(--paper)}
+#journal .settings-list .mix-board {
+  display:grid; grid-row:span 3; grid-template-columns:1fr auto; align-items:center;
+  align-content:space-between; gap:10px; padding:clamp(15px,1.8vw,24px);
+  background:var(--panel); border:0; clip-path:var(--cut);
+}
+#journal .settings-list .mix-board h3 {font-size:clamp(22px,1.9vw,28px)}
+#journal .settings-list .mix-board label {
+  grid-column:1/-1; grid-template-columns:4.2em minmax(0,1fr) 3em;
+  min-height:40px; align-items:center; gap:10px;
+  color:var(--paper); font:800 clamp(14px,1.1vw,16px) var(--print); cursor:pointer;
+}
+#journal .mix-board input[type=range] {min-width:0; width:100%; height:36px; margin:0; accent-color:var(--spark); color-scheme:dark}
+#journal .mix-board output {font:400 clamp(18px,1.45vw,23px)/1 var(--stamp); color:var(--spark)}
+#journal .mix-board small {grid-column:1/-1; color:var(--subtle); font:600 13px/1.5 var(--print); padding-top:9px; border-top:1px solid #fff2}
+#journal .motion-options {display:flex; align-items:stretch; flex-wrap:wrap; gap:3px}
+#journal .motion-options label {
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  padding:6px 14px; min-height:40px; background:#292b38; color:var(--paper);
+  font:800 14px/1.3 var(--print); clip-path:var(--slant);
+}
+#journal .motion-options input[type=radio] {margin:0; width:14px; height:14px; accent-color:var(--pitch); cursor:pointer}
+#journal .motion-options label:hover {background:#3a3d4a}
+#journal .motion-options label:has(:checked) {color:var(--pitch); background:var(--spark)}
+#journal .motion-options label:has(:checked:focus-visible) {outline-color:var(--paper)}
+
+/* Film shelf. The separate player keeps its own framing and controls. */
+#journal .film-library {padding:0; gap:var(--pad)}
+#journal .film-list {gap:clamp(12px,1.3vw,18px)}
+#journal .film-choice {
+  background:var(--panel); border:0; border-radius:0; clip-path:var(--cut);
+  box-shadow:none; font-family:var(--print); color:var(--paper);
+}
+#journal .film-cover {border:0}
+#journal .film-triangle {
+  width:43px; height:36px; color:white; background:#dc102b;
+  border:0; border-radius:0; clip-path:var(--slant);
+}
+#journal .film-triangle::after {width:30%; margin-left:5%}
+#journal .film-time {
+  top:8px; bottom:auto; padding:3px 7px; font:800 12px var(--print);
+  background:#090a10de; color:var(--paper); border-radius:0;
+}
+#journal .film-copy {gap:5px; padding:clamp(14px,1.2vw,19px)}
+#journal .film-copy small {
+  justify-self:start; background:var(--spark); color:var(--pitch); font-weight:900;
+  padding:2px 12px; letter-spacing:0; transform:skewX(-8deg);
+}
+#journal .film-copy strong {
+  font:1000 clamp(23px,2vw,31px)/1.3 var(--print); letter-spacing:-.035em;
+  color:inherit; transform:skewX(-9deg);
+}
+#journal .film-copy>span {font-size:14px; color:var(--subtle)}
+#journal .film-choice:is(:hover,:focus-visible) {background:#292c38}
+#journal .film-choice:is(:hover,:focus-visible) .film-triangle {color:var(--pitch); background:var(--spark)}
+#journal .film-library footer {border-color:#fff3; gap:12px 26px}
+#journal .film-library footer p {flex:1 1 240px}
+#journal .film-trial {
+  border:none; border-radius:0; padding:10px 32px; clip-path:var(--slant);
+  background:#dc102b; color:white; font:1000 22px/1.25 var(--print);
+}
+#journal .film-trial span {font:700 13px/1.6 var(--print)}
+
+/* Guide, archive, search and save slots. */
+#journal :is(.manual article,.worlds details,.pile-list article,.run-list article,.slot-list button) {
+  background:var(--panel); border:0; border-radius:0; clip-path:var(--cut);
+}
+#journal .manual article {padding:clamp(15px,1.6vw,22px)}
+#journal .manual h3 {border-left:5px solid var(--signal); padding-left:10px; margin-bottom:8px}
+#journal .manual article div {color:var(--spark); font-weight:700}
+#journal .filter-row {
+  position:sticky; top:calc(-1 * var(--pad)); z-index:2;
+  margin:calc(-1 * var(--pad)) 0 0; padding:16px 0; gap:12px; background:#10111a;
+}
+#journal .journal-content>p+.filter-row {margin-top:0}
+#journal .journal-content:has(>.filter-row) {scroll-padding-top:84px}
+#journal .filter-row input {
+  min-height:44px; background:var(--panel); color:var(--paper); color-scheme:dark;
+  font:600 16px var(--print); border:1px solid #71717f; border-radius:0; padding:8px 13px;
+}
+#journal .filter-row input::placeholder {color:#bfc0cb}
+#journal .filter-row .match-count {font:800 14px var(--print); color:var(--spark)}
+#journal .worlds summary {position:relative}
+#journal .worlds summary::-webkit-details-marker {display:none}
+#journal .worlds summary::after {
+  content:""; position:absolute; right:16px; bottom:10px; width:9px; height:9px;
+  border:solid var(--paper); border-width:0 2px 2px 0; transform:rotate(45deg);
+}
+#journal .worlds details[open] summary::after {transform:rotate(-135deg); bottom:6px}
+#journal .worlds details:has(summary:hover),#journal .worlds details[open] {background:#292c38}
+#journal .worlds span,#journal :is(.pile-list,.run-list) small {color:var(--spark); font-weight:800}
+#journal .worlds strong {font:900 clamp(16px,1.4vw,20px)/1.3 var(--print); margin-right:32px}
+#journal .worlds p {margin-top:10px}
+#journal :is(.run-list,.pile-list) img {border-radius:0}
+#journal :is(.run-list,.pile-list) h3 {margin:4px 0}
+#journal .slot-list button {color:var(--subtle); gap:10px 16px; text-align:left}
+#journal .slot-list button:disabled {cursor:default; opacity:1}
+#journal .slot-list button b {font:400 28px var(--stamp); color:var(--spark)}
+#journal .slot-list button strong {font:900 19px var(--print); color:var(--paper)}
+#journal .slot-list button em {
+  font:800 14px var(--print); background:var(--paper); color:var(--pitch);
+  clip-path:var(--slant); padding:6px 16px;
+}
+#journal .slot-list button:disabled em {background:none; color:var(--spark)}
+#journal .slot-list button:enabled:hover :is(b,strong) {color:inherit}
+
+@media (max-width:900px) {
+  #journal>nav [data-tab] {padding-inline:10px}
+  #journal .motion-options label {padding-inline:12px}
+}
+@media (max-width:800px) {
+  #journal {--pad:16px; --slant:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+  #journal>header {padding-block:6px}
+  #journal>header::before {width:190px}
+  #journal>nav {padding:6px 8px}
+  #journal>nav [data-tab] {font-size:13px; padding:6px 7px}
+  #journal .settings-list {grid-template-columns:minmax(0,1fr)}
+  #journal .settings-list .mix-board {grid-row:auto; padding:13px 16px; gap:3px 10px; margin-bottom:15px}
+  #journal .settings-list section {padding-block:12px}
+  #journal .settings-list section:last-child {margin:0; padding-top:13px}
+  #journal .film-choice .film-copy {align-content:center; padding:10px; gap:5px}
+  #journal .film-copy strong {font-size:21px}
+  #journal .film-copy>span {font-size:13px}
+  #journal .film-triangle {width:34px; height:30px}
+  #journal .film-trial {padding:12px 20px; font-size:19px}
+  #journal .film-library footer {padding-top:12px; gap:10px}
+}
+@media (max-width:540px) {
+  #journal {--pad:12px; width:98vw; max-width:98vw; max-height:97svh; max-height:97dvh}
+  #journal>nav {gap:1px; padding-inline:4px}
+  #journal>nav [data-tab] {padding-inline:5px; font-size:clamp(12px,3.4vw,13px)}
+  #journal .settings-list section:last-child {display:grid; grid-template-columns:1fr auto; gap:4px 12px}
+  #journal .settings-list [data-title] {grid-area:1/2/3/3; padding-inline:14px}
+  #journal .settings-list .mix-board label {gap:6px}
+  #journal .motion-options {flex:1 0 100%; display:grid; grid-auto-flow:column; grid-auto-columns:1fr}
+  #journal .motion-options label {padding:4px; gap:4px; min-height:44px; font-size:clamp(12px,3.7vw,14px)}
+  #journal .film-library footer>* {width:100%}
+  #journal .film-library footer p {flex-basis:100%}
+  #journal .filter-row {padding:9px 0}
+  #journal .filter-row .match-count {font-size:13px}
+  #journal .worlds strong {font-size:15px; margin-right:23px}
+  #journal .worlds summary::after {right:10px; bottom:8px; width:7px; height:7px}
+  #journal .slot-list button {gap:5px 8px}
+  #journal .slot-list button strong {font-size:16px}
+  #journal .slot-list button span:empty {display:none}
+}
+@media (max-width:900px) and (min-height:481px), (max-width:639px) {
+  #journal>nav {flex-wrap:wrap}
+  #journal>nav:has(>:nth-child(6)) [data-tab] {flex-basis:23%}
+  #journal>nav:has(>:nth-child(9)) [data-tab] {flex-basis:18%}
+  #journal>nav:has(>:nth-child(11)) [data-tab] {flex-basis:16%}
+}
+@media (max-width:369px) {
+  #journal>nav:has(>:nth-child(11)) [data-tab] {flex-basis:auto}
+}
+@media (max-height:480px) {
+  #journal {max-height:98svh; max-height:98dvh}
+  #journal>header {padding-block:0}
+  #journal>nav {gap:1px; padding:2px 4px}
+  #journal>nav:has(>:nth-child(11)) [data-tab] {font-size:clamp(12px,1.85vw,14px); padding-inline:5px}
+  #journal .filter-row {padding-block:6px}
+}
+html[data-motion=reduced] #journal :is([data-close],[data-tab],.settings-list button,.slot-list button,.film-library button,.film-cover img,.film-triangle,.motion-options label) {
+  transition:none; translate:none; scale:none;
+}

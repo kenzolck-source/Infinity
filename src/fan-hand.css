@@ -1,0 +1,317 @@
+/* The hand in the formation trial. The buttons stay put during a hover,
+   including when the neighbouring illustrations make room for a card. */
+.formation .hand-tools .fan-switch {
+  display:grid;place-items:center;flex:none;cursor:pointer;width:30px;height:28px;min-height:0;
+  color:#d7c59b;border:1px solid #69809367;border-radius:2px;padding:4px;background:#0a151e70;
+}
+.fan-switch svg {display:block;fill:none;stroke:currentColor;stroke-width:1.5;width:100%;height:100%}
+.formation .hand-tools .fan-switch:is(:hover,:focus-visible){color:#fff3c6;border-color:#d7b578;background:#6b502a69}
+.fan-table {--pocket:0px}
+.fan-table .hand-zone {isolation:isolate;position:relative}
+.fan-table .hand-zone::after {
+  content:""; inset:-3% 4% 0 var(--tile,0px);position:absolute;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse at 50% 86%,#35579c47 0%,#08244266 45%,transparent 71%);
+}
+.fan-table .fan-pile {display:none}
+.fan-table .hand-card-grid.fan-rail {
+  position:relative;overflow:visible;display:flex;gap:0;align-items:flex-start;
+  padding:0 var(--wing,0px);margin:0 var(--pocket);justify-content:safe center;
+  height:calc(var(--card-h) + 32px);min-width:0;width:auto;scrollbar-width:none;
+  pointer-events:none;isolation:isolate;scroll-snap-type:none;
+}
+.fan-table .fan-rail.pan {overflow:auto hidden;pointer-events:auto;overscroll-behavior:contain}
+.fan-rail::-webkit-scrollbar {display:none}
+.fan-table .fan-rail .empty-hand {align-self:center;min-width:0}
+.formation.fan-table .hand-card-grid .skill-card.fan-slot,
+.formation.fan-table .hand-card-grid .skill-card.fan-slot:enabled:is(:hover,:focus-visible,:active) {
+  container-type:normal;display:block;position:relative;flex:0 0 var(--stride);isolation:isolate;
+  height:var(--leaf-h);width:var(--stride);max-width:none;min-width:0;min-height:0;outline:none;
+  border:0;border-radius:0;padding:0;background:transparent;box-shadow:none;margin:0;
+  overflow:visible;filter:none;opacity:1;transition:none;transform:none;pointer-events:auto;
+  top:calc(4% + var(--drop));touch-action:pinch-zoom;scroll-snap-align:none;
+  --grow:1;--tilt:var(--arc);--slide:0px;--raise:0px;
+}
+.formation.fan-table .hand-card-grid .skill-card.fan-slot::before {display:none}
+.formation.fan-table .hand-card-grid .skill-card.fan-slot.raised {
+  z-index:20;--tilt:0deg;--grow:var(--zoom);
+}
+.formation.fan-table .fan-slot::after {
+  content:"";position:absolute;inset:0;pointer-events:auto;display:block;
+  background:none;transform:none;animation:none;
+}
+.formation.fan-table .fan-slot:first-of-type::after {left:calc((var(--stride) - var(--leaf-w))/2 - 8px)}
+.formation.fan-table .fan-slot:last-of-type::after {right:calc((var(--stride) - var(--leaf-w))/2 - 8px)}
+.formation.fan-table .fan-slot.raised::after {top:calc(-38% - var(--drop))}
+.fan-leaf {
+  display:block;position:absolute;left:calc(50% - var(--leaf-w)/2);top:0;pointer-events:none;
+  width:var(--leaf-w);height:var(--leaf-h);transform-origin:50% 50%;
+  transform:translate(var(--slide),var(--raise)) rotate(var(--tilt)) scale(var(--grow));
+  transition:transform .245s cubic-bezier(.2,.72,.18,1),filter .18s;
+  border-radius:7%;box-shadow:-3px 8px 13px #000c;
+}
+.fan-leaf * {pointer-events:none}
+.fan-slot.raised .fan-leaf {
+  transform:translate(var(--slide),calc(var(--raise) - var(--drop))) rotate(0deg) scale(var(--zoom));
+  transition:transform .235s cubic-bezier(.19,.82,.18,1.09),filter .16s;
+  box-shadow:0 11px 18px #000d,0 0 8px #fff0b6d1,0 0 25px #e7992e67;
+}
+/* Keep the raised corners clickable without stealing the next card's centre. */
+.fan-rail:not(.pan) .fan-slot.raised .fan-leaf::after {
+  content:"";position:absolute;inset:0;pointer-events:auto;
+}
+.fan-rail.dense:not(.pan) .fan-slot.raised .fan-leaf::after {bottom:62%}
+.fan-slot.drag-source .fan-leaf {opacity:.34;filter:saturate(.4)}
+.fan-slot:disabled .fan-leaf {filter:brightness(.74) saturate(.46) drop-shadow(-3px 6px 5px #000c)}
+.fan-slot.raised:disabled .fan-leaf {filter:saturate(.64) drop-shadow(0 5px 4px #000)}
+.fan-slot.raised:active .fan-face {scale:.984}
+.fan-reader {
+  position:absolute;z-index:24;pointer-events:none;transform:scale(var(--zoom));border-radius:7%;
+  animation:fan-inspect .19s cubic-bezier(.18,.78,.21,1.07) both;
+  box-shadow:0 10px 24px #000c,0 0 8px #fff0b6d1,0 0 21px #e7992e67;
+}
+@keyframes fan-inspect {from {transform:translate(var(--in-x),var(--in-y)) scale(1)}}
+.fan-table .hand-zone:has(.fan-reader) {z-index:5}
+.fan-table .hand-zone:has(.fan-reader) .fan-slot.raised .fan-leaf {visibility:hidden}
+.cast-trail.fan-token:not(.flying) {
+  width:clamp(112px,10vw,170px);height:auto;aspect-ratio:.732;padding:0;background:none;
+  border:0;box-shadow:0 4px 14px #000b,0 0 12px #ffcf7a9c;border-radius:7%;
+}
+.cast-trail.fan-token:not(.flying) .fan-paint img {height:83%;width:100%;margin:0}
+.fan-face {
+  --tint:#95c9fd;--core:#487ea7;--metal:#fee1a0;--energy:#fdd27a;
+  container-type:inline-size;position:absolute;inset:0;display:block;isolation:isolate;
+  color:#fff4d9;pointer-events:none;user-select:none;backface-visibility:hidden;
+  clip-path:polygon(6% 0,94% 0,100% 4.4%,100% 95.6%,94% 100%,6% 100%,0 95.6%,0 4.4%);
+  background:linear-gradient(132deg,#4d2f1f 0%,#ffe0a2 12%,#77562f 34%,#8b7649 48%,#faf2b0 70%,#88571f 87%,#ffedb5);
+  font-family:var(--serif);text-align:center;text-shadow:0 2px 3px #010713;line-height:1.12;
+}
+.fan-face[data-theme="chu-xuan"] {--tint:#73f5ff;--core:#1764c2}
+.fan-face[data-theme="tanjiro-kamado"] {--tint:#ffa15b;--core:#de2d14}
+.fan-face[data-theme="naruto-uzumaki"] {--tint:#ffe064;--core:#f1770a}
+.fan-face[data-theme="frieren-mage"] {--tint:#e3c2ff;--core:#8451e5}
+.fan-face[data-theme="support"] {--tint:#76ffdd;--core:#129b8b;--metal:#bde5d7}
+.fan-face[data-theme="guard"] {--tint:#8ffbff;--core:#1372da;--metal:#bdd9ea}
+.fan-face[data-theme="attack"] {--tint:#ff9876;--core:#b22d29;--metal:#e7c4a5}
+.fan-face[data-theme="tactic"] {--tint:#b4a6ff;--core:#625bda;--metal:#c1cfed}
+.fan-face::before,.fan-paint,.fan-veil,.fan-gloss,.fan-rim {inset:0;position:absolute;display:block}
+.fan-face::before {
+  content:"";inset:1.05% 1.44%;background:#040813;clip-path:inherit;
+}
+.fan-paint {
+  inset:1.48% 2.04%;overflow:hidden;clip-path:inherit;background:#0a1225;
+}
+.fan-paint img {
+  position:absolute;display:block;width:100%;height:83%;max-width:none;inset:0;
+  object-fit:cover;object-position:50% 42%;transition:transform .46s cubic-bezier(.21,.7,.33,1);transform:scale(1.045);
+}
+.fan-paint .fan-portrait {filter:brightness(1.31) saturate(1.12);object-position:50% 34%}
+.fan-face[data-theme="chu-xuan"] .fan-portrait {object-position:50% 13%;filter:brightness(1.55) saturate(1.3)}
+.fan-face[data-theme="frieren-mage"] .fan-portrait {filter:brightness(1.11) saturate(1.13);object-position:65% 8%}
+.fan-face[data-theme="naruto-uzumaki"] .fan-portrait {filter:brightness(1.96) saturate(1.15);object-position:50% 14%}
+.fan-face[data-theme="tanjiro-kamado"] .fan-portrait {filter:brightness(1.86) saturate(1.14)}
+.fan-paint .fan-spell:only-child {filter:brightness(1.38) saturate(1.15)}
+.fan-paint .fan-portrait+.fan-spell {
+  mix-blend-mode:screen;opacity:.86;filter:saturate(1.35);
+  mask-image:linear-gradient(165deg,transparent 20%,#0001 36%,#000b 62%,black 83%);
+}
+.fan-slot.raised .fan-portrait {transform:scale(1.118) translate(calc((var(--shine-x,50%) - 50%) * -.046),-1%)}
+.fan-slot.raised .fan-spell {transform:scale(1.13) rotate(-5deg)}
+.fan-veil {
+  inset:1.36% 1.93%;clip-path:inherit;
+  background:
+    linear-gradient(0deg,#03080e 1%,#07101bfa 15%,#060a11f0 26%,transparent 49%),
+    linear-gradient(125deg,#070b15a1 1%,transparent 22%,transparent 73%,#060f22b0),
+    radial-gradient(ellipse at 80% 51%,transparent 32%,#04031333 58%,transparent),
+    linear-gradient(12deg,transparent 16%,color-mix(in srgb,var(--core) 76%,transparent) 28%,transparent 56%);
+  box-shadow:inset 0 0 13px 1px #05050bdb,inset 0 0 2px 1px var(--tint);
+}
+.fan-rim {width:100%;height:100%;color:var(--metal);filter:drop-shadow(0 1px 1px #160f09)}
+.fan-rim path:first-child {stroke:var(--tint)}
+.fan-face .fan-jewel {
+  position:absolute;display:grid;place-items:center;left:1.2%;top:.9%;width:24%;aspect-ratio:1;
+  filter:drop-shadow(0 2px 3px #030611);
+}
+.fan-jewel svg {position:absolute;inset:0;width:100%;height:100%}
+.fan-jewel b {position:relative;font:800 14.1cqw/.94 Georgia,serif;color:white;text-shadow:0 1.5px #090d22,0 0 6px #3ec6ff}
+.fan-rank {
+  position:absolute;right:6.5%;top:1.5%;font:700 6.5cqw/1.05 Georgia,var(--serif);
+  color:var(--metal);text-shadow:0 1px black;letter-spacing:.02em;
+  background:linear-gradient(#0a0b17f2,#0a0d18b5);padding:2.7% 3% 4.5%;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 79%,0 100%);
+}
+.fan-face .card-film {top:13%;right:9%;width:11%;height:auto;aspect-ratio:1}
+.fan-face .fan-legend {
+  position:absolute;inset:49% 7% auto;display:flex;align-items:center;gap:3.1%;height:10%;
+  color:var(--metal);filter:drop-shadow(0 2px 2px #050609);
+}
+.fan-legend::before,.fan-legend::after {
+  content:"";background:linear-gradient(90deg,transparent,var(--tint) 70%,var(--metal));height:1px;flex:1;
+  box-shadow:0 1px 6px var(--core);
+}
+.fan-legend::after {transform:scaleX(-1)}
+.fan-face .fan-legend .sigil {
+  width:14.2cqw;height:14.2cqw;overflow:visible;transform:rotate(-2deg);padding:2.4%;
+  background:linear-gradient(150deg,var(--core),#09121c 69%);
+  border:1px solid var(--metal);border-radius:30% 6% 30% 6%;box-shadow:0 0 9px var(--core),0 0 0 2px #0a0e1a;
+}
+.fan-face .fan-title {
+  position:absolute;top:59.4%;inset-inline:4%;height:11%;padding:0;display:grid;place-items:center;
+  letter-spacing:.01em;font:800 10.4cqw/1.1 var(--serif);color:#fff4d9;white-space:nowrap;
+  text-shadow:0 2px 3px black,0 0 7px #0b0501;
+}
+.fan-face .fan-title.long {font-size:8.55cqw;letter-spacing:0}
+.fan-face .fan-title.tiny {font-size:7.3cqw;letter-spacing:0}
+.fan-face .fan-rule,.formation .fan-rail .fan-face .fan-rule {
+  position:absolute;inset:70.6% 4% 11%;display:flex;flex-direction:column;align-items:center;
+  justify-content:flex-start;gap:1.2cqw;margin:0;padding:0;
+  font:600 6.8cqw/1.15 system-ui,sans-serif;color:#bdc9db;white-space:nowrap;text-align:center;
+}
+.fan-rule>span:first-child {font-size:8cqw;color:#f1f6ff}
+.fan-rule b {font:800 1.1em/1 Georgia,serif;color:var(--tint)}
+.fan-rule>span:first-child b {font-size:1.27em}
+.fan-rule.many>span+span {font-size:5.8cqw}
+.fan-face .fan-suit {
+  position:absolute;inset:87% 8% 3.2%;display:flex;gap:3%;align-items:center;
+  border-top:1px solid color-mix(in srgb,var(--tint) 45%,transparent);white-space:nowrap;
+  font:600 6.4cqw/1.1 var(--serif);color:var(--metal);text-align:left;
+}
+.fan-suit span {min-width:0;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+.fan-suit i {font:normal 9cqw/1 Georgia;color:var(--tint)}
+.fan-face .fan-suit kbd {
+  order:-1;position:static;display:grid;place-items:center;font:600 6.7cqw/1 Georgia;color:#dfecff;
+  background:#121926;border:1px solid #bcd3e666;border-radius:2px;width:11cqw;height:10cqw;min-width:0;padding:0;
+}
+.fan-face .fan-lock {
+  position:absolute;inset:33% 0 auto;font-size:7.6cqw;padding:3% 0;background:#2c1014ea;color:#fff2dc;
+}
+.fan-gloss {clip-path:inherit;overflow:hidden}
+.fan-slot.raised .fan-gloss::before {
+  content:"";position:absolute;inset:0;
+  background:radial-gradient(circle at var(--shine-x,50%) var(--shine-y,35%),#fff5d133,transparent 33%),
+    linear-gradient(130deg,transparent 9%,#b4d8ff28 20%,transparent 32%,transparent 80%,#7edbff27);
+  box-shadow:inset 0 0 11px var(--tint);
+}
+.fan-gloss::after {
+  content:"";position:absolute;inset:-10%;
+  background:linear-gradient(112deg,transparent 31%,#f0c5fe22 42%,#fff8cc79 47%,#e7ffff1e 52%,#afffff34 56%,transparent 64%);
+  mix-blend-mode:screen;translate:-96% 0;
+}
+.fan-slot.raised .fan-gloss::after,.fan-slot.landed .fan-gloss::after {animation:fan-flash .54s ease-out both}
+@keyframes fan-flash {to{translate:99% 0}}
+
+/* The bottom corners overlap more than the cost jewels at the top. */
+.fan-slot:not(.raised):not(:last-of-type) .fan-title,
+.fan-slot:not(.raised):not(:last-of-type) .fan-rule {
+  transform-origin:left;transform:scaleX(var(--visible-text));
+}
+.fan-slot:not(.raised):not(:last-of-type) .fan-suit {right:var(--trim)}
+.fan-rail.dense .fan-slot:not(.raised) .fan-suit i {display:none}
+.fan-rail.dense .fan-slot:not(.raised) .fan-suit {font-size:6.18cqw}
+@media(min-width:941px){
+  body:has(.fan-table) .cut-in {
+    left:26%;width:min(44vw,592px);padding:0 min(2.5vw,31px) 0 min(16vw,215px);
+  }
+  body:has(.fan-table) .cut-in strong {font-size:clamp(17px,1.9vw,30px);letter-spacing:.045em}
+  /* A raised card needs space below the monsters, even for group previews. */
+  .fan-table .enemy-unit:not(:only-of-type):has([data-hive]) .intent {top:0}
+  .formation.fan-table .enemy-unit:not(:only-of-type):has([data-hive]) .enemy-copy {
+    top:39px;bottom:auto;gap:3px;padding:3px 5%;background:linear-gradient(90deg,transparent,#060911aa,transparent);
+  }
+  .fan-table .enemy-unit:not(:only-of-type):has([data-hive]) .enemy-headline {padding-right:44px;gap:3px}
+  .fan-table .enemy-unit:not(:only-of-type):has([data-hive]) .meter-label {position:absolute;bottom:calc(100% + 3px);right:0}
+  .fan-table .enemy-unit:not(:only-of-type):has([data-hive]) .meter-label span {display:none}
+  .fan-table .enemy-unit:not(:only-of-type):has([data-hive]) .meter-label strong {font-size:13px}
+  .formation.fan-table .enemy-line:has([data-hive]) .enemy-unit:only-of-type .enemy-copy {
+    top:0;bottom:auto;left:2%;right:2%;background:none;padding:1px 4% 5px;mask-image:none;
+  }
+  .formation.fan-table .enemy-unit:only-of-type:has([data-hive]) .combat-status-row {
+    position:absolute;top:100%;left:4%;justify-content:start;
+  }
+  .formation.fan-table .enemy-unit:only-of-type:has([data-hive]) .intent {top:49px;right:5%}
+  .formation.fan-table .enemy-unit:only-of-type:has([data-hive]) .target-lock {top:84px}
+  .formation.fan-table .enemy-unit:only-of-type .creature-stage[data-hive] {inset:9% 0 6% -2%}
+}
+
+@media(min-width:1151px){
+  .fan-table {--pocket:clamp(46px,4.45vw,84px)}
+  .formation.fan-table .enemy-line:has([data-hive]) .enemy-unit:only-of-type .enemy-copy {right:11%;top:-34px}
+  .formation.fan-table .enemy-unit:only-of-type:has([data-hive]) .intent {top:9%;right:5%}
+  .formation.fan-table .enemy-unit:only-of-type .creature-stage[data-hive] {inset:5% 0 8% -2%}
+  .fan-table .fan-pile {
+    --stack-ink:#b9eeff;position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    left:var(--tile);top:60%;width:var(--pocket);border:none;border-radius:0;background:none;
+    font:600 clamp(12px,.9vw,16px)/1.1 var(--serif);color:#c4d1e0;
+    gap:12px;padding:0;translate:0 -50%;transition:filter .18s;
+  }
+  .fan-table .fan-pile[data-pile="discardPile"] {left:auto;right:0;--stack-ink:#c99fff}
+  .fan-pile .stack {position:relative;width:72%;aspect-ratio:.72;rotate:-8deg;transition:transform .26s}
+  .fan-pile[data-pile="discardPile"] .stack {rotate:8deg;filter:hue-rotate(43deg)}
+  .fan-pile.empty .stack {filter:saturate(.24) brightness(.64)}
+  .fan-pile .stack i {
+    display:block;position:absolute;inset:0;background:#111a31 url("./assets/fan-back.svg") center/100% 100% no-repeat;
+    clip-path:polygon(6% 0,94% 0,100% 4.4%,100% 95.6%,94% 100%,6% 100%,0 95.6%,0 4.4%);
+  }
+  .fan-pile .stack i:first-child {translate:0 6px;filter:brightness(.78)}
+  .fan-pile .stack i:nth-child(2) {translate:0 3px}
+  .fan-pile b {font:700 1.28em/1 Georgia,serif;color:var(--stack-ink)}
+  .fan-pile:is(:hover,:focus-visible) .stack {transform:translateY(-5px) rotate(6deg);filter:drop-shadow(0 0 6px var(--stack-ink))}
+  .fan-table .combat-status-metrics [data-page=drawPile],.fan-table .combat-status-metrics [data-page=discardPile] {display:none}
+  .fan-table .combat-status-metrics [data-page=exhaustedPile] {border:0}
+}
+@media(max-width:940px){
+  .fan-table .hand-card-grid.fan-rail {height:calc(var(--card-h) + 11px)}
+  .formation .hand-tools .fan-switch {height:28px;width:26px;padding:3px}
+  .fan-table .hand-zone::after {inset-inline:0}
+  .formation.fan-table .fan-slot.raised::after {top:-21%}
+}
+@media(max-width:680px){
+  .cast-trail.fan-token:not(.flying) {width:92px}
+  .formation .hand-tools .fan-switch {width:25px;min-width:0;margin-left:1px}
+  .fan-table .hand-card-grid.fan-rail {height:var(--card-h)}
+  .fan-table .fan-leaf {box-shadow:-2px 4px 6px #000b}
+}
+@media(max-width:540px){
+  .formation .hand-tools {gap:3px}
+  .formation .hand-tools .nav-tool[data-page=hand] {padding-inline:5px}
+}
+html[data-motion="reduced"] .fan-table .fan-leaf,
+html[data-motion="reduced"] .fan-table .fan-portrait,
+html[data-motion="reduced"] .fan-table .fan-spell {transition:none}
+html[data-motion="reduced"] .fan-table .fan-gloss::after {animation:none}
+html[data-motion="reduced"] .fan-reader {animation:none}
+
+/* Flying faces never capture the next click. The real hand is already live. */
+.fan-slot:is(.waiting,.spent) .fan-leaf {visibility:hidden}
+.fan-flight,.fan-arc,.fan-spark {
+  position:fixed;z-index:31;pointer-events:none;user-select:none;
+}
+.fan-flight {
+  perspective:950px;filter:drop-shadow(-2px 4px 5px #000b);
+  will-change:transform;transform-origin:center;
+}
+.fan-flight .fan-flip {position:absolute;inset:0;transform-style:preserve-3d}
+.fan-flight .fan-face,.fan-flight .fan-back {backface-visibility:hidden}
+.fan-flight .fan-back {
+  display:block;position:absolute;inset:0;transform:rotateY(180deg);
+  background:#111a31 url("./assets/fan-back.svg") center/100% 100% no-repeat;
+  clip-path:polygon(6% 0,94% 0,100% 4.4%,100% 95.6%,94% 100%,6% 100%,0 95.6%,0 4.4%);
+}
+.fan-flight.draw .fan-gloss::after {animation:fan-flash .5s ease-out}
+.fan-flight.cast {z-index:32}
+.fan-flight.cast .fan-gloss::after {animation:fan-flash .25s linear}
+.fan-arc {inset:0;z-index:30}
+.fan-arc path {stroke:var(--trail);stroke-dasharray:1;stroke-width:6px;fill:none;stroke-linecap:round}
+.fan-arc path:first-child {opacity:.4;stroke-width:12px;filter:blur(5px)}
+.fan-arc path:nth-child(2) {stroke-width:2px;stroke:white}
+.fan-arc path:nth-child(3) {opacity:.69;stroke-width:1.6px}
+.fan-spark {z-index:33}
+.fan-spark i {
+  display:block;position:absolute;top:-6px;left:-1.5px;width:3px;height:12px;
+  rotate:var(--dir);background:linear-gradient(#fff,var(--spark));box-shadow:0 0 7px var(--spark);
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);animation:fan-spray .36s cubic-bezier(.14,.62,.34,1) both;
+}
+@keyframes fan-spray {
+  from{transform:translateY(-3px) scale(.15);opacity:0}
+  26%{opacity:1;transform:translateY(calc(var(--fly)*-.5)) scale(1.16)}
+  to{transform:translateY(calc(-1 * var(--fly))) scale(.15);opacity:0}
+}

@@ -1,0 +1,561 @@
+/* A single continuous stage, shared by the party, the selected target and the scenery. */
+body:has(.formation) { background:#05090e; overflow-x:clip }
+.screen-combat:has(.formation) {
+  --edge:clamp(14px,2vw,40px);
+  --board-h:clamp(285px,calc(67svh - 182px),640px);
+  --card-h:clamp(204px,30svh,335px);
+}
+.screen-combat:has(.formation) .topbar { position:relative; z-index:4; background:transparent }
+.formation {
+  grid-template-columns:100%;
+  grid-template-areas:"status" "stage" "hand" "drawer";
+  gap:0;
+}
+.formation .combat-status-bar { position:relative; z-index:3; min-height:44px; padding:0 }
+.formation .combat-status-metrics button { background:#0a131cb0; border-color:#8398a342 }
+.formation .combat-stage { background:transparent; overflow:visible; min-width:0 }
+.formation .combat-columns { isolation:isolate; display:block; position:relative; height:var(--board-h); min-height:0 }
+.field-scenery {
+  position:absolute; inset:-104px calc(-1 * var(--edge)) -24px; pointer-events:none; z-index:-3; overflow:hidden;
+  background:#081216 url("./assets/generated/ui-combat-stage.webp") center bottom/100% 108% no-repeat;
+}
+.field-horizon {
+  width:100%; height:71%; object-fit:cover; object-position:center 57%; opacity:.84;
+  mask-image:linear-gradient(#000 56%,transparent 100%);
+}
+.field-scenery::before,.field-scenery::after,.field-scenery i {
+  position:absolute; inset:0; content:""; display:block;
+}
+.field-scenery::before {
+  background:radial-gradient(ellipse at 35% 70%,#74ccdd45,transparent 33%),radial-gradient(ellipse at 78% 59%,#ff7a402a,transparent 35%);
+}
+.field-scenery i {
+  background:linear-gradient(100deg,#02060aec,transparent 31%,transparent 84%,#03060a70),
+    linear-gradient(180deg,#030608f7 1%,#030809bb 17%,#050c1317 45%,transparent 79%,#02060baa 94%,#060b11 99%);
+}
+.field-scenery::after {
+  background:radial-gradient(ellipse at 51% 67%,#ffefce08,transparent 48%),linear-gradient(90deg,#06233138,#141f2800,#39201620);
+  mix-blend-mode:screen;
+}
+.formation .squad-stage { position:absolute; z-index:1; pointer-events:none; inset:0 }
+.squad-stage canvas { position:absolute; width:100%; height:100%; inset:0; pointer-events:none }
+.formation .enemy-line {
+  position:absolute; top:0; bottom:0; left:52%; right:0; width:auto; min-width:0;
+  height:100%; gap:clamp(5px,1.2vw,22px); padding:0 1% 0 0;
+}
+.formation .enemy-unit { height:88%; flex:0 1 calc(var(--board-h)*.66) }
+.formation .enemy-unit:not(:has(.creature-stage)) {
+  border-color:transparent;
+  border-radius:0;
+  background:none;
+  box-shadow:none;
+}
+.formation .enemy-unit:not(:has(.creature-stage)) .enemy-art {
+  object-position:center 25%; border-radius:48% 48% 5% 5%;
+  mask-image:radial-gradient(ellipse 62% 66% at 50% 49%,#000 45%,#000b 66%,transparent 83%);
+}
+.formation .enemy-unit:not(:has(.creature-stage))::before {
+  background:linear-gradient(0deg,#09090e 1%,#09090ec9 12%,transparent 44%,transparent);
+}
+.formation .enemy-unit:not(:has(.creature-stage))::after { border:0 }
+.formation .enemy-unit:is(.selected,.drag-over,:hover):not(:has(.creature-stage))::before {
+  background:linear-gradient(to top,#412317fa,#1a1009d5 13%,transparent 44%),radial-gradient(ellipse at 50% 54%,transparent 51%,#efa14c1a 63%,transparent 70%);
+  border-bottom:2px solid var(--gold);
+}
+.formation .enemy-unit:not(:has(.creature-stage)) .enemy-copy { padding:10px; gap:5px }
+.formation .enemy-unit:not(:has(.creature-stage)) .enemy-headline h3 { font-size:clamp(14px,1.13vw,19px) }
+.formation .enemy-unit:not(:has(.creature-stage)) .intent { top:0 }
+.formation .enemy-unit:not(:has(.creature-stage)) .target-lock { top:35px; color:#ffe39c; background:#241405c9 }
+.formation .enemy-unit:not(:has(.creature-stage)) .target-lock::before { content:"◆"; margin-right:.4em; font-size:.7em }
+.formation .enemy-unit:not(:has(.creature-stage)) .intent-name { font-size:12px }
+.formation .enemy-unit:not(:has(.creature-stage)) .intent span { text-wrap:balance }
+.formation .enemy-unit .meter-track { box-shadow:0 1px 5px #000 }
+.formation.hive-throne .enemy-line { left:48%; right:0; padding:0 }
+.formation.hive-throne .enemy-unit { height:100%; flex:1; max-width:100% }
+.formation.hive-throne .creature-stage { inset:-5% -1% 4% -4%; background:none; mask-image:none }
+.formation.hive-throne .creature-stage::before,
+.formation.hive-throne .creature-stage::after,
+.formation.hive-throne .enemy-unit::before { background:none }
+.formation.hive-throne .enemy-unit .target-lock { top:4%; left:8%; background:transparent; text-shadow:0 2px 6px #000 }
+.formation.hive-throne .boss-seal { opacity:.22; width:min(90%,calc(var(--board-h)*1.35)) }
+.formation.hive-throne .enemy-copy {
+  bottom:1%; margin:0 2% 0 6%; padding:5% 3% 2%; gap:5px;
+  background:linear-gradient(0deg,#080608ef 3%,#070509a8 53%,transparent);
+  mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);
+}
+.formation.hive-throne .enemy-unit.selected .target-lock::before { box-shadow:0 0 9px #edb850 }
+.formation.hive-throne .intent { right:4%; text-shadow:0 1px 4px #000 }
+.formation .party-combat {
+  position:absolute; left:0; top:0; width:clamp(180px,17.2vw,290px); height:100%;
+  display:grid; grid-template-columns:100%; align-content:center; gap:clamp(4px,1svh,14px); z-index:2;
+}
+@media(min-width:681px) {
+  .formation .party-combat .combat-character {
+    position:relative; display:grid; grid-template-columns:clamp(48px,4.15vw,76px) minmax(0,1fr); align-items:center;
+    width:100%; padding:0 10px 0 0; gap:7px; border:0; border-radius:0;
+    background:linear-gradient(90deg,#040b12cc 6%,#06121bc9 52%,#06151d38 87%,transparent);
+    box-shadow:none; overflow:visible; min-height:0;
+  }
+  .formation .party-combat .combat-character::before {
+    content:""; position:absolute; bottom:-1px; height:1px; width:100%; background:linear-gradient(90deg,#548ca5bd,transparent);
+  }
+  .formation .party-combat .combat-character-art {
+    width:100%; position:relative; z-index:auto; inset:auto; height:clamp(60px,calc(var(--board-h) / max(4,var(--members)) - 12px),100px);
+    object-position:50% 15%; mask-image:linear-gradient(90deg,#000 60%,transparent);
+  }
+  .formation .party-combat .critical { background:linear-gradient(90deg,#4c1315db 20%,#45131660,transparent) }
+  .formation .party-combat .combat-character-copy { gap:3px; padding:5px 0 }
+  .formation .combat-character .character-top { gap:6px; flex-wrap:wrap; line-height:1.1 }
+  .formation .combat-character .character-top h3 { font-size:clamp(13px,1.13vw,18px); letter-spacing:.06em; text-shadow:0 1px 5px black }
+  .formation .party-combat .meter-label { font-size:11px; text-shadow:0 1px 4px #000 }
+  .formation .party-combat .meter { gap:2px }
+  .formation .party-combat .stress .meter-track { height:3px }
+  .formation .combat-character .member-origin { display:none }
+  .formation .party-combat .combat-character:only-child .forecast-badge { top:20%; left:14% }
+  .formation .party-combat:has(> :nth-child(5)) { gap:2px; grid-template-rows:repeat(var(--members),minmax(0,1fr)) }
+  .formation .party-combat:has(> :nth-child(5)) .combat-character-art { height:100%; min-height:0; max-height:74px }
+  .formation .party-combat:has(> :nth-child(5)) .combat-character-copy { padding:0; gap:2px }
+  .formation .party-combat:has(> :nth-child(5)) .meter { display:grid; grid-template-columns:auto 48px; align-items:center; gap:5px }
+  .formation .party-combat:has(> :nth-child(5)) .meter-label { grid-area:1/2; justify-content:end; font-size:10px }
+  .formation .party-combat:has(> :nth-child(5)) .meter-label span { display:none }
+  .formation .party-combat:has(> :nth-child(5)) .meter-track { grid-area:1/1 }
+}
+.formation .party-combat .combat-character.called {
+  background:linear-gradient(90deg,#47382050,#654720a8 38%,#b580381f 87%,transparent);
+}
+.formation .party-combat .combat-character.called h3 { color:#ffe0a2 }
+.formation .party-combat .combat-character.called::before { background:linear-gradient(90deg,#efc178,transparent) }
+.formation .hand-zone { margin-top:5px; background:linear-gradient(180deg,#08111be8,transparent 78%); z-index:2 }
+.formation .hand-zone-head { min-width:0 }
+.formation .hand-pages[hidden] { display:none }
+.formation .combat-detail-drawer { margin-top:6px }
+@media(max-width:940px) {
+  .screen-combat:has(.formation) { --edge:12px; --board-h:clamp(248px,36svh,385px); --card-h:clamp(206px,28svh,288px) }
+  .formation { grid-template-areas:"status" "stage" "command" "hand" "drawer" }
+  .formation .command-rail { margin-top:5px }
+  .formation .combat-status-title { gap:7px }
+  .formation .combat-status-bar { min-height:35px }
+  .formation .party-combat { width:clamp(144px,19vw,185px); gap:4px }
+  .formation .enemy-line { left:50%; gap:4px }
+  .formation .enemy-unit:not(:has(.creature-stage)) .enemy-copy { padding:6px }
+  .formation .enemy-unit:not(:has(.creature-stage)) .intent { padding:4px; font-size:12px }
+  .formation .combat-character .character-top { gap:3px; flex-wrap:nowrap }
+  .formation .party-combat .combat-character { padding-right:3px; gap:3px }
+  .formation .party-combat .combat-character-art { max-height:70px }
+  .formation .party-combat .guard-value { font-size:11px }
+  .formation .party-combat .combat-character-copy { gap:2px; padding:2px 0 }
+  .formation .party-combat .meter-label { font-size:10px }
+}
+@media(max-width:680px) {
+  .screen-combat:has(.formation) { --board-h:clamp(184px,min(53vw,30svh),290px) }
+  .formation .combat-columns { height:auto; display:grid; grid-template-columns:100%; grid-template-rows:var(--board-h) auto; gap:5px }
+  .formation .field-scenery { inset:-98px calc(-1 * var(--edge)) auto; height:calc(var(--board-h) + 118px) }
+  .formation .squad-stage { grid-area:1/1; position:relative; height:100% }
+  .formation .party-combat { position:relative; width:100%; height:auto; grid-area:2/1; gap:4px; display:flex; align-items:stretch; }
+  .formation .party-combat .combat-character { min-height:61px; min-width:98px; flex:1 0 31%; border-radius:2px }
+  .formation .party-combat:has(> :nth-child(4)) .combat-character { min-width:82px; flex-basis:23% }
+  .formation .party-combat .combat-character-art { position:absolute; height:100%; width:75px }
+  .formation .party-combat .combat-character-copy { padding:3px 3px 3px 5px }
+  .formation .party-combat .character-top h3 { font-size:12px }
+  .formation .party-combat .combat-character:only-child .combat-character-copy { margin-right:6px }
+  .formation .enemy-line { grid-area:1/1; left:43%; right:0; padding:0 }
+  .formation.hive-throne .enemy-line { left:44% }
+  .formation.hive-throne .creature-stage { inset:1% -2% 7% -7% }
+  .formation.hive-throne .enemy-unit .target-lock { display:none }
+  .formation.hive-throne .intent { top:0; right:2% }
+  .formation.hive-throne .enemy-copy { gap:3px; bottom:0; padding:8% 4% 2%; margin:0 }
+  .formation.hive-throne .enemy-copy .meter-label { bottom:10px; left:auto; right:1%; translate:none; font-size:11px }
+  .formation.hive-throne .enemy-copy .meter-track { height:5px }
+  .formation.hive-throne .enemy-headline h3 { font-size:14px }
+  .formation .enemy-unit:not(:has(.creature-stage)) .intent { padding:4px 2px; font-size:10px; max-width:100% }
+  .formation .enemy-unit:not(:has(.creature-stage)) .target-lock { top:21%; padding:2px; letter-spacing:0; font-size:10px }
+  .formation .enemy-unit:not(:has(.creature-stage)) .enemy-copy { padding:4px 1px; gap:2px }
+  .formation .enemy-unit:not(:has(.creature-stage)) .enemy-headline { justify-content:center; flex-wrap:wrap }
+  .formation .enemy-unit:not(:has(.creature-stage)) .enemy-headline h3 { font-size:12px; text-align:center }
+  .formation .enemy-unit:not(:has(.creature-stage)) .meter-label { justify-content:center; font-size:11px }
+  .formation .enemy-unit:not(:has(.creature-stage)) :is(.meter-label span,.target-lock::before,.intent .sigil) { display:none }
+  .formation .enemy-unit:not(:has(.creature-stage)) .guard-value { font-size:11px }
+  .formation .combat-status-bar { min-height:39px }
+}
+
+.cast-switcher { display:flex; gap:4px }
+.cast-switcher button,.trial-four { background:#121d28; border:1px solid #6a747f8f; color:#fbe6c2; border-radius:4px; padding:7px 13px; white-space:nowrap }
+.cast-switcher button[aria-pressed="true"],.trial-four { background:#342619; color:#ffda92; border-color:#cf9f59 }
+.trial-four .sigil { height:1em; margin-right:5px }
+
+/* The ring and shadows are drawn at every character's real contact point. */
+.hive-puppet {position:absolute; inset:-24% -30%; width:160%; height:148%; pointer-events:none}
+.corridor-queen:has(.hive-puppet) {overflow:visible}
+.formation .enemy-unit:has([data-hive]) {
+  overflow:visible; border:0; box-shadow:none; background:transparent; border-radius:0; translate:none;
+}
+.formation .enemy-unit:has([data-hive])::before,
+.formation .enemy-unit:has([data-hive])::after { background:none; border:0 }
+.formation .enemy-unit .creature-stage[data-hive] {
+  inset:7% 0 15%; background:none; pointer-events:none; mask-image:none; z-index:-1;
+}
+.formation .enemy-unit .creature-stage[data-hive]::before,
+.formation .enemy-unit .creature-stage[data-hive]::after {display:none}
+.formation .enemy-unit .creature-stage[data-hive="alien-queen"] { inset:1.8% 0 12% -2% }
+.formation .enemy-line:has([data-hive]):not(:has(.enemy-unit:nth-of-type(2))) {left:48%;padding:0}
+.formation .enemy-line .enemy-unit:only-of-type:has([data-hive]) { height:100%; flex:1; max-width:100%; }
+.formation .enemy-unit .creature-stage[data-hive="alien-praetorian"] { inset:4% 2% 13% -3% }
+.formation .enemy-unit:only-of-type:has([data-hive]) .intent {top:5%;right:2%;left:auto;translate:0}
+.formation .enemy-unit:only-of-type:has([data-hive]) .target-lock {top:5%;left:6%;translate:0;background:none;transform:none}
+.formation .enemy-unit:has([data-hive]) .enemy-copy {text-shadow:0 1px 4px #000;background:linear-gradient(0deg,#040609e5 2%,#080a0c70 65%,transparent)}
+.formation .enemy-unit:has([data-hive]):not(:only-of-type) {
+  height:94%;flex:1;min-width:0;
+}
+.formation .enemy-unit:not(:only-of-type) .creature-stage[data-hive] {inset:20% -4% 20% -4%}
+.formation .enemy-unit:not(:only-of-type):nth-of-type(2) .creature-stage[data-hive] {inset:18% 2% 29% 0}
+.formation .enemy-unit:not(:only-of-type):has([data-hive]) .enemy-copy {padding:6px 3px;gap:3px}
+.formation .enemy-unit:has([data-hive]) .intent {white-space:normal}
+.formation .enemy-unit:not(:only-of-type):has([data-hive]) .target-lock {top:19%;font-size:11px;color:#ffc27a}
+.formation .enemy-unit.selected:not(:only-of-type):has([data-hive]) .intent::after {
+  content:"";position:absolute;left:calc(50% - 6px);top:calc(100% + 5px);width:12px;height:8px;
+  clip-path:polygon(0 0,50% 22%,100% 0,50% 100%);background:#ffe2a6;
+}
+.formation .enemy-unit:has([data-hive]):is(.selected,.drag-over) .enemy-headline {color:#ffd894}
+.formation .enemy-unit:not(:only-of-type):has([data-hive]) .enemy-headline h3 {font-size:clamp(14px,1.1vw,18px)}
+.formation .enemy-unit:not(:only-of-type):has([data-hive]) .intent-name {font-size:12px}
+.formation .enemy-unit:has([data-hive]) .enemy-art {opacity:.24}
+.formation .enemy-unit:has([data-hive][data-active]) .enemy-art {opacity:0}
+.formation .enemy-line:has([data-hive]) {overflow:visible;}
+@media(max-width:680px){
+  .formation .enemy-unit:has([data-hive]) .target-lock,
+  .formation .enemy-unit:not(:only-of-type):has([data-hive]) :is(.sigil,.meter-label span,.intent-name) {display:none}
+  .formation .enemy-unit:not(:only-of-type):has([data-hive]) .intent {font-size:10px;padding:2px;inset:0 auto auto 50%;width:100%;text-align:center}
+  .formation .enemy-unit:not(:only-of-type):has([data-hive]) .enemy-headline h3 {font-size:11px;white-space:nowrap}
+  .formation .enemy-unit:not(:only-of-type):has([data-hive]) .meter-label {font-size:11px;justify-content:center}
+  .formation .enemy-unit:not(:only-of-type):has([data-hive]) .enemy-headline {justify-content:center}
+  .formation .enemy-unit:not(:only-of-type):has([data-hive]) .enemy-copy {padding:1px;gap:1px}
+}
+
+
+/* One reading direction at a time. The battlefield stays visible when
+   browsing a large hand and the commands keep a fixed location. */
+.screen-combat:has(.formation) {
+  overflow-x:clip;
+  --brass:#cdaa72;
+  --tile:clamp(142px,13.9vw,234px);
+  --gap:clamp(9px,1vw,18px);
+  --card-h:clamp(227px,min(32svh,20vw),356px);
+  --board-h:clamp(263px,calc(100svh - var(--card-h) - 141px),760px);
+}
+.screen-combat:has(.formation) .topbar.training .resource-strip { display:none }
+.screen-combat:has(.formation) .topbar {border:0;box-shadow:none}
+.topbar .cast-switcher {
+  display:flex; align-items:center; gap:0; padding:0; margin:auto; position:relative;
+  background:linear-gradient(90deg,transparent,#101b26af,transparent);
+}
+.topbar .cast-switcher button {
+  position:relative; border:none; background:transparent; padding:10px clamp(14px,1.9vw,35px);
+  color:#a7b4c3; font:700 15px var(--serif); letter-spacing:.1em;
+}
+.topbar .cast-switcher button::before {
+  content:""; position:absolute; inset:auto 0 0; height:1px; background:linear-gradient(90deg,transparent,#7c8a99a3 30%,#7c8a99a3 70%,transparent);
+}
+.topbar .cast-switcher button[aria-pressed=true],.topbar .cast-switcher button:hover {
+  background:linear-gradient(0deg,#e2a54533,transparent); color:#ffe8b3; text-shadow:0 0 10px #dc994c9e;
+}
+.topbar .cast-switcher button[aria-pressed=true]::before {background:linear-gradient(90deg,transparent,#ffcc77 25%,#ffcc77 75%,transparent)}
+.topbar .cast-switcher button[aria-pressed=true]::after {
+  content:""; position:absolute; left:50%; bottom:-2px; background:#fff4cb; width:6px;height:6px;transform:rotate(45deg); box-shadow:0 0 6px #ffba58;
+}
+.formation .field-scenery {inset:-115px calc(-1 * var(--edge)) -78px;background-size:100% 112%}
+.formation .field-scenery i {background:linear-gradient(95deg,#020509e8,transparent 30%,transparent 87%,#03040878),
+  linear-gradient(0deg,#03070cf7 2%,#060d14a8 10%,transparent 32%,transparent 58%,#050a10ab 82%,#020507f5)}
+.formation .combat-status-bar { padding-bottom:5px; min-height:42px }
+.formation .combat-status-title {gap:13px}
+.formation .combat-status-title h2 {font-size:clamp(18px,1.58vw,28px)}
+.formation .combat-status-title .eyebrow {color:#dbb270;font-weight:500;letter-spacing:.16em}
+.formation .combat-status-metrics button {border:0; background:none; border-radius:0; color:#c3cbd1; padding:6px 10px}
+.formation .combat-status-metrics button:hover {background:#8ad0f114; color:white}
+.formation .combat-status-metrics button + button {border-left:1px solid #69748258}
+.formation .combat-status-metrics b {font:700 17px Georgia,serif; margin-left:6px; color:#ffeabf}
+.formation .enemy-line:has([data-hive]) .enemy-unit:only-of-type .enemy-copy {
+  position:absolute; bottom:0; left:7%; right:6%; margin:0; padding:2.5% 3% 1.5%; gap:2px 10px;
+  display:flex; align-items:center; flex-wrap:wrap; mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);
+}
+.formation .enemy-unit:only-of-type:has([data-hive]) .enemy-headline {flex:1;justify-content:start}
+.formation .enemy-unit:only-of-type:has([data-hive]) .enemy-headline h3 {font-size:clamp(17px,1.45vw,28px);color:#ffe9ce}
+.formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter {width:100%;order:4;position:relative}
+.formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter-label {position:absolute;left:50%;bottom:11px;translate:-50%;font:700 15px Georgia,serif}
+.formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter-label span {display:none}
+.formation .enemy-unit:only-of-type:has([data-hive]) .meter-track {height:8px; background:#250f0a; border:1px solid #9e673e; transform:skew(-16deg)}
+.formation .enemy-unit:only-of-type:has([data-hive]) .meter-track>span {background:linear-gradient(180deg,#ffc284,#ed6838 43%,#a72525 95%)}
+.formation .enemy-unit:only-of-type:has([data-hive]) .target-lock {color:#f1c482;top:10%;left:9%;opacity:.86}
+.formation .enemy-unit:only-of-type:has([data-hive]) .intent {
+  right:7%;top:9%;padding:7px 14px;background:linear-gradient(90deg,transparent,#471716d9 14%,#371417ed);
+  border:0;border-right:2px solid #e57750;border-radius:0;box-shadow:none;font-size:clamp(13px,1vw,17px);
+}
+.formation .enemy-unit:only-of-type .intent:is(.guard,.regen,.stun) {background:linear-gradient(90deg,transparent,#143c58d9 14%,#122537e3);border-color:#6ecafc}
+.formation .enemy-unit:only-of-type .intent.stress {background:linear-gradient(90deg,transparent,#361947e5 15%,#291638df);border-color:#c279d4}
+@media(min-width:941px){
+ .formation {grid-template-areas:"status status" "stage stage" "hand command" "drawer drawer";
+   grid-template-columns:minmax(0,1fr) var(--tile);gap:0;position:relative}
+ .formation .party-combat {width:clamp(166px,16.45vw,281px);gap:clamp(6px,1svh,12px)}
+ .formation .party-combat .combat-character {
+   --face-width:clamp(52px,4.75vw,86px);grid-template-columns:var(--face-width) minmax(0,1fr);gap:9px; padding:0 8px 0 0;
+   background:linear-gradient(95deg,#060d12bf,#091725da 53%,transparent);
+ }
+ .formation .party-combat .combat-character-art {height:clamp(64px,min(9.65svh,6.4vw),99px);object-position:50% 24%;
+   mask-image:linear-gradient(-72deg,transparent 12%,#000 14%); filter:brightness(1.33) saturate(.95)}
+ .formation .party-combat .combat-character-copy {gap:5px; padding:4px 0}
+ .formation .party-combat .combat-character::before {background:linear-gradient(90deg,#cca06388,#53838d71 50%,transparent);left:0}
+ .formation .party-combat .combat-character.called {background:linear-gradient(90deg,#5e45153b,#5a390eae 47%,transparent)}
+ .formation .party-combat .combat-character.called .combat-character-art {filter:brightness(1.62) saturate(1.18)}
+ .formation .party-combat .combat-character.called::before {background:linear-gradient(90deg,#f2ce79,#eabc5fbc 70%,transparent)}
+ .formation .party-combat .meter {gap:4px;grid-template-columns:1fr auto;display:grid;align-items:center}
+ .formation .party-combat .meter-label {gap:4px;font-size:clamp(11px,.8vw,14px);font-weight:500;grid-row:1;grid-column:2}
+ .formation .party-combat .meter-label span {display:none}
+ .formation .party-combat .meter-track {height:6px;transform:skew(-12deg)}
+ .formation .party-combat .hp .meter-track>span {background:linear-gradient(90deg,#389896,#81e8c1)}
+ .formation .party-combat .stress .meter-track {height:3px}
+ .formation .party-combat .stress .meter-label {color:#c0b2df;font-size:clamp(10px,.71vw,12px)}
+ .formation .combat-character .character-top h3 {font-size:clamp(14px,1.13vw,20px);letter-spacing:.04em}
+ .formation .party-combat .combat-character.critical {background:linear-gradient(90deg,#8b1e26ba,transparent)}
+ .formation .party-combat .combat-character.critical .hp .meter-track>span {background:#fe956d}
+ .formation .hand-zone {position:relative; display:grid; grid-template-columns:var(--tile) minmax(0,1fr); margin:0;
+   background:none; border:none !important; overflow:visible; align-items:center}
+ .formation .hand-zone::before {content:""; pointer-events:none;position:absolute;inset:-20px calc(-1 * (var(--tile) + var(--edge))) -8px calc(-1 * var(--edge));z-index:-1;
+   background:linear-gradient(180deg,transparent 0%,#030710d6 26%,#040911f5),radial-gradient(ellipse at 46% 105%,#102630,transparent 72%)}
+ .formation .hand-zone-head {height:var(--card-h);padding:4px 6px;gap:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+ .formation .hand-zone-head h3 {display:none}
+ .formation .hand-tools {width:100%;gap:4px;justify-content:center;align-items:center;flex-wrap:wrap}
+ .formation .hand-tools .nav-tool {padding:4px 7px;min-height:27px;font-size:13px;color:#e7d3af}
+ .formation .hand-pages {gap:5px}
+ .formation .hand-pages button {height:28px;width:28px}
+ .formation .tactical-hint {flex:none;display:flex;align-items:center;justify-content:center;max-width:14em;min-height:3em; text-wrap:pretty;line-height:1.55;font-size:clamp(12px,.88vw,16px);padding:0 2px}
+ .formation .hand-card-grid {padding:22px 7px 10px;gap:var(--gap);min-width:0}
+ .formation .command-rail {position:relative;margin:0;gap:clamp(8px,1svh,16px);align-self:center;z-index:3;
+   height:var(--card-h);flex-direction:column;justify-content:center;padding:0 0 0 clamp(0px,.6vw,18px)}
+ .formation .locked-on {display:none}
+ .formation .contract-note {position:absolute;bottom:calc(100% + 2px);right:0;background:#0b0e17a6; font-size:11px}
+ .formation .resonance {border:none;background:none;box-shadow:none;padding:0;display:flex;flex-direction:column;gap:6px;width:100%}
+ .formation .resonance-title {gap:5px;align-items:center}
+ .formation .resonance-title h3 {font-size:clamp(13px,1vw,18px);letter-spacing:.05em}
+ .formation .resonance-title div {gap:8px;padding:0 3px}
+ .formation .resonance-title i {width:clamp(9px,.8vw,14px);height:clamp(9px,.8vw,14px)}
+ .formation .resonance p {font-size:clamp(10px,.73vw,14px);margin:0;color:#c6b99f;line-height:1.35}
+ .formation .burst-list {grid-template-columns:1fr;gap:4px}
+ .formation .burst-list button {display:grid;align-items:center;grid-template-columns:auto max-content 1fr auto;grid-template-rows:1fr;gap:4px;
+   padding:0 clamp(3px,.46vw,9px); border:0;border-left:2px solid #7999a3; min-height:0;height:calc(var(--card-h)*.136);border-radius:0;
+   background:linear-gradient(90deg,#1a3245ab,#11203091 85%,transparent)}
+ .formation .burst-list button .sigil {grid-area:1/1;width:clamp(14px,1.12vw,20px);height:1.2em}
+ .formation .burst-list button:disabled {opacity:.82; border-left-color:#7285918c; background:linear-gradient(90deg,#1524339e,transparent)}
+ .formation .burst-list strong {font-size:clamp(12px,.91vw,16px);font-weight:600}
+ .formation .burst-list button small {display:block;grid-area:1/3;font-size:clamp(10px,.78vw,14px);text-align:center;white-space:nowrap}
+ .formation .burst-list kbd {position:static;grid-area:1/4;min-width:18px;font-size:11px;padding:0;min-width:15px;line-height:16px;height:17px}
+ .formation .resonance.charged .burst-list button {background:linear-gradient(90deg,#82622a83,#3428195e);border-color:#edc077}
+ .formation .end-turn {width:100%; min-height:0; height:calc(var(--card-h)*.204);padding:0 5px;letter-spacing:.11em;gap:7px;
+   font-size:clamp(16px,1.2vw,23px);color:#23160a; background:linear-gradient(115deg,#ac773a,#ffe6a5 54%,#bf8744);
+   clip-path:polygon(0 9px,9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%);border:0}
+ .formation .end-turn .sigil {display:none}
+ .formation .end-turn kbd {font:600 11px Georgia,serif;padding:1px 4px}
+ .formation .end-turn:hover,.formation .end-turn:focus-visible {filter:brightness(1.16)}
+}
+
+
+/* The illustration, title, rule and owner run across common baselines.
+   Never resize an individual card because of its copy. */
+.formation .hand-card-grid {overscroll-behavior-x:contain;touch-action:pinch-zoom}
+.formation .hand-card-grid .skill-card {touch-action:pinch-zoom}
+.formation .hand-card-grid.touch-hand {scroll-snap-type:none}
+.formation .hand-card-grid .skill-card {
+  container-type:inline-size; position:relative; isolation:isolate;
+  flex:0 0 min(calc(var(--card-h)*.706),calc((100% - 4 * var(--gap))/5));
+  width:auto; min-width:138px; max-width:253px;
+  min-height:var(--card-h);height:var(--card-h);padding:4px; gap:0;
+  display:grid; grid-template-rows:53% 14% 22% 11%;align-content:stretch;
+  overflow:visible;
+  border-radius:9px;
+  border:1px solid color-mix(in srgb,var(--edge-ink) 83%,#333);
+  box-shadow:0 9px 16px #000b,inset 0 0 0 2px #05080f,inset 0 0 0 3px #d7bf985c;
+  background:linear-gradient(115deg,#040812 46%,#0a111b 73%,#080e16);
+  --edge-ink:color-mix(in srgb,var(--glint),#536a78 44%);
+}
+.formation .hand-card-grid .skill-card.signature {--edge-ink:#e8c07d}
+.formation .hand-card-grid .skill-card::before {
+  content:"";inset:4px;position:absolute;z-index:-1;border-radius:4px;
+  background:linear-gradient(0deg,#090f17 4%,transparent 48%),linear-gradient(165deg,#0c1722 45%,color-mix(in srgb,var(--glint) 20%,#16141f) 55%,#09131e);
+}
+.formation .hand-card-grid .skill-card .card-frame {
+  min-height:0; height:auto; position:relative; width:100%; overflow:hidden;
+  border-radius:5px 5px 0 0; border-bottom:1px solid var(--edge-ink);
+}
+.formation .hand-card-grid .card-frame::before {
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(0deg,#06081080,transparent 20%,transparent 68%,#0809135c),
+    linear-gradient(120deg,#11182759,transparent 20%);
+  box-shadow:inset 0 0 12px #060912bd;
+}
+.formation .hand-card-grid .card-frame img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 39%}
+.formation .hand-card-grid .cost {
+  top:4px;left:4px;border-radius:50%;
+  width:clamp(28px,19cqw,42px);height:clamp(28px,19cqw,42px);
+  font:700 clamp(18px,12.5cqw,29px) Georgia,serif;
+  background:radial-gradient(circle at 39% 24%,#4cbed8,#133557 56%,#070b14 80%);color:white;
+  border:1px solid #d9efff;z-index:3;text-shadow:0 1px 3px black;
+  box-shadow:0 0 0 2px #0a1120,0 0 0 3px var(--edge-ink),0 3px 8px 2px #05080bcc;
+}
+.formation .hand-card-grid .rarity-mark {z-index:2; top:0;right:0;letter-spacing:.06em; padding:3px 6px 5px;
+  font:700 clamp(10px,6.4cqw,15px) Georgia,var(--serif);color:#ffda8f;
+  background:linear-gradient(175deg,#21190fed,#090f1af5);border:0;border-radius:0;
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%)}
+.formation .hand-card-grid .skill-card>strong {
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  font:700 clamp(14px,9.6cqw,22px)/1.13 var(--serif);letter-spacing:.022em;text-shadow:0 2px 5px #000b;
+  padding:1px 2px 0;margin:0;min-width:0;color:#ffedce;text-wrap:balance;overflow-wrap:anywhere;
+}
+.formation .hand-card-grid .skill-card>strong.compact-name {font-size:clamp(13px,8.47cqw,20px);letter-spacing:0}
+.formation .hand-card-grid .skill-card>strong.long-name {font-size:clamp(12px,7.14cqw,17px);letter-spacing:0}
+.formation .hand-card-grid .skill-card .brief {
+  height:100%;min-height:0;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;
+  color:#bbc7d4;gap:2px;font-size:clamp(11px,6.95cqw,16px);line-height:1.26;text-align:center;padding:2px 2px 0;
+  margin:0;text-wrap:balance;word-break:normal;
+}
+.formation .hand-card-grid .brief span:first-child {font-size:clamp(13px,8.31cqw,20px);line-height:1.3;color:#f6f3ed}
+.formation .hand-card-grid .brief b {color:var(--glint);font:700 1.08em/1.05 Georgia,serif;font-variant-numeric:tabular-nums}
+.formation .hand-card-grid .brief span:first-child b {font-size:1.19em}
+.formation .hand-card-grid .brief.many span:not(:first-child) {font-size:clamp(10px,6.3cqw,14px);line-height:1.17}
+.formation .hand-card-grid .skill-card .card-caption {
+  border-top:1px solid #dfc98b38; margin:0 3px; padding:2px 2px 0; gap:4px; align-items:center;
+  display:flex;flex-wrap:nowrap;justify-content:flex-start;line-height:1.15;min-width:0;
+}
+.formation .card-caption .card-type {white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,6.55cqw,15px);font-weight:550}
+.formation .card-caption .gain {color:#fee49c; margin-left:auto;font-size:clamp(15px,9.5cqw,21px)}
+.formation .card-caption kbd {padding:1px 4px;line-height:1.1;font-size:clamp(10px,6cqw,14px);color:#c1d1df;flex-shrink:0}
+.formation .card-caption .card-type+kbd {margin-left:auto}
+.formation .hand-card-grid .skill-card .disabled-reason {top:auto;bottom:47%;left:5px;right:5px;padding:4px 2px;font-size:clamp(11px,6.4cqw,15px)}
+.formation .hand-card-grid .skill-card:enabled:is(:hover,:focus-visible) {
+  z-index:3;transform:translateY(-12px) scale(1.036);border-color:#ffe9b6;box-shadow:0 8px 32px #000b,0 0 14px #eabc5b73,inset 0 0 0 2px #160f08;
+}
+.formation .hand-reading[hidden] {display:none}
+.formation .hand-reading {
+  position:absolute; top:0; left:19%; z-index:7; pointer-events:none; width:33%;
+  color:#f1f4f9; font-size:clamp(13px,1.02vw,18px); line-height:1.5; text-wrap:pretty;
+  background:linear-gradient(105deg,#091722eb,#101e29df 73%,transparent);
+  border-left:2px solid var(--brass);padding:6px 14px;text-shadow:0 1px 3px #05070c;
+}
+.formation .hand-reading strong {font:700 1.06em var(--serif);color:#ffe1a9;margin-right:.75em}
+.formation .enemy-unit:has([data-hive]).selected .enemy-headline h3::before {
+  content:""; display:inline-block; width:.46em; height:.46em; margin:0 .55em .13em .12em;
+  transform:rotate(45deg); background:#ffd990;box-shadow:0 0 6px #fe9e38;
+}
+@media(max-width:1250px),(max-height:740px) {
+  .formation .hand-reading strong {display:none}
+  .formation .hand-reading {font-size:13px;line-height:1.36; padding:5px 9px;}
+}
+.formation .hand-tools .nav-tool {white-space:nowrap}
+.formation .hand-pages[hidden] {display:none}
+.formation .hand-card-grid .brief span {white-space:normal}
+.formation .hand-card-grid .brief span:first-child {font-weight:600}
+.formation .hand-card-grid .brief b,
+.formation .hand-card-grid .cost,
+.formation .enemy-unit:only-of-type:has([data-hive]) .meter-label strong,
+.formation .combat-status-metrics b {font-family:Arial,sans-serif; font-variant-numeric:lining-nums tabular-nums}
+@media(min-width:941px) {
+ .formation .party-combat .meter-label strong {min-width:48px; text-align:right; font-variant-numeric:tabular-nums}
+ .formation .party-combat .meter-label {font-size:clamp(11px,.83vw,15px)}
+ .formation .party-combat .meter.hp {position:relative}
+ .formation .party-combat .meter.hp::after {content:""; position:absolute; left:-6px; top:calc(50% - 2px); width:4px; height:4px; background:#85e2c6; transform:rotate(45deg)}
+ .formation .hand-card-grid .skill-card {transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+ .formation .hand-zone-head .nav-tool {border:1px solid #69809367;background:#0a151e70;min-width:76px;justify-content:center}
+ .formation .hand-zone-head .hand-pages:not([hidden]) {margin-right:0}
+ .formation .command-rail .resonance .burst-list button strong {line-height:1;text-align:left}
+ .formation .command-rail .resonance .burst-list button {height:calc(var(--card-h)*.147)}
+}
+@media(min-width:681px) and (max-width:940px){
+ .screen-combat:has(.formation) .topbar.training {display:flex;justify-content:space-between}
+ .screen-combat:has(.formation) .topbar.training .cast-switcher button {padding-inline:9px}
+ /* The scenery extends below the floor. Keep the command row above it. */
+ .formation .command-rail {position:relative;z-index:3}
+ .formation .hand-zone-head h3 {display:none}
+ .formation .energy-glass {margin-inline-end:27px}
+ .formation .party-combat {width:clamp(128px,18.8vw,175px)}
+ .formation .party-combat .combat-character {
+   --face-width:clamp(34px,4.8vw,43px);grid-template-columns:var(--face-width) minmax(0,1fr);
+   padding-right:2px;
+ }
+ .formation .party-combat .combat-character-art {height:clamp(40px,calc((var(--board-h) - 20px) / max(4,var(--members))),70px)}
+ .formation .party-combat .combat-character-copy {grid-template-columns:minmax(0,1fr)}
+ .formation .party-combat .character-top h3 {font-size:12px;letter-spacing:0}
+ .formation .party-combat .guard-value {gap:2px}
+ .formation .party-combat .guard-value .sigil {width:12px}
+ .formation .party-combat .meter {display:grid;grid-template-columns:minmax(0,1fr) 45px;align-items:center;gap:4px}
+ .formation .party-combat .meter-track {grid-area:1/1}
+ .formation .party-combat .meter-label {grid-area:1/2;justify-content:end}
+ .formation .party-combat .meter-label span {display:none}
+}
+@media(min-width:681px) and (max-width:940px) and (max-height:740px) {
+ .formation .party-combat:has(> :nth-child(5)) .combat-character-copy {gap:0}
+ .formation .party-combat:has(> :nth-child(5)) .meter-label {line-height:1}
+}
+@media(max-width:680px){
+ .formation .combat-status-bar .combat-status-metrics {gap:1px}
+ .formation .party-combat .combat-character-copy {background:linear-gradient(90deg,#10141c8f,#030912d9)}
+ .formation .enemy-unit:not(:only-of-type) .creature-stage[data-hive] {inset:22% -9% 15% -10%}
+}
+@media(max-width:1099px) {
+ .formation .hand-card-grid .skill-card {grid-template-rows:49% 16% 24% 11%}
+ .formation .hand-card-grid .skill-card .brief {gap:1px;padding:1px 1px 0}
+ .formation .hand-card-grid .skill-card .disabled-reason {bottom:51%}
+}
+@media(min-width:941px) and (max-width:1059px) {
+ .formation .hand-card-grid .skill-card {grid-template-rows:46% 17% 27% 10%}
+ .formation .hand-card-grid .skill-card .disabled-reason {bottom:54%}
+}
+@media(min-width:941px) and (max-width:1150px){
+  .screen-combat:has(.formation){--tile:132px;--gap:7px}
+  .formation .hand-card-grid .skill-card{min-width:128px}
+  .formation .burst-list button kbd {display:none}
+  .formation .burst-list button {grid-template-columns:auto auto 1fr; padding:0 2px}
+  .formation .burst-list button small {font-size:10px}
+  .formation .resonance-title div{gap:6px}
+  .formation .hand-zone-head{padding-inline:1px}
+  .formation .hand-tools .nav-tool{padding:3px; min-width:55px}
+  .formation .hand-tools>.nav-tool svg{display:none}
+  .formation .hand-zone-head {gap:4px}
+  .formation .party-combat .combat-character {--face-width:42px;gap:4px;padding:0;grid-template-columns:var(--face-width) 1fr}
+  .formation .party-combat .combat-character-copy {gap:3px}
+}
+@media(min-width:941px) and (max-height:780px) {
+ .screen-combat:has(.formation) {--board-h:clamp(240px,calc(100svh - var(--card-h) - 122px),440px)}
+ .formation .combat-status-bar {min-height:36px}
+ .formation .tactical-hint{font-size:12px;line-height:1.35}
+ .formation .hand-card-grid {padding-top:17px;padding-bottom:6px}
+ .formation .command-rail {gap:5px}
+ .formation .resonance {gap:4px}
+ .formation .party-combat .combat-character-copy {gap:2px}
+}
+@media(max-width:940px) {
+ .screen-combat:has(.formation) {--card-h:clamp(224px,29svh,277px);--board-h:clamp(234px,calc(100svh - var(--card-h) - 256px),420px)}
+ .formation .hand-zone {position:relative}
+ .formation .hand-reading {width:38%;left:21%;top:0;padding:4px 7px;line-height:1.28}
+ .formation .hand-card-grid .skill-card {flex-basis:calc(var(--card-h) * .709);min-width:150px}
+ .topbar .cast-switcher button {padding:8px;font-size:13px}
+ .formation .enemy-line,.formation.hive-throne .enemy-line {height:var(--board-h);min-height:var(--board-h)}
+ .formation .combat-status-bar {min-height:34px}
+}
+@media(max-width:680px) {
+ .screen-combat:has(.formation) {--card-h:clamp(222px,min(29svh,61vw),266px);--board-h:clamp(179px,min(57vw,32svh),292px)}
+ .screen-combat:has(.formation) .topbar.training:has(.cast-switcher) {display:flex;flex-wrap:wrap;gap:1px;justify-content:space-between}
+ .screen-combat:has(.formation) .topbar.training .cast-switcher {order:3;flex:1 0 100%;justify-content:center}
+ .topbar .cast-switcher button {padding:6px 24px;min-height:30px}
+ .formation .hand-zone-head {min-height:49px;gap:2px 6px}
+ .formation .hand-zone-head h3 {display:none}
+ .formation .hand-card-grid {gap:10px;padding:9px 4px 7px}
+ .formation .hand-card-grid .skill-card {flex-basis:min(calc(var(--card-h)*.71),clamp(155px,42vw,182px))}
+ .formation .hand-card-grid .skill-card:enabled:hover {transform:none}
+ .formation .hand-reading {display:none}
+ .formation .enemy-unit:only-of-type:has([data-hive]) .intent {top:1%;right:0;font-size:11px;padding:4px 5px}
+ .formation .enemy-unit:only-of-type:has([data-hive]) .enemy-headline h3 {font-size:13px}
+ .formation .enemy-unit:only-of-type:has([data-hive]) .enemy-copy .meter-label {left:auto;right:2px;translate:0;font-size:12px}
+ .formation .enemy-line:has([data-hive]) .enemy-unit:only-of-type .enemy-copy {left:1%;right:0;bottom:1%;gap:4px}
+ .formation .enemy-unit .creature-stage[data-hive="alien-queen"] {inset:7% -4% 15% -5%}
+ .formation .combat-status-title {gap:4px}
+ .formation .combat-status-title h2 {font-size:15px;letter-spacing:0}
+ .formation .combat-status-metrics button {padding:3px;font-size:11px}
+ .formation .combat-status-metrics b {margin-left:1px;font-size:13px}
+}

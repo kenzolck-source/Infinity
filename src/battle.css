@@ -1,0 +1,519 @@
+/* The battle table has three zones: units, commands and hand. Secondary information opens below. */
+.screen-combat {
+  --edge:clamp(14px,2.4vw,48px);
+  --board-h:clamp(296px,calc(59svh - 106px),560px);
+  --card-h:clamp(224px,31.5svh,340px);
+  width:min(1880px,100%); padding-inline:var(--edge); padding-bottom:10px;
+}
+body:has(.screen-combat) {
+  background:linear-gradient(0deg,#070a10 0%,#080b10d1 24%,#04070842 62%,#06080dd6),url("./assets/generated/ui-combat-stage.webp") center top / cover fixed;
+}
+.screen-combat .topbar { min-height:56px; margin-bottom:0 }
+.combat-layout {
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(210px,18vw,305px); gap:10px clamp(12px,1.6vw,32px);
+  grid-template-areas:"status status" "stage command" "hand hand" "drawer drawer";
+}
+.combat-layout :is(.combat-status-bar,.combat-stage,.hand-zone) { background:none; border:none; box-shadow:none; border-radius:0 }
+.combat-status-bar {
+  grid-area:status; display:flex; align-items:center; justify-content:space-between;
+  padding:6px 0 0; gap:8px; min-height:54px;
+}
+.combat-status-title,.combat-status-metrics { display:flex; align-items:center; gap:16px }
+.combat-status-title h2 { font-size:clamp(1.1rem,1.7vw,2rem); font-weight:650; letter-spacing:.08em; text-shadow:0 2px 6px #000; line-height:1.3 }
+.round { padding-left:18px; color:var(--parchment); border-left:1px solid var(--filigree); font-size:.9rem; white-space:nowrap }
+.combat-status-metrics { gap:8px }
+.combat-status-metrics button { border:1px solid #899eb63d; background:rgb(8 16 25 / 60%); padding:7px 12px; color:#d1d7dd; border-radius:4px; font-size:13px; white-space:nowrap }
+.combat-status-metrics .sigil { margin-right:4px; color:#92aec7 }
+.combat-status-metrics b { color:var(--gold); margin-left:5px }
+.combat-stage { position:relative; grid-area:stage; min-width:0; align-self:stretch }
+.combat-stage::after { content:none }
+.combat-columns { display:grid; grid-template-columns:clamp(210px,21vw,360px) minmax(0,1fr); gap:clamp(12px,2vw,40px); min-height:var(--board-h); height:100%; align-items:center }
+.enemy-line { grid-area:1/2; display:flex; align-items:center; justify-content:center; gap:clamp(10px,1.5vw,30px); height:100%; min-width:0 }
+.enemy-unit {
+  flex:0 1 calc(var(--board-h) * .73); width:0; height:var(--board-h); min-width:0;
+  position:relative; overflow:hidden; background:#141820; border:1px solid #b8c1ce63;
+  border-radius:9px; padding:0; color:var(--text); text-align:left; isolation:isolate;
+  box-shadow:0 14px 28px #0009; transition:border-color .18s, box-shadow .22s,translate .18s;
+}
+.enemy-art { position:absolute; inset:0; height:100%; width:100%; object-fit:cover; object-position:center 30%; z-index:-2 }
+.enemy-unit::before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(0deg,#060910fa,#080b11de 16%,transparent 56%,transparent 75%,#0809099c) }
+.enemy-unit::after { content:""; position:absolute; inset:4px; pointer-events:none; border:1px solid #e8d9b337; border-radius:5px }
+.enemy-unit.selected, .enemy-unit.drag-over, .enemy-unit:enabled:hover { border-color:#f0cb84; box-shadow:0 0 0 2px #362610,0 0 0 3px #d6ad62a6,0 0 34px #ffb43540,0 12px 28px #0007 }
+.enemy-unit.selected::after { border-color:#f2c6708c }
+.enemy-unit.drag-over { translate:0 -6px; box-shadow:0 0 0 2px #ffdc8a,0 0 50px #ffae2870 }
+.enemy-unit.down { filter:grayscale(1); opacity:.52 }
+.foe-fallen, .enemy-unit.lethal::after { position:absolute; content:"可擊破"; inset:40% 0 auto; text-align:center; padding:5px; border:none; color:#ffdaae; background:#5e130fbd; font:bold 1.1rem var(--serif); letter-spacing:.2em }
+.foe-fallen { color:white; background:#111c }
+.intent {
+  position:absolute; left:50%; top:13px; translate:-50% 0; display:flex; align-items:center; justify-content:center;
+  gap:7px; width:max-content; max-width:94%; padding:6px 12px; font-size:14px; font-weight:650;
+  color:#ffbeb0; border:1px solid #e578638c; background:linear-gradient(100deg,#33110df0,#240d10ed);
+  border-radius:3px; box-shadow:0 3px 10px #03030588;
+}
+.intent:is(.guard,.regen,.stun) { color:#a9e5ff; background:#0c2631ec; border-color:#6592af }
+.intent.stress { color:#ecc6fa; background:#26112cec; border-color:#b291d6 }
+.enemy-copy { position:absolute; inset:auto 0 0; display:grid; gap:7px; padding:clamp(11px,1.35vw,22px) }
+.enemy-headline, .character-top { display:flex; gap:8px; align-items:center; text-shadow:0 1px 5px #000 }
+.enemy-headline h3 { font-size:clamp(1rem,1.5vw,1.6rem); overflow-wrap:anywhere; line-height:1.25 }
+.enemy-copy .meter { gap:4px }
+.intent-name { font-size:13px; color:#e1c7b6 }
+.target-lock {
+  position:absolute; bottom:14px; right:14px; padding:3px 7px; border:none;
+  font-weight:600; font-size:11px; color:var(--gold); letter-spacing:.08em;
+}
+.enemy-unit:has(.combat-status-row) .target-lock, .enemy-unit:has(.intent-name:not(:empty)) .target-lock { position:absolute; bottom:auto; top:57px; left:50%; right:auto; transform:translateX(-50%); background:#0a0909a1; white-space:nowrap }
+.guard-value { display:inline-flex; gap:4px; align-items:center; color:#99dcf7; font-weight:700; font-size:.82rem; text-shadow:0 1px 5px #001529 }
+.party-combat { grid-area:1/1; display:grid; gap:9px; align-content:center; min-width:0 }
+.combat-character {
+  display:grid; grid-template-columns:clamp(60px,5.6vw,92px) minmax(0,1fr); align-items:center;
+  position:relative; isolation:isolate; overflow:hidden; gap:8px; padding:0 13px 0 0; min-height:0;
+  background:linear-gradient(100deg,#101923bf,#0d1623db); border:1px solid #85c9ea44; border-left:2px solid #70c0ce;
+}
+.combat-character.critical { border-color:#d6674f; background:#401616ba }
+.combat-character.down { filter:grayscale(1); opacity:.6 }
+.combat-character-art { height:clamp(84px,calc(var(--board-h) / 3 - 9px),132px); width:100%; object-fit:cover; object-position:50% 15%; mask-image:linear-gradient(90deg,#000 68%,transparent) }
+.combat-character:only-child { display:flex; justify-content:flex-end; flex-direction:column; justify-self:start; width:min(100%,calc(var(--board-h)*.67)); min-height:calc(var(--board-h)*.9); padding:16px; background:linear-gradient(0deg,#07131e 0%,#091622ab 35%,transparent 70%); box-shadow:0 10px 26px #0008 }
+.combat-character:only-child .combat-character-art { position:absolute; inset:0; height:100%; z-index:-1; mask-image:linear-gradient(0deg,transparent,#000 65%) }
+.combat-character-copy { width:100%; min-width:0; display:grid; gap:5px; padding:7px 0 }
+.character-top h3 { font:650 clamp(.9rem,1.14vw,1.25rem)/1.15 var(--serif); overflow-wrap:anywhere }
+.combat-character:only-child h3 { font-size:1.45rem }
+.member-origin { color:#afc6cf; font-size:.74rem }
+:is(.party-combat:not(:has(:only-child)) .member-origin), .party-combat:has(.combat-character + .combat-character) .member-origin,.member-detail {display:none}
+.combat-character .combat-status { padding:0; min-height:0; border:0; background:none; font-size:11px }
+.combat-layout .meter { gap:3px }
+.combat-layout .meter-label { font-size:12px; line-height:1.3; color:#d0d6dc }
+.combat-layout .meter-track { height:5px; border-radius:2px; background:#d2d4de36; overflow:hidden; position:relative }
+.combat-layout .meter-track span { animation:none; position:relative }
+.enemy-copy .meter-track { height:7px }
+.enemy-copy .hp .meter-track span { background:linear-gradient(to right,#b03027,#f67a58) }
+.enemy-copy .meter-track span::after { content:""; position:absolute; right:0; width:var(--preview,0); height:100%; background:#ffdf94 }
+.party-combat .hp .meter-track span { background:linear-gradient(to right,#368876,#78dfbb) }
+.party-combat .stress .meter-track span { background:#c89de6 }
+.large-party { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+.large-party .combat-character { grid-template-columns:1fr; align-items:end; padding:7px; min-height:calc(var(--board-h)/3 - 6px) }
+.large-party .combat-character-art { position:absolute; z-index:-1; inset:0; height:100%; mask-image:linear-gradient(0deg,#0002,#0009); object-position:50% 22% }
+.large-party .combat-character-copy { padding:0 }
+.large-party .character-top { flex-wrap:wrap; gap:3px }
+.large-party .character-top h3 { font-size:13px }
+.large-party .meter-label { font-size:11px }
+.command-rail { grid-area:command; display:flex; flex-direction:column; align-self:center; justify-content:center; gap:14px; min-width:0 }
+.resonance { padding:17px; background:linear-gradient(135deg,#1b2029e8,#090e16f5); border:1px solid #ddbb7e52; border-radius:6px }
+.resonance-title,.locked-on { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.resonance-title h3 { color:#f6dfb5; letter-spacing:.12em; font-weight:600; font-size:clamp(.98rem,1.28vw,1.4rem) }
+.resonance-title div { display:flex; gap:10px; padding-right:4px }
+.resonance-title i { display:inline-block; width:13px; height:13px; transform:rotate(45deg); border:1px solid #dac69669; box-shadow:inset 0 0 0 2px #1b1d21; background:#353840 }
+.resonance-title i.lit { background:#ffe4a4; border-color:#f0ca85; box-shadow:inset 0 0 0 1px #774616,0 0 14px #ffb5388a }
+.resonance p { font-size:.77rem; line-height:1.5; margin:9px 0 14px; color:#c6c6ca }
+.burst-list { display:grid; gap:8px }
+.burst-list button { display:grid; align-items:center; grid-template-columns:26px minmax(0,1fr) 20px; text-align:left; gap:2px 7px; padding:7px 9px; border-radius:4px; border:1px solid #f3c7773d; background:#30323963; color:#f2d6a8 }
+.burst-list button:disabled { opacity:.85; border-color:#abb5c326; background:#161e28; color:#b3c3d2 }
+.burst-list .sigil { grid-row:span 2; width:22px; height:22px }
+.burst-list button small { grid-column:2; font-size:12px; color:#c4cbd4; line-height:1.35 }
+.burst-list button strong { font-size:14px }
+.burst-list kbd { grid-area:1/3/3/4 }
+kbd { display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; font:600 11px/1 Arial,sans-serif; color:inherit; border:1px solid currentColor; border-radius:3px; opacity:.67 }
+.charged { border-color:#edba71; box-shadow:0 0 30px #fbb33b24 }
+.charged button { background:linear-gradient(110deg,#63462094,#38241363); border-color:#f3c77799 }
+.charged button:hover { background:#6b4e27; translate:-3px }
+.charged p { color:var(--gold) }
+.locked-on,.contract-note { font-size:13px; color:var(--muted) }
+.locked-on strong { color:var(--text); text-align:right }
+.end-turn { width:100%; padding:10px; font:700 1.05rem var(--serif); letter-spacing:.14em; min-height:54px }
+.hand-zone { grid-area:hand; min-width:0; border-top:1px solid var(--filigree) !important }
+.hand-zone-head { display:flex; align-items:center; gap:20px; min-height:50px; padding:4px 3px 0 }
+.hand-zone-head h3 { font:600 .98rem var(--serif); white-space:nowrap }
+.hand-tools,.hand-pages { display:flex; align-items:center; gap:7px }
+.hand-pages button { display:grid; place-items:center; border:1px solid var(--filigree); color:var(--gold); background:#101a25; border-radius:4px; width:34px; height:32px; padding:0; cursor:pointer }
+.hand-pages button:disabled { opacity:.3 }
+.hand-pages button:enabled:hover { background:#35291d }
+.hand-pages button:first-child svg { rotate:180deg }
+.energy-glass { display:flex; align-items:center; gap:6px; font-size:14px; color:#c1cfd8; white-space:nowrap }
+.energy-glass b { font:700 30px Georgia,serif; color:#9ae9ff }
+.energy-glass .sigil { width:24px; height:24px; color:#80e0ff; filter:drop-shadow(0 0 6px #47c3ff) }
+.tactical-hint { flex:1; color:#b0bdcc; font-size:13px }
+.tactical-hint.previewing { color:#ffe1a3 }
+.hand-card-grid { display:flex; align-items:flex-start; justify-content:safe center; gap:clamp(9px,1.1vw,22px); padding:14px 6px 13px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x proximity }
+.empty-hand { display:grid; place-items:center; height:var(--card-h); color:var(--gold) }
+.hand-card-grid .skill-card {
+  --glint:#9dcadc;
+  position:relative; flex:0 1 min(calc(var(--card-h)*.81),23%); min-width:clamp(162px,13vw,220px); scroll-snap-align:center;
+  display:flex; flex-direction:column; align-items:stretch; min-height:var(--card-h); padding:5px; gap:0;
+  background:linear-gradient(120deg,#1e242d,#0d1118 86%); border-radius:9px;
+  border:1px solid color-mix(in srgb,var(--glint) 58%,#323134); color:var(--text);
+  box-shadow:inset 0 0 0 2px #08090a, inset 0 0 0 3px #9880584a,0 7px 12px #0006;
+  text-align:left; touch-action:pan-x; user-select:none; cursor:grab;
+}
+.hand-card-grid .attack { --glint:#ff9f7b }
+.hand-card-grid .guard { --glint:#7acbff }
+.hand-card-grid .tactic { --glint:#c3adff }
+.hand-card-grid .support { --glint:#89ddbb }
+.hand-card-grid .signature { --glint:#ffd27d; border-color:var(--glint) }
+.hand-card-grid .skill-card:enabled:hover, .hand-card-grid .skill-card:focus-visible { transform:translateY(-9px); border-color:var(--glint); box-shadow:0 0 16px color-mix(in srgb,var(--glint) 32%,transparent),inset 0 0 0 2px #08090a }
+.hand-card-grid .skill-card:active { cursor:grabbing }
+.hand-card-grid .skill-card:disabled { cursor:not-allowed; opacity:.82; filter:saturate(.55) }
+.hand-card-grid .card-frame { flex:none; height:calc(var(--card-h)*.48); border-radius:5px 5px 0 0; border-bottom:1px solid color-mix(in srgb,var(--glint) 60%,transparent) }
+.hand-card-grid .card-frame::after {content:""; position:absolute; inset:0; background:linear-gradient(115deg,transparent 30%,#fff8d058 47%,#cefeff14 55%,transparent 70%); transform:translateX(-115%); pointer-events:none}
+.hand-card-grid .skill-card:enabled:hover .card-frame::after { transform:translateX(115%); transition:transform .68s ease-out }
+.hand-card-grid .signature .card-frame::after { animation:foil 7s ease-in-out infinite }
+.hand-card-grid .skill-card > strong { padding:8px 7px 4px; font:700 clamp(15px,1.22vw,22px)/1.3 var(--serif); color:var(--parchment) }
+.hand-card-grid .skill-card p { font-size:clamp(12px,.9vw,15px); padding:0 7px 5px; line-height:1.47; color:#d7d9dc }
+.hand-card-grid .rarity-mark { top:5px; right:4px; padding:1px 5px; color:#ffdfa3; border-radius:2px; font:700 11px/1.55 var(--serif); background:#0c1015ca }
+.hand-card-grid .cost { top:7px; left:7px; width:34px; height:34px; border:1px solid #efe9c1; border-radius:50%; color:#fff9df; font:700 23px Georgia,serif; background:radial-gradient(at 40% 32%,#3586ac,#152539 69%); box-shadow:0 0 0 2px #0c101ae6,0 2px 8px #0008 }
+.card-caption { display:flex; justify-content:space-between; align-items:center; gap:3px; padding:6px 5px 3px; margin: auto 3px 0; border-top:1px solid #ffffff24; font-size:11px }
+.card-caption .card-type { color:var(--glint); font-weight:650; font-size:12px }
+.gain { margin-left:auto; margin-right:3px; font-size:11px; color:var(--gold); white-space:nowrap }
+.hand-card-grid .extra-mods { display:none }
+.hand-card-grid .disabled-reason { position:absolute; top:calc(var(--card-h)*.34); left:6px; right:6px; font-size:11px; text-align:center; background:#210f0fe0; color:#ffd3b2; line-height:1.2 }
+.combat-detail-drawer { grid-area:drawer }
+.combat-detail-drawer summary { min-height:38px; padding:6px 13px; font-size:13px }
+.combat-detail-drawer .effect-matrix-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)) }
+.boss-fight .combat-stage { background:radial-gradient(ellipse at 60% 50%,#cf4e2d42,transparent 68%) }
+.boss-fight .enemy-unit { flex-basis:calc(var(--board-h)*.96) }
+
+
+/* One-shot reactions live on individual unit frames. */
+.impact-fx, .cast-trail, #feedback { pointer-events:none }
+.impact-fx { position:absolute; z-index:5; inset:0; width:100%; height:100%; mix-blend-mode:screen }
+.cast-trail { position:fixed; z-index:65; top:0; left:0; width:126px; background:#11151c; padding:5px; border:1px solid var(--gold); box-shadow:0 0 24px #ffd37857; border-radius:6px; text-align:center; font-size:14px; color:var(--parchment) }
+.cast-trail img { display:block; width:100%; height:76px; object-fit:cover; margin-bottom:4px }
+.cast-trail.flying { padding:0; object-fit:cover }
+.hand-card-grid .drag-source { opacity:.48 }
+.hit :is(.enemy-art,.combat-character-art) { animation:strike .35s ease-out }
+.heavy-hit :is(.enemy-art,.combat-character-art) { animation:strike .46s ease-out; --shake:10px }
+.enemy-unit.down.heavy-hit, .combat-character.down.heavy-hit { animation:fall .92s ease-out }
+.down.heavy-hit .foe-fallen { animation:fallen-label .82s ease-in }
+@keyframes fall { 0%,55% { filter:none; opacity:1 } }
+@keyframes fallen-label { 0%,80% { opacity:0 } }
+.enemy-unit.revealed { animation:enemy-arrives .43s var(--ease) var(--arrival-delay) backwards }
+.boss-fight .revealed { animation:boss-arrives .72s var(--ease) var(--arrival-delay) backwards }
+.final-blow :is(.hand-zone,.command-rail,.combat-status-bar,.combat-character:not(.finishing),.enemy-unit:not(.finishing)) { opacity:.45; transition:opacity .28s }
+.finishing .meter-track span { transition:width .22s ease-in }
+.finishing::before { background:linear-gradient(0deg,#000c,transparent 70%) }
+.finishing::after { content:""; position:absolute; z-index:4; inset:0; background:linear-gradient(135deg,transparent 20%,#ffbe5f66 50%,#10101ae0 53%); background-size:240% 240%; animation:finish-flash .48s linear both }
+@keyframes finish-flash { from {background-position:0 0; opacity:0} 44% {opacity:1} to {background-position:100% 100%; opacity:.9} }
+@keyframes enemy-arrives { from { opacity:.1; transform:perspective(800px) rotateY(-24deg) translateY(-12px) } }
+@keyframes boss-arrives { from { opacity:.2; transform:perspective(800px) translateZ(60px); filter:brightness(0) } 65% { filter:brightness(1.16) } }
+.hand-card-grid .dealt { animation:deal .33s var(--ease) var(--deal-delay) backwards }
+@keyframes strike { 0%,100% { translate:0; filter:none } 19% { translate:var(--shake,5px) -2px; filter:brightness(1.42) } 39% { translate:calc(-.6 * var(--shake,5px)) 0 } 63% { translate:2px 0 } }
+@keyframes deal { from { translate:24px 65%; rotate:5deg; opacity:.05 } to {translate:0 0; rotate:0deg; opacity:1} }
+@keyframes foil { 0%,69% {transform:translateX(-115%)} 89%,100% {transform:translateX(115%)} }
+
+#feedback { position:fixed; z-index:70; top:max(10px,env(safe-area-inset-top)); left:50%; translate:-50%; width:min(480px,96vw) }
+.battle-notice {
+  display:grid; gap:3px; text-align:center; color:var(--parchment); padding:12px 24px; background:linear-gradient(90deg,transparent,#090c13ed 14% 86%,transparent);
+  border-block:1px solid; border-image:linear-gradient(90deg,transparent,#d6ac69,transparent) 1;
+  animation:message-in .45s var(--ease) both;
+}
+.battle-notice strong { font:700 1.3rem var(--serif); letter-spacing:.2em; text-shadow:0 0 18px #f8b55978 }
+.battle-notice span { font-size:14px; color:var(--gold) }
+@keyframes message-in { from { clip-path:inset(0 48%); opacity:0 } to { clip-path:inset(0); opacity:1 } }
+
+
+/* Fit the action area at laptop sizes, while keeping the log and full passives below. */
+@media (min-width:941px) {
+  .screen-combat { --board-h:clamp(270px,calc(62svh - 169px),570px); --card-h:clamp(215px,31svh,345px) }
+  .combat-layout { gap:8px clamp(12px,1.6vw,32px) }
+  .command-rail { gap:10px }
+  .contract-note { margin:0; font-size:12px }
+}
+@media (min-width:941px) and (max-height:850px), (min-width:941px) and (max-width:1180px) {
+  .screen-combat .topbar { min-height:46px }
+  .screen-combat .crest { height:36px }
+  .combat-status-bar { min-height:38px; padding:0 }
+  .combat-status-title h2 { font-size:1.3rem }
+  .combat-status-metrics button { padding:5px 10px }
+  .resonance { padding:10px }
+  .resonance p { margin:5px 0 7px; font-size:12px }
+  .burst-list { gap:6px }
+  .burst-list button { padding:5px 7px; column-gap:5px }
+  .burst-list button small { font-size:11px }
+  .command-rail { gap:8px }
+  .locked-on { display:none }
+  .end-turn { min-height:42px; padding:7px }
+  .combat-character-copy { padding:4px 0; gap:4px }
+  .combat-character-art { height:clamp(76px,calc(var(--board-h)/3 - 9px),116px) }
+  .hand-zone-head { min-height:39px; padding:0 }
+  .hand-card-grid { padding-block:10px 7px }
+  .hand-card-grid .card-frame { height:calc(var(--card-h)*.445) }
+  .hand-card-grid .skill-card > strong { padding:6px 5px 3px; font-size:15px }
+  .hand-card-grid .skill-card p { padding:0 5px 4px; line-height:1.36; font-size:12px }
+  .card-caption { padding:4px 1px 0 }
+  .hand-card-grid .disabled-reason { top:calc(var(--card-h)*.29) }
+  .enemy-copy { padding:13px }
+  .intent-name { font-size:12px }
+  .intent { font-size:13px; padding:5px 8px }
+  .enemy-unit:has(.intent-name:not(:empty)) .target-lock { top:50px; font-size:10px }
+}
+@media (max-width:940px) {
+  .screen-combat { --board-h:clamp(212px,31svh,324px); --card-h:clamp(215px,29svh,300px); --edge:12px }
+  .combat-layout { grid-template-columns:100%; grid-template-areas:"status" "stage" "command" "hand" "drawer"; gap:10px }
+  .screen-combat .resource-strip,.locked-on,.contract-note { display:none }
+  .screen-combat .topbar { min-height:46px; flex-direction:row; align-items:center }
+  .combat-status-bar { padding:0; min-height:32px }
+  .combat-status-title { gap:10px }
+  .combat-status-metrics { gap:4px }
+  .combat-status-metrics button { padding:6px 7px; font-size:12px }
+  .combat-columns { grid-template-columns:clamp(174px,26vw,230px) minmax(0,1fr); gap:12px }
+  .combat-character { grid-template-columns:45px minmax(0,1fr); padding-right:7px; gap:3px }
+  .combat-character-art { height:calc(var(--board-h)/3 - 9px) }
+  .combat-character-copy { padding:3px 0; gap:1px }
+  .character-top { gap:4px }
+  .character-top h3 { font-size:.85rem }
+  .combat-layout .meter-label { font-size:11px }
+  .meter-label { gap:2px }
+  .command-rail { flex-direction:row; gap:9px; align-items:stretch }
+  .resonance { display:flex; flex-wrap:wrap; gap:4px; flex:1; align-items:center; padding:7px 9px }
+  .resonance-title { gap:12px }
+  .resonance-title h3 { font-size:14px; letter-spacing:.06em }
+  .resonance-title div { gap:7px }
+  .resonance-title i { width:10px; height:10px }
+  .resonance p { margin:0 0 0 auto; font-size:.72rem }
+  .burst-list { flex-basis:100%; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px }
+  .burst-list button { column-gap:6px; grid-template-columns:22px 1fr; padding:4px 7px }
+  .burst-list button small { font-size:11px }
+  .burst-list button strong { font-size:13px }
+  .burst-list .sigil { width:18px; height:18px }
+  .end-turn { width:120px; min-height:40px; font-size:15px; gap:5px }
+  .combat-layout kbd { display:none }
+  .enemy-copy { gap:3px; padding:10px }
+  .intent { font-size:12px; padding:4px 6px; top:9px; gap:4px }
+  .intent-name { font-size:11px }
+  .enemy-unit:has(.intent-name:not(:empty)) .target-lock { top:40px; font-size:10px }
+  .hand-zone-head { gap:10px; min-height:39px; padding:0 }
+  .tactical-hint { font-size:12px }
+  .energy-glass b { font-size:22px }
+  .hand-card-grid { padding:8px 3px; gap:9px }
+  .hand-card-grid .skill-card { min-width:clamp(143px,18vw,180px) }
+  .hand-card-grid .card-frame { height:calc(var(--card-h)*.42) }
+  .hand-card-grid .skill-card p { font-size:12px; padding:0 4px 5px }
+  .hand-card-grid .skill-card > strong { padding:6px 4px 4px }
+  .hand-card-grid .cost { width:28px; height:28px; font-size:18px }
+  .hand-card-grid .disabled-reason { top:calc(var(--card-h)*.275) }
+  .card-caption { font-size:11px; padding:4px 0 2px; flex-wrap:wrap }
+  .screen-combat .combat-status { font-size:10px; padding:1px 3px; min-height:0 }
+  .screen-combat .combat-status-row { gap:2px }
+}
+@media (max-width:680px) {
+  .screen-combat { --edge:10px; --board-h:clamp(180px,26svh,266px); --card-h:clamp(208px,27svh,250px) }
+  .combat-layout { gap:8px }
+  .combat-status-title .eyebrow, .combat-status-metrics .sigil, .intent-name, .end-turn .sigil, .hand-zone-head .nav-tool svg,.combat-character .member-origin { display:none }
+  .combat-status-title { gap:5px }
+  .combat-status-title h2 { font-size:1rem; letter-spacing:0 }
+  .round { font-size:11px; padding-left:5px }
+  .combat-status-metrics button { font-size:11px; padding:5px; min-height:32px }
+  .combat-status-metrics b { margin:0 }
+  .combat-columns { display:flex; flex-direction:column; align-items:stretch; gap:8px }
+  .enemy-line { gap:8px; padding:2px; height:auto; min-height:var(--board-h) }
+  .enemy-unit { flex:1; max-width:calc(var(--board-h)*1.1) }
+  .enemy-copy { padding:9px 7px; gap:5px }
+  .enemy-unit::before { background:linear-gradient(0deg,#060910,#080b11dc 19%,transparent 65%) }
+  .enemy-headline { gap:3px }
+  .enemy-headline h3 { font-size:14px }
+  .enemy-unit:has(.intent-name:not(:empty)) .target-lock { top:36px; padding:1px 5px }
+  .enemy-copy .meter-track { height:4px }
+  .intent { padding:3px; font-size:11px; top:7px; line-height:1.35 }
+  .intent .sigil { width:12px }
+  .party-combat, .party-combat.large-party { display:flex; overflow-x:auto; gap:6px; scroll-snap-type:x proximity }
+  .party-combat .combat-character, .combat-character:only-child {
+    display:grid; grid-template-columns:35px minmax(0,1fr); min-height:68px; flex:1 0 30%;
+    min-width:108px; width:auto; padding:0 5px 0 0; scroll-snap-align:start;
+  }
+  .party-combat .combat-character-art, .combat-character:only-child .combat-character-art {
+    height:100%; object-position:50% 15%; width:100%; position:absolute; inset:0; z-index:-1;
+    mask-image:linear-gradient(90deg,#000,#0004 44%,#0001); max-width:120px;
+  }
+  .party-combat .combat-character-copy { grid-column:1/-1; padding:3px 0 3px 5px; gap:3px }
+  .combat-character:only-child { grid-template-columns:60px 1fr; padding-right:10px }
+  .combat-character:only-child .combat-character-copy { grid-column:2; gap:4px }
+  .combat-character:only-child .combat-character-art { width:90px; mask-image:linear-gradient(90deg,#000 40%,transparent) }
+  .combat-character:only-child h3 { font-size:14px }
+  .party-combat .character-top { flex-wrap:wrap; gap:2px 5px }
+  .party-combat .character-top h3 { font-size:12px }
+  .party-combat .guard-value { font-size:11px }
+  .party-combat .meter { gap:1px; text-shadow:0 1px 3px #000 }
+  .party-combat .meter-track { height:3px }
+  .party-combat .meter-label { color:#d2dbe1; font-size:10px }
+  .command-rail { gap:6px }
+  .resonance { gap:5px; padding:5px; min-width:0 }
+  .resonance-title { gap:7px }
+  .resonance-title h3 { font-size:12px; letter-spacing:0 }
+  .resonance-title i { width:8px; height:8px }
+  .resonance-title div { gap:5px }
+  .resonance p { font-size:10px }
+  .burst-list { gap:3px }
+  .burst-list button { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:44px; padding:3px 0; text-align:center }
+  .burst-list button strong { font-size:12px }
+  .burst-list button small { font-size:10px }
+  .burst-list .sigil { display:none }
+  .end-turn { width:64px; padding:4px; font-size:14px; letter-spacing:.12em; text-wrap:balance }
+  .hand-zone-head { display:grid; grid-template-columns:auto 1fr auto; gap:1px 10px; min-height:unset }
+  .hand-zone-head h3, .energy-glass { font-size:13px }
+  .hand-tools { grid-area:1/3 }
+  .hand-zone-head .nav-tool { min-height:32px; font-size:12px }
+  .hand-pages { gap:4px }
+  .hand-pages button { width:31px; height:29px }
+  .tactical-hint { grid-column:1/-1; font-size:11px }
+  .hand-card-grid .skill-card { min-width:0; flex:0 0 clamp(148px,42vw,185px) }
+  .hand-card-grid .skill-card:enabled:hover { transform:none }
+
+  .screen-combat .combat-detail-drawer { min-width:0 }
+}
+@media (max-width:374px) {
+  .combat-status-metrics { gap:2px }
+  .combat-status-metrics button { font-size:10px; padding:4px }
+  .round {white-space:normal}
+  .resonance p { display:none }
+  .end-turn { width:52px }
+}
+
+
+/* Pointer-directed casts. The reticle never participates in hit testing. */
+.aim-line { position:fixed; inset:0; width:100%; height:100%; overflow:visible; z-index:64; pointer-events:none; color:#fbd99f; fill:none; stroke:currentColor; stroke-width:2 }
+.aim-line .aim-edge { stroke:#24140cbb; stroke-width:7 }
+.aim-line .aim-thread { stroke-width:2 }
+.aim-line .aim-runner { stroke:#fffdea; stroke-width:4; stroke-dasharray:2 20; stroke-linecap:round; animation:aim-slide .42s linear infinite }
+.aim-line g { filter:drop-shadow(0 0 6px #e7894c); stroke-width:1.6 }
+.aim-line g circle:first-child { stroke-dasharray:12 5 2 5; animation:orbit 9s linear infinite }
+.aim-line g circle:nth-child(2) { fill:#ffb75828; stroke-width:1 }
+.aim-line.locked { color:#ffae68 }
+.aim-line.locked g circle:nth-child(2) { fill:#ff542234; animation:aim-lock .78s alternate ease-in-out infinite }
+.combat-stage:has(.drag-over) .enemy-unit.selected:not(.drag-over) { box-shadow:none; border-color:#b8c1ce63 }
+.combat-stage:has(.drag-over) .selected:not(.drag-over) :is(.target-lock) { display:none }
+.combat-stage:has(.drag-over) .enemy-unit:not(.drag-over) .meter-track span::after { display:none }
+@keyframes aim-slide { to {stroke-dashoffset:-44} }
+@keyframes aim-lock { from {scale:.7} to {scale:1.1} }
+@media (max-width:700px) {
+  .cast-trail:not(.flying) { width:94px; font-size:12px }
+  .cast-trail:not(.flying) img { height:58px }
+}
+
+
+.flight,.cut-in,.wound { pointer-events:none; position:fixed; z-index:61 }
+.flight { --ray:#ff7952; height:4px; transform-origin:0 50%; animation:flight .36s linear both; background:linear-gradient(90deg,transparent,var(--ray),#fff,var(--ray)); filter:drop-shadow(0 0 5px var(--ray)) }
+.flight::before,.flight::after { content:""; position:absolute; inset:0; translate:0 -6px; height:1px; background:inherit }
+.flight::after { translate:0 8px }
+.flight.aegis { --ray:#68dbff }
+.flight.pierce { --ray:#ffd674; height:7px; animation-duration:.26s }
+@keyframes flight { from {clip-path:inset(-12px 100% -12px 0)} 46% {clip-path:inset(-12px 0 -12px 16%);opacity:.98} to {clip-path:inset(-12px 0 -12px 100%);opacity:0} }
+.wound { position:absolute; inset:0 auto 0 0; background:#ffe8be; z-index:0 }
+.resonance-title i.ignited { animation:gem .52s ease-out }
+@keyframes gem { 0% {scale:.42; opacity:.1} 45% {scale:1.6; box-shadow:0 0 24px 6px #ffcd79} 100% {scale:1} }
+.cut-in {
+  --accent:#ffcc79; z-index:72; top:max(5px,env(safe-area-inset-top)); width:min(580px,98vw); height:clamp(70px,11svh,115px);
+  left:50%; translate:-50%; display:grid; align-content:center; justify-items:start; isolation:isolate; padding-left:min(39%,230px);
+  background:linear-gradient(112deg,#03060a,#131821 56%,#090d16eb);
+  clip-path:polygon(5% 0,100% 0,94% 100%,0 100%);
+  border-block:1px solid var(--accent); animation:cut-in 1.06s cubic-bezier(.22,.74,.2,1) both;
+}
+.cut-in.support { --accent:#77ffe6 }
+.cut-in.guard { --accent:#9adaff }
+.cut-in.tactic { --accent:#d8afff }
+.cut-in::before { content:""; position:absolute; inset:0; z-index:-1; opacity:.48; background:repeating-linear-gradient(-8deg,transparent 0 20px,#ffffff21 21px 22px,transparent 23px 38px); animation:cut-rush .32s linear infinite }
+.cut-in::after { content:""; position:absolute; inset:0; background:linear-gradient(113deg,transparent 36%,#fff8e474 44%,transparent 54%); animation:loot-light .59s both }
+.cut-in .skill-rush { z-index:-2; width:55%; height:100%; object-fit:cover; position:absolute; inset:0 auto 0 0; mask:linear-gradient(90deg,#000 48%,transparent); animation:cut-art 1.04s linear both }
+.cut-in small { font-size:clamp(11px,1vw,14px); color:var(--accent); letter-spacing:.1em; text-shadow:0 1px 4px #000 }
+.cut-in strong { font:750 clamp(18px,2.12vw,32px)/1.37 var(--serif); letter-spacing:.09em; color:var(--parchment); text-shadow:0 1px 4px black,0 0 18px color-mix(in srgb,var(--accent) 60%,transparent) }
+@keyframes cut-in { from {transform:translateX(-25%) skewX(-12deg); opacity:0} 14%,78% {transform:translateX(0); opacity:1} to {transform:translateX(15%);opacity:0} }
+@keyframes cut-rush { to {background-position:0 -38px} }
+@keyframes cut-art { from {transform:scale(1.18)} to {transform:scale(1.03)} }
+@media (max-width:660px) {
+  .cut-in { padding:0 8% 0 36%; height:76px }
+  .cut-in small { letter-spacing:0 }
+}
+
+
+/* Read a forecast directly on the combatants, including the cost of ending a turn. */
+.combat-stage:has(.drag-over) .enemy-unit.selected:not(.drag-over),
+.combat-stage:has(.drag-over) .enemy-unit.selected:not(.drag-over)::after {
+  box-shadow:none; border-color:#8191a355; transition:none;
+}
+.combat-stage:has(.drag-over) .enemy-unit.drag-over { border-color:#ffe5a4; box-shadow:0 0 0 2px #ffdd9e,0 0 32px #ffb45180; transition:none }
+.forecast-badge {
+  position:absolute; z-index:3; pointer-events:none; bottom:12%; left:6%; text-align:center; color:#fff1dc;
+  border-radius:4px; border:1px solid #ffe0c969; background:#521f17ed; padding:4px 9px;
+  font:700 clamp(15px,1.25vw,21px)/1.25 var(--serif); animation:forecast-in .17s ease-out;
+  box-shadow:0 2px 16px #0007; text-shadow:0 2px 3px #060406; white-space:nowrap;
+}
+.forecast-badge.ward { background:#0a3c5af5; color:#aff0ff }
+.forecast-badge.recovery { background:#0e3d36f5; color:#96ffcd }
+.forecast-badge.hex { background:#37214ff0; color:#ffd8ff }
+.enemy-unit .forecast-badge,.combat-character:only-child .forecast-badge { bottom:auto; left:50%; top:34%; translate:-50%; font-size:clamp(18px,1.65vw,27px) }
+.combat-character:has(.forecast-badge.risk) { border-color:#fb826d }
+.combat-character:has(.forecast-badge.ward) { border-color:#9de5ff }
+.combat-character:has(.forecast-badge.recovery) { border-color:#8efacd }
+.combat-character .hp .meter-track span::after { content:""; position:absolute; inset:0 0 0 auto; width:var(--preview,0); background:#ff7764 }
+@keyframes forecast-in { from { transform:translateY(5px) scale(.92); opacity:.1 } }
+.cut-in .skill-rush { object-position:50% 19% }
+.discard-trail { z-index:39; position:fixed; border-radius:8px; pointer-events:none; border:1px solid #f6d492; object-fit:cover; box-shadow:0 0 24px #0008; filter:brightness(.73) }
+.round.new-turn { animation:turn-begin .65s ease-out }
+@keyframes turn-begin { from { color:#ffe4ac; text-shadow:0 0 17px gold; transform:translateY(-8px) } }
+@media(hover:hover) and (min-width:941px) {
+  html[data-motion=full] .hand-card-grid .skill-card:enabled:hover:not(.drag-source) .card-frame {
+    transform:perspective(650px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
+    transition:transform .12s ease-out;
+  }
+  .combat-character:not(:only-child) .forecast-badge { left:4px; min-width:clamp(48px,4.8vw,73px) }
+}
+@media(max-width:940px) {
+  .forecast-badge { padding:2px 5px; font-size:13px; left:1% }
+  .enemy-unit .forecast-badge { top:34%; font-size:16px }
+}
+@media(max-width:700px) {
+  .party-combat .combat-character .forecast-badge { left:auto; right:5px; top:1px; bottom:auto; translate:none; font-size:12px; padding:1px 4px }
+  .enemy-unit.lethal::after { font-size:14px; padding:3px }
+  .cut-in .skill-rush { object-position:50% 17% }
+}
+
+
+.field-dust { --dust:#fed59c; position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none }
+.field-dust.scarlet { --dust:#ff6538 }
+.field-dust.bright { --dust:#ffe199; background:radial-gradient(ellipse at 95% 52%,#f7982126,transparent 42%) }
+.field-dust i { position:absolute; width:2px; height:3px; border-radius:50%; background:var(--dust); box-shadow:0 0 6px 1px var(--dust); animation:ember-drift 9s linear infinite }
+.field-dust i:nth-child(3n) { --way:-1; height:5px }
+.field-dust.bright i { width:3px; box-shadow:0 0 9px 2px #ffba48 }
+@keyframes ember-drift {
+  0% { transform:translate3d(0,0,0) rotate(0); opacity:0 }
+  25% { transform:translate3d(calc(2vw * var(--way,1)),-8vh,0) rotate(65deg); opacity:.7 }
+  66% { transform:translate3d(calc(-3vw * var(--way,1)),-24vh,0) rotate(210deg); opacity:.42 }
+  100% { transform:translate3d(1vw,-46vh,0) rotate(350deg); opacity:0 }
+}
+.charged .resonance-title i.lit { animation:charge-glow 1.05s ease-in-out infinite alternate }
+.charged .resonance-title i:nth-child(2) { animation-delay:.18s }
+.charged .resonance-title i:nth-child(3) { animation-delay:.33s }
+@keyframes charge-glow { to { box-shadow:0 0 18px #ffbf48; background:#fff6d9 } }
+.combat-character.casting { animation:cast-source .62s cubic-bezier(.16,.7,.21,1) }
+@keyframes cast-source { 16% { translate:5px 0; border-color:#ffdf9c; box-shadow:0 0 19px #ffce6844,inset 0 0 16px #ffeaab4d } }
+.enemy-unit.acquired .target-lock { animation:sighted .34s ease-out }
+@keyframes sighted { from { scale:1.4; opacity:.25 } }
+.tap-rune {
+  position:fixed; z-index:80; width:68px; height:68px; border:1px solid #fee5a1; border-radius:50%;
+  translate:-50% -50%; box-shadow:0 0 9px #ffb74188,inset 0 0 10px #ffd99966; pointer-events:none;
+  animation:tap-rune .39s cubic-bezier(.15,.5,.38,1) both;
+}
+.tap-rune::after { content:""; position:absolute; inset:6px; border-radius:50%; border:2px dashed #fff7dbbd }
+@keyframes tap-rune { from {scale:.15;rotate:-20deg;opacity:.9} to {scale:1.28;rotate:35deg;opacity:0} }
+
+
+/* Twin scales track a solo boss's health. Keep the arcs behind the target and outside hit testing. */
+.boss-fight .enemy-line { position:relative; isolation:isolate }
+.boss-seal {
+  position:absolute; z-index:-1; overflow:visible; pointer-events:none;
+  height:min(100%,var(--board-h)); width:min(100%,calc(var(--board-h)*1.75));
+  color:#ed995d; transition:color .19s; opacity:.92;
+}
+.boss-seal.enraged { color:#ff4c34 }
+.boss-seal .seal-life,.boss-seal .seal-gem { filter:drop-shadow(0 0 6px currentColor) }
+.boss-seal .notches { animation:spin-notches 9.6s linear var(--boss-time,0ms) infinite; opacity:.7 }
+.boss-seal .seal-gem { animation:gem-breathe 2.4s ease-in-out var(--boss-time,0ms) infinite }
+.boss-seal.unsealing { animation:break-seal .9s cubic-bezier(.18,.73,.25,1) both }
+.boss-seal:has(~ .enemy-unit.drag-over) { color:#fff0ad }
+.boss-seal:has(~ .enemy-unit.lethal) { color:#ff482a }
+.boss-seal:has(~ .enemy-unit.finishing) { animation:scatter-seal .46s ease-in both }
+@keyframes spin-notches { to { stroke-dashoffset:-120 } }
+@keyframes gem-breathe { 50% { opacity:.48 } }
+@keyframes break-seal { 0% { scale:.37; opacity:0 } 50% { scale:1.035; opacity:1; color:#fff3bf } }
+@keyframes scatter-seal { to { scale:1.13; opacity:0 } }
+@media(max-width:740px) {
+  .boss-seal { width:100% }
+  .enemy-line:has(.boss-seal) .enemy-unit { max-width:min(62vw,calc(var(--board-h)*1.1)) }
+}

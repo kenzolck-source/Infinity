@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="主神空間劇本遠征卡牌遊戲，包含生化危機、異形、咒怨、地鳴終局、無限城決戰與無限輪迴。" />
+    <meta name="theme-color" content="#080b11" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="無限恐怖" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>無限恐怖｜主神空間 · 劇本遠征</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="./src/assets/app/favicon-32.png" />
+    <meta name="mg-release" content="d4bf0c015a543184" />
+    <link rel="manifest" href="./src/app.webmanifest" />
+    <link rel="apple-touch-icon" href="./src/assets/app/apple-touch-icon.png" />
+    <link rel="stylesheet" href="./src/boot.css" />
+    <template id="mg-css">
+    <link rel="stylesheet" href="./src/ui-redesign.css" />
+    <link rel="stylesheet" href="./src/expedition.css" />
+    <link rel="stylesheet" href="./src/battle.css" />
+    <link rel="stylesheet" href="./src/workshop.css" />
+    <link rel="stylesheet" href="./src/story-stage.css" />
+    <link rel="stylesheet" href="./src/arrivals.css" />
+    <link rel="stylesheet" href="./src/narrative.css" />
+    <link rel="stylesheet" href="./src/cinematics.css" />
+    <link rel="stylesheet" href="./src/formation.css" />
+    <link rel="stylesheet" href="./src/combat-hud.css" />
+    <link rel="stylesheet" href="./src/fan-hand.css" />
+    <link rel="stylesheet" href="./src/cast-gallery.css" />
+    <link rel="stylesheet" href="./src/lobby.css" />
+    <link rel="stylesheet" href="./src/terminal.css" />
+    <link rel="stylesheet" href="./src/atelier.css" />
+    <link rel="stylesheet" href="./src/dispatch.css" />
+    <link rel="stylesheet" href="./src/route.css" />
+    <link rel="stylesheet" href="./src/crossing.css" />
+    <link rel="stylesheet" href="./src/signature.css" />
+    <link rel="stylesheet" href="./src/boarding.css" />
+    <link rel="stylesheet" href="./src/lobby-film.css" />
+    <link rel="stylesheet" href="./src/journal.css" />
+    <link rel="stylesheet" href="./src/sortie.css" />
+    <link rel="stylesheet" href="./src/prelude.css" />
+    <link rel="stylesheet" href="./src/captain.css" />
+    <link rel="stylesheet" href="./src/fusion-atlas.css" />
+    <link rel="stylesheet" href="./src/invitation.css" />
+    <link rel="stylesheet" href="./src/save.css" />
+    <link rel="stylesheet" href="./src/install.css" />
+    </template>
+  </head>
+  <body>
+    <div id="app"></div>
+    <dialog id="journal" aria-labelledby="journal-title"></dialog>
+    <div id="feedback" aria-live="polite" aria-atomic="true"></div>
+    <template id="mg-game">
+    <script src="./src/game-data.js"></script>
+    <script src="./src/latest-battle-anime-data.js"></script>
+    <script src="./src/more-battle-anime-data.js"></script>
+    <script src="./src/hk-battle-anime-data.js"></script>
+    <script src="./src/black-myth-wukong-data.js"></script>
+    <script src="./src/scenario-progression-rework.js"></script>
+    <script src="./src/bond-deepening-pack.js"></script>
+    <script src="./src/thematic-bond-pack.js"></script>
+    <script src="./src/failure-outcome-data.js"></script>
+    <script src="./src/opening-fate-routes.js"></script>
+    <script src="./src/scenario-fate-deepening-pack.js"></script>
+    <script src="./src/system-encounter-deepening-pack.js"></script>
+    <script src="./src/scenario-rest-scenes-pack.js"></script>
+    <script src="./src/game-core.js"></script>
+    <script src="./src/game-fusion.js"></script>
+    <script src="./src/fusion-arc.js"></script>
+    <script src="./src/fusion-hunt.js"></script>
+    <script src="./src/fusion-echo.js"></script>
+    <script src="./src/game-captain.js"></script>
+    <script src="./src/fusion-atlas.js"></script>
+    <script src="./src/scenario-stories.js"></script>
+    <script src="./src/story-setting.js"></script>
+    <script src="./src/audio-manifest.js"></script>
+    <script src="./src/game-audio.js"></script>
+    <script src="./src/game-art.js"></script>
+    <script src="./src/combat-hud.js"></script>
+    <script src="./src/fan-hand.js"></script>
+    <script src="./src/game-effects.js"></script>
+    <script src="./src/game-cinematics.js"></script>
+    <script src="./src/game-journal.js"></script>
+    <script src="./src/queen-skeleton.js"></script>
+    <script src="./src/queen-motion.js"></script>
+    <script src="./src/queen-renderer.js"></script>
+    <script src="./src/queen-raster.js"></script>
+    <script src="./src/queen-traces.js"></script>
+    <script src="./src/cast-motion.js"></script>
+    <script src="./src/cast-gear.js"></script>
+    <script src="./src/cast-faces.js"></script>
+    <script src="./src/cast-renderer.js"></script>
+    <script src="./src/cast-raster.js"></script>
+    <script src="./src/game-cast.js"></script>
+    <script src="./src/hive-art.js"></script>
+    <script src="./src/game-actors.js"></script>
+    <script src="./src/game-scenes.js"></script>
+    <script src="./src/cast-gallery.js"></script>
+    <script src="./src/lobby-film.js"></script>
+    <script src="./src/game-lobby.js"></script>
+    <script src="./src/game-route.js"></script>
+    <script src="./src/game-crossing.js"></script>
+    <script src="./src/signature.js"></script>
+    <script src="./src/game-prelude.js"></script>
+    <script src="./src/game-invitation.js"></script>
+    <script src="./src/game-install.js"></script>
+    <script src="./src/game-save.js"></script>
+    <script src="./src/game-ui.js"></script>
+    </template>
+    <script src="./src/boot.js"></script>
+  </body>
+</html>

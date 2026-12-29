@@ -1,0 +1,203 @@
+/* Three invitation cards, followed by the newly joined party. */
+.screen-recruit .choice-screen { padding:clamp(14px,2vw,32px); border:0; box-shadow:none }
+.screen-recruit .screen-title { gap:6px }
+.screen-recruit .screen-title h2 { font-size:clamp(26px,3vw,42px) }
+.screen-recruit .recruit-grid { gap:clamp(12px,2vw,30px); isolation:isolate }
+.screen-recruit .recruit-card {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto auto auto;
+  min-height:0; align-items:center; gap:5px 10px; border:1px solid #aa8c5eab; overflow:hidden;
+  border-radius:5px; background:linear-gradient(170deg,#182833,#080d15 90%); padding:0 16px 16px;
+  box-shadow:0 24px 42px #0006; transition:transform .25s var(--ease),box-shadow .24s;
+}
+.screen-recruit .recruit-card:hover,.screen-recruit .recruit-card:focus-visible {
+  border-color:var(--gold); box-shadow:0 0 30px #ffcb5d25,0 20px 45px #0008;
+  transform:translateY(-4px);
+}
+.screen-recruit .recruit-art {
+  width:calc(100% + 32px); max-width:none; margin:0 -16px; grid-column:1/-1;
+  height:clamp(225px,45svh,558px); object-position:50% 16%; border-radius:0;
+  mask-image:linear-gradient(black 72%,transparent);
+}
+.screen-recruit .recruit-card h3,.screen-recruit .recruit-card>p,.screen-recruit .recruit-signature { position:relative }
+.screen-recruit .recruit-card h3 { color:#fff2d7; margin:-57px 0 0; font-size:clamp(22px,2vw,34px); text-shadow:0 2px 5px #000; grid-column:1/-1 }
+.screen-recruit .recruit-card>p { margin:0 }
+.screen-recruit .recruit-card .trait { grid-column:1/-1; padding-top:9px; border-top:1px solid #f6ca7f35; font-size:14px; line-height:1.5 }
+.screen-recruit .recruit-signature { justify-self:end; display:flex; align-items:center; gap:4px; color:var(--gold); font:600 15px var(--serif) }
+.screen-recruit .recruit-signature .sigil { width:15px; height:15px }
+.screen-recruit .recruit-card .faction-badge,.screen-recruit .recruit-card .energy-badge {
+  position:absolute; top:14px; left:14px; background:#071019df; border-color:#c3995b8c;
+  padding:4px 7px; font-size:12px; min-height:0; line-height:1.2; border-radius:2px;
+}
+.screen-recruit .recruit-card .energy-badge { right:14px; left:auto }
+.screen-recruit .recruit-card::after {
+  content:""; position:absolute; inset:6px; pointer-events:none; border:1px solid transparent;
+  border-image:linear-gradient(135deg,#e5c3869c,transparent 20% 80%,#f5d6a088) 1;
+}
+.briefing-actions { display:flex; justify-content:flex-end; align-items:center; gap:14px }
+.replay-entrance { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px; font-size:14px; color:#e5c38e; padding:6px 11px; background:#0a1019ba; border:1px solid #8974598a; border-radius:3px }
+.replay-entrance:hover { color:#fff1d0; background:#352d21 }
+
+.arrival-film {
+  --tint:#f4c982; --aura:#e0994275; --burn:#db7b3875;
+  position:fixed; inset:0; width:100vw; height:100dvh; max-width:none; max-height:none;
+  margin:0; border:0; padding:0; background:#040609; overflow:hidden; color:#ffefd3;
+}
+.arrival-film::backdrop { background:#030507 }
+.arrival-film.legendary { --tint:#e0d8ff; --aura:#9c90f8ac; --burn:#5b46e08f }
+body:has(.arrival-film[open]) { overflow:hidden }
+.arrival-stage { position:absolute; inset:4% 0; isolation:isolate; overflow:hidden; background:#080b10; border-block:1px solid #e7c8904a }
+.arrival-stage::before {
+  content:""; position:absolute; inset:0; z-index:-2;
+  background:radial-gradient(ellipse at 47% 50%,var(--aura),transparent 49%),linear-gradient(110deg,#030507,#101922 75%,#090c12);
+}
+.arrival-stage::after {
+  content:""; position:absolute; inset:0; z-index:3; pointer-events:none;
+  background:linear-gradient(#04070988,transparent 15% 67%,#05090fe0),linear-gradient(90deg,#030608b8,transparent 15% 80%,#03060966);
+}
+.arrival-shadow,.arrival-portrait,.arrival-beam,.arrival-orbit,.arrival-dust { position:absolute; inset:0; pointer-events:none }
+.arrival-shadow { z-index:-1; left:35%; opacity:.43 }
+.arrival-skill-art { width:100%; height:100%; object-fit:cover; mask-image:linear-gradient(101deg,transparent 14%,#000 93%); filter:saturate(.56) }
+.arrival-orbit { top:50%; left:56%; width:min(91vw,117vh); height:auto; aspect-ratio:1; translate:-50% -50%; opacity:.32; color:var(--tint) }
+.arrival-orbit .crest { width:100%; height:100%; stroke-width:.08; filter:drop-shadow(0 0 8px var(--aura)) }
+.arrival-portrait {
+  right:39%; mask-image:linear-gradient(100deg,transparent 2%,#000 26% 64%,transparent 92%);
+}
+.arrival-hero { width:100%; height:100%; object-fit:cover; object-position:50% 12%; transform-origin:50% 20% }
+.arrival-beam {
+  z-index:2; background:linear-gradient(109deg,transparent 30%,var(--burn) 42%,#fff6cb8c 42.5%,transparent 46%);
+  opacity:0; mix-blend-mode:screen;
+}
+.arrival-copy { position:absolute; z-index:5; left:51%; top:46%; transform:translateY(-50%); width:45%; color:#fff4dc; text-shadow:0 4px 20px #000,0 0 4px #0b0a0a }
+.arrival-rank { width:fit-content; display:flex; align-items:center; gap:.8em; font-weight:600; color:var(--tint); letter-spacing:.36em; font-size:clamp(15px,1.5vw,28px) }
+.arrival-rank::after { content:""; display:block; height:1px; width:clamp(52px,9vw,177px); background:linear-gradient(90deg,var(--tint),transparent) }
+.arrival-rank .sigil { width:1.3em; height:1.3em }
+.arrival-copy h2 { font:700 clamp(55px,7vw,132px)/1.14 var(--serif); letter-spacing:.075em; margin:clamp(9px,1.6vw,26px) 0 12px; overflow-wrap:anywhere; text-wrap:balance }
+.arrival-copy h2.medium { font-size:clamp(44px,4.3vw,84px) }
+.arrival-copy h2.long { font-size:clamp(31px,3.1vw,64px) }
+.arrival-copy>p { color:#ece6d9; font:500 clamp(18px,1.6vw,30px)/1.5 var(--serif); letter-spacing:.17em }
+.arrival-signature {
+  display:flex; gap:clamp(12px,1.9vw,33px); align-items:center; margin-top:clamp(26px,5.2vh,65px);
+  background:linear-gradient(90deg,#070a11ec,#10151ed9 56%,transparent); padding-block:11px;
+  border-block:1px solid; border-image:linear-gradient(90deg,var(--tint),transparent 89%) 1;
+}
+.arrival-card { width:clamp(80px,9vw,180px); aspect-ratio:1.4; object-fit:cover; border:1px solid var(--tint); box-shadow:0 5px 17px #0009; transform:rotate(-6deg) scale(1.12) }
+.arrival-signature span { color:var(--tint); font-size:clamp(13px,1.05vw,19px); letter-spacing:.32em }
+.arrival-signature strong { display:block; font:600 clamp(20px,2.12vw,40px)/1.35 var(--serif); margin-top:4px; letter-spacing:.09em; text-wrap:balance }
+.arrival-controls { position:absolute; z-index:7; left:4%; right:4%; bottom:7%; display:flex; justify-content:space-between; align-items:end; gap:10px }
+.arrival-cast,.arrival-cast button,.arrival-skip { display:flex; align-items:center; gap:9px }
+.arrival-cast { max-width:80%; overflow-x:auto; scrollbar-width:thin; padding:3px }
+.arrival-cast button { flex:none; white-space:nowrap }
+.arrival-cast button,.arrival-skip { padding:6px 16px 6px 6px; background:#050c13d9; border:1px solid #d2c29d55; border-radius:2px; font-size:clamp(14px,1.1vw,22px); color:#ebdfc7 }
+.arrival-cast button[aria-pressed=true],.arrival-cast button:hover,.arrival-skip:hover { background:#342a1cd9; border-color:var(--tint); color:#fff0ce }
+.arrival-face { width:clamp(36px,3.4vw,64px); aspect-ratio:1; object-fit:cover; object-position:center 12% }
+.arrival-skip { margin-left:auto; padding:10px 17px; white-space:nowrap }
+.arrival-dust { z-index:4; overflow:hidden }
+.arrival-dust i { position:absolute; left:var(--x); top:var(--y); width:4px; height:4px; background:#ffecbe; box-shadow:0 0 9px 2px var(--tint); transform:rotate(45deg) }
+.arrival-dust i:nth-child(2n) { width:2px; height:2px }
+.arrival-dust i:nth-child(3n) { width:1px; height:1px }
+
+html[data-motion=full] .screen-recruit[data-arrival] .recruit-card {
+  animation:uncover .62s cubic-bezier(.2,.68,.17,1) calc(.1s + var(--draw-index)*.13s) backwards;
+}
+@keyframes uncover {
+  0% { opacity:0; transform:perspective(880px) translate3d(0,18%,-220px) rotateY(94deg) }
+  36% { opacity:1; filter:brightness(1.6); transform:perspective(880px) rotateY(39deg) }
+  72% { transform:perspective(880px) translateY(-6px) rotateY(-4deg) }
+}
+html[data-motion=full] .arrival-film {
+  .arrival-stage { animation:open-aperture .54s cubic-bezier(.17,.8,.21,1) backwards }
+  .arrival-beam { animation:glint .76s ease-out .14s both }
+  .arrival-portrait { animation:arrive .71s cubic-bezier(.2,.78,.12,1) both }
+  .arrival-hero { animation:push-in 3.7s ease-out both }
+  .arrival-orbit { animation:resolve-mark 2.35s cubic-bezier(.15,.78,.2,1) both }
+  .arrival-copy>* { animation:entrance-type .55s cubic-bezier(.24,.84,.24,1) .32s backwards }
+  .arrival-copy h2 { animation-delay:.41s }
+  .arrival-copy p { animation-delay:.5s }
+  .arrival-copy .arrival-signature { animation-delay:.62s }
+  .arrival-dust i { animation:tracer 2.6s ease-out var(--d) both }
+  .arrival-cast button { animation:show-cast .45s ease-out .75s backwards }
+  .arrival-cast button:nth-child(2) { animation-delay:.9s }
+  .arrival-cast button:nth-child(3) { animation-delay:1.05s }
+}
+html[data-motion=full] .arrival-film.timed { animation:exit-stage .29s ease-in 2.66s forwards }
+html[data-motion=full] .arrival-film.timed:has(.arrival-cast) { animation-delay:3.31s }
+@keyframes open-aperture { from { clip-path:polygon(0 48%,100% 30%,100% 42%,0 60%) } to { clip-path:polygon(0 0,100% 0,100% 100%,0 100%) } }
+@keyframes glint { 0% { transform:translateX(-55%) } 44% { opacity:1 } to { transform:translateX(67%); opacity:0 } }
+@keyframes arrive { from { transform:translateX(-14%); filter:brightness(0) } 39% { filter:brightness(.52) } 65% { filter:brightness(1.45) } }
+@keyframes push-in { from { transform:scale(1.19) } to { transform:scale(1) } }
+@keyframes resolve-mark { from { opacity:0; rotate:-68deg; scale:.47 } 36% { opacity:.62 } 100% { rotate:5deg } }
+@keyframes entrance-type { from { transform:translateX(13%); opacity:0; filter:blur(7px) } 76% { opacity:1; transform:translateX(-1%) } }
+@keyframes tracer { from { opacity:0; translate:-10vw 18vh } 20% { opacity:1 } to { translate:6vw -25vh; opacity:0 } }
+@keyframes show-cast { from { opacity:0; translate:0 30% } }
+@keyframes exit-stage { to { opacity:0; clip-path:inset(48% 0) } }
+@media (max-width:800px) {
+  .screen-recruit .recruit-grid { grid-template-columns:1fr }
+  .screen-recruit .recruit-card { padding:7px; grid-template-columns:32% minmax(0,1fr); gap:4px 10px }
+  .screen-recruit .recruit-art { grid-column:1; grid-row:1/5; width:100%; height:100%; margin:0; min-height:125px; max-height:205px; mask:none }
+  .screen-recruit .recruit-card h3 { grid-column:2; margin:0; font-size:20px; padding-right:40px }
+  .screen-recruit .recruit-card .trait { grid-column:2; font-size:12px; padding-top:4px }
+  .screen-recruit .recruit-signature { justify-self:start; font-size:13px }
+  .screen-recruit .recruit-card .energy-badge { top:10px; right:9px; font-size:10px; padding:3px }
+  .screen-recruit .recruit-card .faction-badge { bottom:11px; left:10px; top:auto; max-width:31%; font-size:10px; white-space:normal }
+  .briefing-actions { flex-wrap:wrap; gap:8px }
+  .briefing-actions .intro-action { width:100% }
+  .arrival-cast button { padding:4px }
+  .arrival-cast strong { font-size:12px }
+  .arrival-controls { bottom:6% }
+  .arrival-skip { font-size:13px; padding:9px; gap:5px }
+}
+@media (max-aspect-ratio:9/10) {
+  .arrival-stage { inset:2% 0 }
+  .arrival-portrait { right:0; bottom:28%; mask-image:linear-gradient(black 46%,transparent) }
+  .arrival-shadow { top:39%; left:0 }
+  .arrival-orbit { top:51%; width:137vw }
+  .arrival-copy { left:8%; width:86%; top:auto; bottom:max(17%,calc(88px + 2dvh)); transform:none }
+  .arrival-copy h2 { font-size:clamp(34px,10vw,72px); margin:9px 0 5px }
+  .arrival-copy h2.medium,.arrival-copy h2.long { font-size:clamp(26px,7vw,50px) }
+  .arrival-copy>p { font-size:16px }
+  .arrival-signature { margin-top:2.2vh; padding-block:5px }
+  .arrival-signature strong { font-size:18px }
+  .arrival-card { width:66px }
+  .arrival-controls { left:5%; right:5%; bottom:4% }
+  .arrival-cast { gap:4px; flex-wrap:nowrap; overflow:auto }
+  .arrival-cast button { display:grid; justify-items:center; flex-shrink:0; gap:2px; padding:3px 5px; border-color:transparent }
+  .arrival-cast strong { font-weight:500; font-size:12px; white-space:nowrap; max-width:18vw; text-overflow:ellipsis; overflow:hidden }
+  .arrival-face { width:44px }
+}
+@media (max-height:550px) and (orientation:landscape) {
+  .arrival-copy { top:40% }
+  .arrival-copy h2 { font-size:32px; margin:5px 0 }
+  .arrival-copy h2.medium,.arrival-copy h2.long { font-size:clamp(22px,4.2vw,36px) }
+  .arrival-copy>p { font-size:14px }
+  .arrival-signature { padding-block:3px; margin-top:12px }
+  .arrival-signature strong { font-size:16px }
+  .arrival-card { width:52px }
+  .arrival-controls { bottom:5%; align-items:center }
+  .arrival-cast { gap:6px }
+  .arrival-cast button { padding:3px }
+  .arrival-cast strong { display:none }
+  .arrival-skip { font-size:13px; padding:8px 13px }
+}
+@media (max-height:360px) and (orientation:landscape) {
+  .arrival-rank { font-size:12px }
+  .arrival-signature { margin-top:7px }
+  .arrival-signature strong { font-size:14px }
+  .arrival-signature span { font-size:11px }
+  .arrival-card { width:46px }
+  .arrival-face { width:32px }
+  .arrival-skip { padding:7px 10px }
+}
+
+.arrival-preview {
+  flex:none; display:flex; align-items:center; gap:8px; border:1px solid var(--tint); border-radius:3px;
+  color:var(--tint); background:#0c111ccc; padding:10px 16px; font-size:clamp(14px,1.2vw,19px);
+}
+.arrival-preview::before { content:""; width:.73em; height:.82em; clip-path:polygon(0 0,100% 50%,0 100%); background:currentColor }
+.arrival-preview:hover,.arrival-preview:focus-visible { background:var(--tint); color:#161515 }
+@media(max-width:830px),(max-height:550px) {
+  .arrival-preview { padding:8px 9px; font-size:13px; gap:5px }
+  .arrival-signature:has(.arrival-preview) { gap:10px }
+}
+@media(max-width:520px) and (orientation:landscape) {
+  .arrival-signature:has(.arrival-preview) .arrival-card { display:none }
+}
