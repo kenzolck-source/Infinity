@@ -43,6 +43,21 @@
   let spreadHand = true;
   const storeView = { page:"team", search:"", affordable:false, index:0, deckType:"all" };
   let rosterView = "members";
+  const armory = global.MainGodArmory?.create({
+    core, data, audio, fx, escapeHtml, equipmentArt, rarityLabel, assignGear,
+    face: id => lobby?.face(id) || characterArt(id),
+    focus: id => { rosterFocus = id; },
+    leave: openLobby,
+    page(id) {
+      rosterView = id;
+      render();
+      app.querySelector(`[data-roster-page="${id}"]`)?.focus({preventScroll:true});
+    },
+    supply() {
+      Object.assign(storeView,{page:"equipment",index:0,search:"",affordable:false});
+      openPanel("shop");
+    }
+  });
   const growthView = { page:"stats", stat:"" };
   let userMotion = readSetting("main-god-motion");
   if (!["full","reduced"].includes(userMotion)) userMotion = "system";
@@ -288,12 +303,13 @@
     }
     prelude?.release();
     const screen = atTitle ? "onboarding" : state.screen;
-    const screenKey = atTitle ? "title" : screen === "onboarding" ? state.onboarding?.stage :
+    const inArmory = screen === "hub" && hubView === "panel" && state.hubTab === "roster" && rosterView === "gear" && armory;
+    const screenKey = inArmory ? "hub-armory" : atTitle ? "title" : screen === "onboarding" ? state.onboarding?.stage :
       screen === "event" ? "event-" + state.pending?.stage :
       screen === "hub" ? "hub-" + (hubView === "panel" ? state.hubTab : hubView) : screen;
     const screenChanged = lastRenderedScreen !== screenKey;
     const shouldMoveScreenFocus = screenChanged && lastRenderedScreen !== null;
-    const header = screen === "onboarding" || screen === "hub" && hubView === "home" ? "" : renderHeader();
+    const header = inArmory || screen === "onboarding" || screen === "hub" && hubView === "home" ? "" : renderHeader();
     app.innerHTML = `<a class="skip-link" href="#game-main">跳至主要內容</a><main id="game-main" class="shell screen-${screen}" tabindex="-1"${screenChanged ? " data-arrival" : ""}>${header}${saveWarning ? `<p class="save-warning" role="alert">${saveWarning}</p>` : ""}${atTitle ? renderMainGodInvite() : renderScreen()}</main><div id="game-tooltip" class="game-tooltip" role="tooltip" hidden></div>`;
     bindActions();
     if (screen === "onboarding") introTitle?.mount(app);
@@ -1634,6 +1650,7 @@
     if (!["deployment","roster","growth","shop"].includes(tabId)) return;
     if (tabId === "roster") {
       rosterView = destination === "roster" ? "members" : destination;
+      if (rosterView === "gear") armory?.reset();
       if (state.party.some(m=>m.id===lobby.selected())) rosterFocus = lobby.selected();
     }
     hubView = "panel";
@@ -1663,6 +1680,7 @@
     if (hubView === "summon") return renderSummon();
     if (hubView === "profile") return renderLeadProfile();
     const tab = state.hubTab || "deployment";
+    if (tab === "roster" && rosterView === "gear" && armory) return armory.render(state,combatMembers(),rosterFocus);
     const teamName = escapeHtml(state.teamName || "中洲隊");
     return `
       <section class="hub-layout ${state.practice?"training":""}" data-hub="${tab}">
@@ -2806,7 +2824,6 @@
           <div><h2>隊員尚未集結</h2><p>在出戰部署展開第一場遠征，即可招募隊員。</p>
           <button class="primary-action" data-deploy>前往出戰部署 ${icon("arrow")}</button></div></div>`}
       </section>
-      <section data-roster="gear" ${rosterView==="gear"?"":"hidden"}>${renderEquipmentManagement()}</section>
       <section data-roster="bonds" ${rosterView==="bonds"?"":"hidden"}>${renderBondPanel("roster")}</section>
       <details class="briefing"><summary>隊伍日誌</summary>${renderLog()}</details>
     </section>`;
@@ -2869,6 +2886,12 @@
       button.onclick = () => {
         if (button.dataset.rosterPage===rosterView) return;
         rosterView = button.dataset.rosterPage;
+        if (rosterView === "gear") {
+          armory?.reset();
+          audio?.play("card.turn",{gain:.74});
+          render();
+          return;
+        }
         zone.querySelectorAll("[data-roster-page]").forEach(el=>el.setAttribute("aria-pressed",String(el===button)));
         zone.querySelectorAll("[data-roster]").forEach(el=>{el.hidden=el.dataset.roster!==rosterView;});
         if (rosterView==="bonds") showBonds();
@@ -3053,13 +3076,10 @@
   }
 
   function bindArmory() {
+    const stage = app.querySelector?.("[data-armory]");
+    if (stage) return armory.bind(stage);
     const zone = app.querySelector?.(".equipment-console");
     if (!zone) return;
-    const supply = zone.querySelector("[data-supply]");
-    if (supply) supply.onclick = () => {
-      Object.assign(storeView,{page:"equipment",index:0,search:"",affordable:false});
-      app.querySelector("#hub-tab-shop").click();
-    };
     const summary = zone.querySelector(".fit-prompt");
     let chosen = "";
     function select(id) {
@@ -3084,78 +3104,50 @@
         audio?.play("card.turn",{gain:.74});
       }
     }
-    function cancelFitting() {
-      const source = zone.querySelector('.choose-gear[aria-pressed="true"]');
-      select("");
-      source?.focus();
-    }
-    summary.querySelector("button").onclick = state.screen==="hub" ? cancelFitting : ()=>select("");
-    if (state.screen==="hub") zone.addEventListener("keydown",event=>{
-      if (chosen && event.key==="Escape" && !event.target.matches("select")) {
-        event.stopPropagation();
-        event.preventDefault();
-        cancelFitting();
-      }
-    });
+    summary.querySelector("button").onclick = ()=>select("");
     zone.querySelectorAll(".choose-gear").forEach(button=>{
-      button.onclick = event=>{
-        select(chosen===button.dataset.gear?"":button.dataset.gear);
-        if (chosen && !event.detail && state.screen==="hub") zone.querySelector(".fit-gear:enabled")?.focus();
-      };
+      button.onclick = ()=>select(chosen===button.dataset.gear?"":button.dataset.gear);
       fx?.bindDrag(button, destination=>{
         audio?.unlock();
         assignGear(button.dataset.gear,destination);
       },()=>{},()=>{},button.dataset.name);
     });
     zone.querySelectorAll(".fit-gear").forEach(button=>{
-      button.onclick = event=>{
-        assignGear(chosen,button.closest("[data-holder]").dataset.holder);
-        if (!event.detail && state.screen==="hub") {
-          Array.from(app.querySelectorAll(".choose-gear")).find(source=>source.dataset.gear===chosen)?.focus();
-        }
-      };
+      button.onclick = ()=>assignGear(chosen,button.closest("[data-holder]").dataset.holder);
     });
   }
 
   function renderEquipmentManagement() {
-    // The camp reuses the same destinations, with the compact camp presentation.
-    const hub = state.screen==="hub";
     const entries = state.equipmentInventory;
     const roster = combatMembers();
-    if (hub) roster.sort((a,b)=>Number(!!b.active)-Number(!!a.active));
     const supportCount = (state.playerGrowth?.supportEquipmentIds || []).filter(Boolean).length;
     const equippedCount = Object.keys(state.equipped || {}).filter((id) => roster.some((member) => member.id === id)).length + supportCount;
     return `
-      <section class="panel equipment-panel equipment-console ${hub?"field-kit":""}">
-        ${hub ? "" : `<div class="section-heading"><div><span class="eyebrow">裝備管理</span><h2>角色裝備與兵器庫</h2></div><p>${entries.length} 件道具 · ${equippedCount} 件已裝備</p></div>`}
+      <section class="panel equipment-panel equipment-console">
+        <div class="section-heading"><div><span class="eyebrow">裝備管理</span><h2>角色裝備與兵器庫</h2></div><p>${entries.length} 件道具 · ${equippedCount} 件已裝備</p></div>
         <div class="equipment-layout">
           <section class="loadout-column">
-            ${hub ? `<div class="press-title"><h2>裝備調配 <em>LOADOUT</em></h2><p>${roster.length ? "拖到隊員身上，或點裝備再選人" : "招募隊員後可分配裝備"}</p></div>` :
-              `<div class="subsection-heading"><strong>角色目前裝備</strong><span>把道具拖到隊員身上，或點圖再選人。</span></div>`}
+            <div class="subsection-heading"><strong>角色目前裝備</strong><span>把道具拖到隊員身上，或點圖再選人。</span></div>
             <div class="fit-prompt" hidden><strong role="status"></strong><button>取消</button></div>
-            <div class="loadout-grid">${roster.map(renderLoadoutCard).join("") || (hub ? `<div class="kit-empty">${icon("battle")}<strong>隊員尚未集結</strong><p>出發前可先放置兩件支援裝備。</p></div>` : "")}</div>
-            ${hub ? `<div class="kit-support-label">${icon("aegis")}隊長支援 <span>不佔前排</span></div>` : ""}
+            <div class="loadout-grid">${roster.map(renderLoadoutCard).join("")}</div>
             <div class="gear-support">${[0,1].map(renderGearSocket).join("")}</div>
           </section>
           <section class="armory-column">
-            ${hub ? `<div class="press-title"><h2>兵器庫 <em>ARMORY</em></h2><p><b>${equippedCount}</b> 已裝備<i>/</i><b>${entries.length}</b> 件</p></div>` :
-              `<div class="subsection-heading"><strong>兵器庫</strong><span>也可直接指定持有人。</span></div>`}
+            <div class="subsection-heading"><strong>兵器庫</strong><span>也可直接指定持有人。</span></div>
             ${renderEquipmentBrowser(entries)}
-            ${hub ? `<button data-supply>${icon("treasure")} 兌換裝備 ${icon("next")}</button>` : ""}
           </section>
         </div>
       </section>
     `;
   }
 
-  function renderLoadoutCard(member, index) {
+  function renderLoadoutCard(member) {
     const loadout = getMemberLoadout(member);
     const effectText = loadout.item ? equipmentEffectLabel(loadout.item, loadout.entry) : "可裝備一件道具";
     return `
       <article data-try-cast="${member.id}" data-holder="${escapeHtml(member.id)}" data-current="${escapeHtml(loadout.entry?.instanceId || "")}" data-label="${escapeHtml(member.name)}" class="loadout-card faction-${member.factionId || "main"} ${member.active ? "active-member" : "reserve-member"}">
         <button class="fit-gear" hidden>裝備給${escapeHtml(member.name)}</button>
         ${image(lobby?.face(member.id) || characterArt(member.id), member.name, "loadout-character-art")}
-        ${state.screen==="hub" ? `<span class="kit-index" aria-hidden="true">${String(index+1).padStart(2,"0")}</span>` : ""}
         <div>
           <span class="faction-inline faction-${member.factionId || "main"}">${escapeHtml(memberFactionName(member))}</span>
           <strong>${escapeHtml(member.name)}</strong>
@@ -3182,11 +3174,10 @@
   }
 
   function renderEquipmentBrowser(entries) {
-    if (!entries.length && state.screen==="hub") return `<div class="kit-empty">${image("./src/assets/generated/reward-salvage-cache.webp","","empty-kit-art")}<strong>還沒有裝備</strong><p>可從劇本帶回掉落物，或到商店兌換。</p></div>`;
     if (!entries.length) return `<p class="empty-state">目前還沒有裝備。</p>`;
     const groups = groupEquipmentBySource(entries);
-    return `<div class="management-group-list armory-group-list">${groups.map((group,index) => `
-      <details class="management-group equipment-group" ${groups.length===1 || state.screen==="hub" && index===0?"open":""}>
+    return `<div class="management-group-list armory-group-list">${groups.map((group) => `
+      <details class="management-group equipment-group" ${groups.length===1?"open":""}>
         <summary><span><strong>${group.name}</strong><small>${group.description || "可裝備道具"}</small></span><em>${group.entries.length} 件</em></summary>
         <div class="armory-list">${group.entries.map(renderArmoryItem).join("")}</div>
       </details>
@@ -4124,6 +4115,11 @@
       return;
     }
     const key = event.key.toLowerCase();
+    const stage = app.querySelector?.("[data-armory]");
+    if (stage && !fx?.dragging() && armory.shortcut(stage, key, target)) {
+      event.preventDefault();
+      return;
+    }
     if (key === "escape") {
       event.preventDefault();
       if (fx?.cancelDrag()) return;

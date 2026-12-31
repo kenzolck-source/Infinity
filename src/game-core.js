@@ -5032,6 +5032,7 @@
     getLivingEnemies,
     getEnemyIntent,
     getActiveBonds,
+    equipmentEffectAmount,
     getCharacterQuoteLines,
     isNodeAvailable,
     isAlive,
