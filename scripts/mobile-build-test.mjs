@@ -179,9 +179,16 @@ export function verifyMobile(destination) {
   const sources = new Map();
   let images = 0, total = 0, boot = 0;
   for (const {url,hash,size,boot:essential,chunks} of files) {
-    assert.match(url,/^(?:index\.html|src\/[\w./-]+\.(?:js|css|svg|webmanifest|mp4|webm|webp|png|jpg|wav|mp3|ogg))$/);
+    const font = url.startsWith("src/assets/fonts/");
+    if (font) assert.match(url,/^src\/assets\/fonts\/(?:armory-(?:display|digits)\.woff2|OFL\.txt)$/);
+    else assert.match(url,/^(?:index\.html|src\/[\w./-]+\.(?:js|css|svg|webmanifest|mp4|webm|webp|png|jpg|wav|mp3|ogg))$/);
     assert.doesNotMatch(url,/(?:\.\.|-sheet(?:-\d+)?\.|\/tmp\/|\/scripts\/|\/test\/|\/node_modules\/|\.mjs|boot-sw\.js)/i);
     const bytes = read(url);
+    if (font) {
+      assert.equal(essential,false,url);
+      assert.deepEqual(bytes,readFileSync(join(root,url)));
+      if (url.endsWith(".woff2")) assert.equal(bytes.toString("ascii",0,4),"wOF2",url);
+    }
     assert.equal(size,bytes.length,url);
     assert.equal(hash,digest(bytes),url);
     if (/\.(?:mp4|webm|mp3|ogg)$/.test(url)) {
@@ -234,6 +241,7 @@ export function verifyMobile(destination) {
     }
   }
   const sw = read("sw.js");
+  requireFile("./src/assets/fonts/OFL.txt");
   assert.deepEqual(sw,readFileSync(join(root,"src/boot-sw.js")));
   new vm.Script(sw.toString(),{filename:"sw.js"});
   const withoutIndex = files.filter(row=>row.url!=="index.html");

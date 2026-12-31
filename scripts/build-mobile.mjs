@@ -106,6 +106,7 @@ function inventory() {
     for (const sound of Object.values(group)) add(sound.src.replace(/^\.\//,""));
   }
   for (const name of ["main-god-space.svg", "fan-back.svg", "queen-model.js"]) add(assets + name);
+  for (const name of ["armory-display.woff2", "armory-digits.woff2", "OFL.txt"]) add(assets + "fonts/" + name);
   // Keep both direct URLs and the computed <actor>-<take> and <id>.webp
   // names. Exclude unused renders even when they have a playable extension.
   for (const folder of ["app","lobby","cinematics","creatures"]) {

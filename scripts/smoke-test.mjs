@@ -23,6 +23,7 @@ import "../src/game-scenes.js";
 import "../src/game-cinematics.js";
 import { verifyExpedition } from "./expedition-test.mjs";
 import { verifyBonds } from "./bonds-test.mjs";
+import { verifyArmory } from "./armory-test.mjs";
 import { verifyFusions } from "./fusion-test.mjs";
 import { verifyCloudStore } from "./cloud/store-test.mjs";
 import { verifySaves } from "./save-test.mjs";
@@ -2383,6 +2384,7 @@ assert(renderedHtml.includes("奇遇結局") && renderedHtml.includes("獎勵") 
 verifyStory({ core, data, launchEventForScenario, launchOpeningFateEvent });
 verifyStorySetting(core);
 verifyCaptain({core,data});
+verifyArmory({core,data,addCharacter});
 await verifyFusions();
 await verifyBonds();
 await verifySaves();

@@ -122,6 +122,8 @@
     },true);
     card.addEventListener("pointerdown",event=>{
       if (event.button !== 0 || !event.isPrimary) return;
+      // The scrollable armory shelf uses tap to preview and confirm on touch.
+      if (event.pointerType === "touch" && card.hasAttribute("data-tap-gear")) return;
       cancelDrag();
       dragged = false;
       const x = event.clientX, y = event.clientY;
@@ -159,7 +161,7 @@
           } else {
             const name = document.createElement("strong");
             name.textContent = gearName || card.querySelector("strong").textContent;
-            d.token.append(card.querySelector("img").cloneNode(),name);
+            d.token.append(card.querySelector("[data-drag-art],img").cloneNode(),name);
           }
           d.token.setAttribute("aria-hidden","true");
           if (gearName) {
